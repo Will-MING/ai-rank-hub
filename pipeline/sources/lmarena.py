@@ -1,0 +1,329 @@
+"""LMArena (lmarena-ai/leaderboard-dataset) adapter via HuggingFace Parquet files."""
+
+from __future__ import annotations
+
+import io
+from pathlib import Path
+from typing import Any
+
+from ..models import ModelMetaRecord, RawObservation, SourceFetchResult
+from .http_utils import fetch_bytes, fetch_json, make_client, safe_float, safe_int, source_cache_dir, utc_now_iso
+
+SOURCE_ID = "lmarena"
+HF_META_URL = "https://huggingface.co/api/datasets/lmarena-ai/leaderboard-dataset"
+HF_PARQUET_TMPL = (
+    "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/resolve/main/"
+    "{config}/latest-00000-of-00001.parquet"
+)
+
+# (config, category_filter_map, kind)
+# kind == "elo" uses `rating`; "agent_score" uses 0~1 `score` (*100 pct);
+# "agent_index" uses Elo-scale `index_score`.
+_CONFIG_SPECS: list[tuple[str, dict[str, str], str]] = [
+    (
+        "text",
+        {
+            "overall": "lmarena_overall",
+            "coding": "lmarena_coding",
+            "math": "lmarena_math",
+            "chinese": "lmarena_chinese",
+        },
+        "elo",
+    ),
+    (
+        "text_style_control",
+        {
+            "overall": "lmarena_overall_style_control",
+        },
+        "elo",
+    ),
+    (
+        "webdev",
+        {
+            "overall": "lmarena_webdev",
+        },
+        "elo",
+    ),
+    (
+        "agent",
+        {
+            "overall": "lmarena_agent_score",
+        },
+        "agent_score",
+    ),
+    (
+        "agent_capability",
+        {
+            "overall": "lmarena_agent",
+        },
+        "agent_index",
+    ),
+    (
+        "agent_task_outcome",
+        {
+            "overall": "lmarena_agent_task_outcome",
+        },
+        "agent_index",
+    ),
+]
+
+_OPEN_LICENSE_KEYWORDS = ("apache", "mit", "llama", "qwen", "gemma", "bsd", "cc-by", "open", "rail")
+
+
+def _infer_open_weight(license_str: str | None) -> bool | None:
+    if not license_str:
+        return None
+    low = license_str.strip().lower()
+    if not low:
+        return None
+    if "proprietary" in low or "commercial" in low or "closed" in low:
+        return False
+    if any(kw in low for kw in _OPEN_LICENSE_KEYWORDS):
+        return True
+    return None
+
+
+def _read_parquet_rows(parquet_bytes: bytes) -> list[dict[str, Any]]:
+    import pyarrow.parquet as pq  # type: ignore[import-untyped]
+
+    table = pq.read_table(io.BytesIO(parquet_bytes))
+    return table.to_pylist()
+
+
+def _dedup_and_filter_latest(
+    rows: list[dict[str, Any]],
+    category: str,
+    score_col: str,
+    count_col: str,
+) -> tuple[list[dict[str, Any]], str | None, int]:
+    """Filter rows to a single category's latest publish_date and deduplicate model_name."""
+    cat_rows = [r for r in rows if (r.get("category") or "") == category]
+    if not cat_rows:
+        return [], None, 0
+
+    dates = [str(r["leaderboard_publish_date"]) for r in cat_rows if r.get("leaderboard_publish_date")]
+    latest_date = max(dates) if dates else None
+    if latest_date:
+        cat_rows = [r for r in cat_rows if str(r.get("leaderboard_publish_date") or "") == latest_date]
+
+    # Deduplicate same model_name (e.g. Qwen3.8-27B appearing twice in text/overall):
+    # keep the row with higher (vote/observation count, score).
+    best_by_model: dict[str, dict[str, Any]] = {}
+    dup_dropped = 0
+    for row in cat_rows:
+        name = str(row.get("model_name") or "").strip()
+        if not name:
+            continue
+        score = safe_float(row.get(score_col))
+        if score is None:
+            continue
+        cnt = safe_float(row.get(count_col)) or 0.0
+        key = name.lower()
+        prev = best_by_model.get(key)
+        if prev is None:
+            best_by_model[key] = row
+        else:
+            dup_dropped += 1
+            prev_cnt = safe_float(prev.get(count_col)) or 0.0
+            prev_score = safe_float(prev.get(score_col)) or float("-inf")
+            if (cnt, score) > (prev_cnt, prev_score):
+                best_by_model[key] = row
+    return list(best_by_model.values()), latest_date, dup_dropped
+
+
+def fetch(proxy: str | None = None, cache_dir: Path | None = None) -> SourceFetchResult:
+    """Fetch LMArena leaderboards directly from HuggingFace Parquet snapshots."""
+    fetched_at = utc_now_iso()
+    s_cache = source_cache_dir(cache_dir, SOURCE_ID)
+
+    try:
+        import pyarrow.parquet  # type: ignore[import-untyped]  # noqa: F401
+
+        has_pyarrow = True
+    except ImportError:
+        has_pyarrow = False
+
+    try:
+        observations: list[RawObservation] = []
+        meta_by_model: dict[str, ModelMetaRecord] = {}
+        raw_record_count = 0
+        sha: str | None = None
+        last_modified: str | None = None
+        max_publish_date: str | None = None
+        downloaded_bytes: dict[str, int] = {}
+        config_errors: list[str] = []
+
+        with make_client(proxy=proxy, timeout=60.0) as client:
+            try:
+                hf_meta, _ = fetch_json(
+                    client,
+                    HF_META_URL,
+                    cache_path=(s_cache / "hf_meta.json") if s_cache else None,
+                )
+                if isinstance(hf_meta, dict):
+                    sha = str(hf_meta.get("sha")) if hf_meta.get("sha") else None
+                    last_modified = str(hf_meta.get("lastModified")) if hf_meta.get("lastModified") else None
+            except Exception as exc:
+                config_errors.append(f"hf_meta: {exc}")
+
+            for config, cat_map, kind in _CONFIG_SPECS:
+                url = HF_PARQUET_TMPL.format(config=config)
+                cache_path = (s_cache / f"{config}_latest.parquet") if s_cache else None
+                try:
+                    p_bytes, _ = fetch_bytes(client, url, cache_path=cache_path)
+                    downloaded_bytes[config] = len(p_bytes)
+                except Exception as exc:
+                    config_errors.append(f"{config}: {exc}")
+                    continue
+
+                if not has_pyarrow:
+                    continue
+
+                try:
+                    rows = _read_parquet_rows(p_bytes)
+                except Exception as exc:
+                    config_errors.append(f"{config}_parse: {exc}")
+                    continue
+
+                raw_record_count += len(rows)
+                if kind == "elo":
+                    score_col, ci_lo_col, ci_hi_col, count_col = (
+                        "rating",
+                        "rating_lower",
+                        "rating_upper",
+                        "vote_count",
+                    )
+                elif kind == "agent_score":
+                    score_col, ci_lo_col, ci_hi_col, count_col = (
+                        "score",
+                        "score_ci_lower",
+                        "score_ci_upper",
+                        "observation_count",
+                    )
+                else:
+                    score_col, ci_lo_col, ci_hi_col, count_col = (
+                        "index_score",
+                        "index_score_ci_lower",
+                        "index_score_ci_upper",
+                        "session_count",
+                    )
+
+                for cat, metric_id in cat_map.items():
+                    kept, latest_date, dup_dropped = _dedup_and_filter_latest(rows, cat, score_col, count_col)
+                    if latest_date and (max_publish_date is None or latest_date > max_publish_date):
+                        max_publish_date = latest_date
+
+                    for row in kept:
+                        model_name = str(row.get("model_name") or "").strip()
+                        org = str(row.get("organization") or "").strip() or None
+                        lic = str(row.get("license") or "").strip() or None
+                        raw_val = safe_float(row.get(score_col))
+                        if not model_name or raw_val is None:
+                            continue
+
+                        ci_low = safe_float(row.get(ci_lo_col))
+                        ci_high = safe_float(row.get(ci_hi_col))
+                        scale_factor = 100.0 if kind == "agent_score" and 0.0 <= raw_val <= 1.0 else 1.0
+                        score_val = raw_val * scale_factor
+                        if kind == "agent_score" and scale_factor == 100.0:
+                            ci_low = ci_low * 100.0 if ci_low is not None else None
+                            ci_high = ci_high * 100.0 if ci_high is not None else None
+                        elif kind in ("elo", "agent_index") and score_val < 500.0:
+                            continue
+
+                        if kind == "agent_score" and not (0.0 <= score_val <= 100.5):
+                            continue
+
+                        extra: dict[str, Any] = {
+                            "lmarena_config": config,
+                            "category": cat,
+                            "score_kind": kind,
+                            "license": lic,
+                        }
+                        if row.get("rank") is not None:
+                            extra["rank"] = safe_int(row.get("rank"))
+                        if dup_dropped:
+                            extra["category_duplicates_dropped"] = dup_dropped
+
+                        cost_p50 = safe_float(row.get("cost_per_task_p50"))
+                        out_tok_p50 = safe_float(row.get("output_tokens_per_task_p50"))
+                        if cost_p50 is not None:
+                            extra["agent_cost_per_task_p50_usd"] = cost_p50
+                        if out_tok_p50 is not None:
+                            extra["agent_output_tokens_per_task_p50"] = out_tok_p50
+
+                        observations.append(
+                            RawObservation(
+                                source_id=SOURCE_ID,
+                                metric_id=metric_id,
+                                raw_model_name=model_name,
+                                raw_score=score_val,
+                                ci_low=ci_low,
+                                ci_high=ci_high,
+                                votes_or_trials=safe_int(row.get(count_col)),
+                                provider_hint=org,
+                                upstream_updated_at=latest_date,
+                                extra=extra,
+                            )
+                        )
+
+                        mkey = model_name.lower()
+                        meta = meta_by_model.get(mkey)
+                        if meta is None:
+                            meta = ModelMetaRecord(
+                                source_id=SOURCE_ID,
+                                raw_model_name=model_name,
+                                provider=org,
+                                is_open_weight=_infer_open_weight(lic),
+                                extra={"license": lic} if lic else {},
+                            )
+                            meta_by_model[mkey] = meta
+                        if cost_p50 is not None:
+                            meta.extra["agent_cost_per_task_p50_usd"] = cost_p50
+                        if out_tok_p50 is not None:
+                            meta.extra["agent_output_tokens_per_task_p50"] = out_tok_p50
+
+        if not has_pyarrow:
+            dl_summary = ", ".join(f"{k}={v}B" for k, v in downloaded_bytes.items())
+            return SourceFetchResult(
+                source_id=SOURCE_ID,
+                ok=False,
+                fetched_at=fetched_at,
+                upstream_updated_at=last_modified,
+                etag_or_commit=sha,
+                error=(
+                    f"pyarrow not installed; Parquet files downloaded ({dl_summary or 'none'}). "
+                    "Install pyarrow to parse LMArena snapshots."
+                ),
+            )
+
+        if not observations:
+            err = "; ".join(config_errors) if config_errors else "No LMArena observations parsed"
+            return SourceFetchResult(
+                source_id=SOURCE_ID,
+                ok=False,
+                fetched_at=fetched_at,
+                upstream_updated_at=max_publish_date or last_modified,
+                etag_or_commit=sha,
+                raw_record_count=raw_record_count,
+                error=err,
+            )
+
+        return SourceFetchResult(
+            source_id=SOURCE_ID,
+            ok=True,
+            fetched_at=fetched_at,
+            upstream_updated_at=max_publish_date or last_modified,
+            observations=observations,
+            metadata=list(meta_by_model.values()),
+            error="; ".join(config_errors) if config_errors else None,
+            etag_or_commit=sha,
+            raw_record_count=raw_record_count,
+        )
+    except Exception as exc:
+        return SourceFetchResult(
+            source_id=SOURCE_ID,
+            ok=False,
+            fetched_at=fetched_at,
+            error=str(exc),
+        )

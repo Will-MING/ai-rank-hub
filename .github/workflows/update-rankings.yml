@@ -1,0 +1,386 @@
+name: Update PrismRank Rankings
+
+on:
+  schedule:
+    # Daily at 03:17 UTC (11:17 Beijing Time), avoiding top-of-hour traffic spikes
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      skip_fetch:
+        description: 'Reuse cached raw snapshots instead of fetching upstream sources'
+        required: false
+        type: boolean
+        default: false
+      sources:
+        description: 'Optional comma-separated subset of source IDs to freshly fetch (blank = all)'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-rankings
+  cancel-in-progress: false
+
+jobs:
+  build-rankings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: 'pip'
+          cache-dependency-path: pipeline/requirements.txt
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Restore raw source snapshot cache
+        uses: actions/cache@v4
+        with:
+          path: .cache/raw
+          key: raw-snapshots-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            raw-snapshots-${{ runner.os }}-
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r pipeline/requirements.txt
+
+      - name: Run PrismRank data pipeline
+        env:
+          INPUT_SKIP_FETCH: ${{ inputs.skip_fetch }}
+          INPUT_SOURCES: ${{ inputs.sources }}
+        run: |
+          set -euo pipefail
+          # Iron Law 2: NEVER pass --calibrate in automated runs so 40/85 anchors stay frozen.
+          args=(--proxy none)
+          if [ "${INPUT_SKIP_FETCH:-false}" = "true" ]; then
+            args+=(--skip-fetch)
+          fi
+          trimmed_sources="${INPUT_SOURCES:-}"
+          trimmed_sources="${trimmed_sources#"${trimmed_sources%%[![:space:]]*}"}"
+          trimmed_sources="${trimmed_sources%"${trimmed_sources##*[![:space:]]}"}"
+          if [ -n "$trimmed_sources" ]; then
+            args+=(--sources "$trimmed_sources")
+          fi
+          echo "Running: python -m pipeline.build ${args[*]}"
+          python -m pipeline.build "${args[@]}"
+
+      - name: Run Python algorithm verification suite
+        run: pytest -v pipeline/tests/test_algorithm.py
+
+      - name: Run real-data Node isomorphic verification
+        run: |
+          node - data/latest.json <<'EOF'
+          const fs = require('fs');
+
+          const latestPath = process.argv[2];
+          const rawBuf = fs.readFileSync(latestPath);
+          const actualBytes = rawBuf.length;
+          const payload = JSON.parse(rawBuf.toString('utf8'));
+
+          if (actualBytes >= 300000) {
+            throw new Error(`Payload budget exceeded: ${actualBytes} bytes >= 300000`);
+          }
+          if (!payload.stats || payload.stats.payload_bytes >= 300000) {
+            throw new Error(`Reported payload_bytes exceeded budget: ${payload.stats?.payload_bytes}`);
+          }
+          if (!Array.isArray(payload.models) || payload.models.length === 0) {
+            throw new Error('data/latest.json contains zero models');
+          }
+          if (payload.stats.main_count <= 0) {
+            throw new Error(`Expected main_count > 0, got ${payload.stats.main_count}`);
+          }
+
+          const EPS = 1e-9;
+          const clip = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+
+          function percentileType7(values, q) {
+            if (!values.length) return 0;
+            const s = [...values].sort((a, b) => a - b);
+            const h = q * (s.length - 1);
+            const i = Math.floor(h);
+            const f = h - i;
+            return s[i] + f * (s[Math.min(i + 1, s.length - 1)] - s[i]);
+          }
+
+          function normalizeWeights(raw, cfg) {
+            const sum = cfg.bucket_order.reduce((acc, b) => acc + Math.max(0, raw[b] ?? 0), 0);
+            if (sum <= EPS) return { ...cfg.default_weights };
+            const out = {};
+            for (const b of cfg.bucket_order) {
+              out[b] = Math.max(0, raw[b] ?? 0) / sum;
+            }
+            return out;
+          }
+
+          function verifyIsomorphic(models, rawWeights, cfg) {
+            const W = normalizeWeights(rawWeights, cfg);
+            const active = cfg.bucket_order.filter((b) => W[b] > EPS);
+            const reqBuckets = Math.min(cfg.main_min_buckets, active.length);
+
+            const drafts = models.map((m) => {
+              let coverage = 0;
+              let coveredBuckets = 0;
+              let ws = 0;
+              for (const b of cfg.bucket_order) {
+                const bs = m.buckets[b];
+                const wB = W[b];
+                const valid = wB > EPS && bs.score !== null && bs.coverage > 0;
+                if (!valid) continue;
+                const eff = wB * bs.coverage;
+                coverage += eff;
+                ws += eff * bs.score;
+                if (bs.coverage + EPS >= cfg.bucket_covered_min) {
+                  coveredBuckets += 1;
+                }
+              }
+              coverage = clip(coverage, 0, 1);
+              const obsMean = coverage > 1e-12 ? ws / coverage : null;
+              let tier = 'library';
+              if (obsMean !== null && coverage + EPS >= cfg.main_min_coverage && coveredBuckets >= reqBuckets) {
+                tier = 'main';
+              } else if (obsMean !== null && coverage + EPS >= cfg.preview_min_coverage) {
+                tier = 'preview';
+              }
+              return { model: m, coverage, coveredBuckets, obsMean, tier };
+            });
+
+            const mainObs = drafts.filter((d) => d.tier === 'main' && d.obsMean !== null).map((d) => d.obsMean);
+            const prevObs = drafts
+              .filter((d) => d.obsMean !== null && d.coverage + EPS >= cfg.preview_min_coverage)
+              .map((d) => d.obsMean);
+            const priorP35 =
+              mainObs.length >= 5
+                ? percentileType7(mainObs, cfg.prior_quantile)
+                : prevObs.length >= 5
+                  ? percentileType7(prevObs, cfg.prior_quantile)
+                  : cfg.default_prior_p35;
+
+            const out = new Map();
+            const { price_floor_usd, exclude_zero_price_from_pareto } = cfg.value_utility;
+
+            for (const d of drafts) {
+              const alpha = clip(1 - d.coverage, cfg.alpha_min, cfg.alpha_max);
+              let comp = null;
+              if (d.obsMean !== null) {
+                const mu0 = Math.min(priorP35, d.obsMean);
+                comp = (1 - alpha) * d.obsMean + alpha * mu0;
+              }
+              out.set(d.model.eval_variant_id, {
+                id: d.model.eval_variant_id,
+                tier: d.tier,
+                rank: null,
+                composite: comp,
+                obsMean: d.obsMean,
+                coverage: d.coverage,
+                is_pareto: false,
+              });
+            }
+
+            const mainList = [...out.values()]
+              .filter((r) => r.tier === 'main' && r.composite !== null)
+              .sort((a, b) => {
+                const sa = Math.round(a.composite * 1e6);
+                const sb = Math.round(b.composite * 1e6);
+                if (sb !== sa) return sb - sa;
+                const ca = Math.round(a.coverage * 1e12);
+                const cb = Math.round(b.coverage * 1e12);
+                if (cb !== ca) return cb - ca;
+                const oa = a.obsMean ?? -Infinity;
+                const ob = b.obsMean ?? -Infinity;
+                if (Math.abs(ob - oa) > EPS) return ob - oa;
+                return a.id.localeCompare(b.id);
+              });
+            mainList.forEach((r, idx) => {
+              r.rank = idx + 1;
+            });
+
+            const byId = new Map(models.map((m) => [m.eval_variant_id, m]));
+            const pool = mainList
+              .map((r) => {
+                const p = byId.get(r.id).pricing.blended_3to1;
+                if (p === null || p === undefined) return null;
+                if (exclude_zero_price_from_pareto && p <= 0) return null;
+                return { r, pEff: Math.max(p, price_floor_usd), s: r.composite };
+              })
+              .filter(Boolean)
+              .sort((a, b) => (Math.abs(a.pEff - b.pEff) > EPS ? a.pEff - b.pEff : b.s - a.s));
+
+            let best = -Infinity;
+            let lp = -Infinity;
+            let ls = -Infinity;
+            for (const it of pool) {
+              const tie = Math.abs(it.pEff - lp) <= EPS && Math.abs(it.s - ls) <= EPS;
+              if (it.s > best + EPS || tie) {
+                it.r.is_pareto = true;
+                if (it.s > best + EPS) {
+                  best = it.s;
+                  lp = it.pEff;
+                  ls = it.s;
+                }
+              }
+            }
+
+            let tierMismatches = 0;
+            let rankMismatches = 0;
+            let paretoMismatches = 0;
+            let maxDiff = 0;
+
+            for (const m of models) {
+              const r = out.get(m.eval_variant_id);
+              if (r.tier !== m.tier) {
+                tierMismatches += 1;
+                console.error(`Tier mismatch [${m.eval_variant_id}]: node=${r.tier} stored=${m.tier}`);
+              }
+              if (r.rank !== m.rank) {
+                rankMismatches += 1;
+                console.error(`Rank mismatch [${m.eval_variant_id}]: node=${r.rank} stored=${m.rank}`);
+              }
+              if (r.is_pareto !== m.is_pareto) {
+                paretoMismatches += 1;
+                console.error(`Pareto mismatch [${m.eval_variant_id}]: node=${r.is_pareto} stored=${m.is_pareto}`);
+              }
+              if (m.composite_score !== null && r.composite !== null) {
+                const diff = Math.abs(r.composite - m.composite_score);
+                maxDiff = Math.max(maxDiff, diff);
+              }
+            }
+
+            if (tierMismatches || rankMismatches || paretoMismatches) {
+              throw new Error(
+                `Isomorphic mismatch detected: tier=${tierMismatches}, rank=${rankMismatches}, pareto=${paretoMismatches}`
+              );
+            }
+            if (maxDiff >= 0.01) {
+              throw new Error(`Isomorphic score drift exceeded tolerance: maxDiff=${maxDiff} >= 0.01`);
+            }
+
+            console.log(
+              JSON.stringify({
+                ok: true,
+                models: models.length,
+                main: payload.stats.main_count,
+                preview: payload.stats.preview_count,
+                pareto: payload.stats.pareto_count,
+                payload_bytes: actualBytes,
+                maxDiff: Number(maxDiff.toFixed(6)),
+              })
+            );
+          }
+
+          verifyIsomorphic(payload.models, payload.scoring.default_weights, payload.scoring);
+          EOF
+
+      - name: Write source health summary
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          latest_path = Path("data/latest.json")
+          summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
+          if not latest_path.exists():
+              msg = "### PrismRank Build Summary\n\n> ⚠️ `data/latest.json` not found.\n"
+              if summary_file:
+                  with open(summary_file, "a", encoding="utf-8") as fh:
+                      fh.write(msg)
+              raise SystemExit(0)
+
+          data = json.loads(latest_path.read_text(encoding="utf-8"))
+          stats = data.get("stats", {})
+          sources = data.get("sources", [])
+
+          status_icon = {
+              "ok": "✅ ok",
+              "stale": "⚠️ stale",
+              "degraded": "🟠 degraded",
+              "error": "❌ error",
+              "disabled": "⏸️ disabled",
+          }
+
+          warnings = []
+          lines = [
+              f"## PrismRank Daily Build — `{data.get('snapshot_date', 'unknown')}`",
+              "",
+              (
+                  f"- **Models**: `main={stats.get('main_count', 0)}`, "
+                  f"`preview={stats.get('preview_count', 0)}`, "
+                  f"`archive={stats.get('archive_count', 0)}`, "
+                  f"`pareto={stats.get('pareto_count', 0)}`"
+              ),
+              (
+                  f"- **Payload**: `{stats.get('payload_bytes', 0):,} B` "
+                  f"(budget `< 300,000 B`) | **Max Drift**: `{stats.get('drift_max_abs', 0)}`"
+              ),
+              "",
+              "### Data Source Health",
+              "",
+              "| Source | Tier | Status | Records | Last Fetched (UTC) | Notes |",
+              "| :--- | :--- | :--- | ---: | :--- | :--- |",
+          ]
+
+          for s in sources:
+              sid = s.get("id", "")
+              st = str(s.get("status", "unknown"))
+              badge = status_icon.get(st, f"❓ {st}")
+              err = (s.get("last_error") or "").replace("\n", " ").replace("|", "\\|")
+              fetched = s.get("last_fetched_at") or "—"
+              lines.append(
+                  f"| `{sid}` ({s.get('name', sid)}) | `{s.get('tier', '')}` | {badge} | "
+                  f"{s.get('record_count', 0)} | `{fetched}` | {err or '—'} |"
+              )
+              if st in {"stale", "degraded", "error"}:
+                  warnings.append((sid, st, err))
+                  print(f"::warning title=PrismRank source {sid} ({st})::{err or 'Using cached fallback snapshot'}")
+
+          if warnings:
+              lines.extend(
+                  [
+                      "",
+                      "> [!WARNING]",
+                      f"> {len(warnings)} source(s) reported non-healthy status (`stale`/`degraded`/`error`): "
+                      + ", ".join(f"`{sid}` ({st})" for sid, st, _ in warnings)
+                      + ". Healthy cached snapshots were retained automatically where available.",
+                  ]
+              )
+
+          lines.append("")
+          output = "\n".join(lines)
+          print(output)
+          if summary_file:
+              with open(summary_file, "a", encoding="utf-8") as fh:
+                  fh.write(output)
+          PY
+
+      - name: Commit and push updated rankings
+        run: |
+          set -euo pipefail
+          git add data/ reports/
+          if git diff --cached --quiet -- data/ reports/; then
+            echo "No changes in data/ or reports/; skipping commit."
+            exit 0
+          fi
+
+          SNAPSHOT_DATE="$(python -c "import json; print(json.load(open('data/latest.json', encoding='utf-8'))['snapshot_date'])")"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(data): update rankings snapshot ${SNAPSHOT_DATE}"
+          git pull --rebase --autostash origin main
+          git push origin main

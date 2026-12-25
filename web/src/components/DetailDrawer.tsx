@@ -1,0 +1,660 @@
+import React, { useEffect, useState } from "react";
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  Diamond,
+  ExternalLink,
+  Info,
+  X,
+} from "lucide-react";
+import type {
+  BucketId,
+  CatalogMeta,
+  MetricMeta,
+  ModelEntry,
+  RecomputedModelResult,
+  ScoringConfig,
+  SourceHealth,
+} from "../types/rankings";
+import {
+  BUCKET_COLORS,
+  BUCKET_SHORT_LABELS,
+  EFFORT_LABELS,
+  formatContext,
+  formatMetricCI,
+  formatMetricRaw,
+  formatPct,
+  formatPrice,
+  formatScore,
+  formatSpeed,
+  formatTtft,
+  resolveSafeMetricUrl,
+} from "../lib/formatters";
+
+interface DetailDrawerProps {
+  model: ModelEntry | null;
+  result: RecomputedModelResult | null;
+  familyVariants: ModelEntry[];
+  recomputedMap: Map<string, RecomputedModelResult>;
+  catalog: CatalogMeta;
+  sources: SourceHealth[];
+  scoring: ScoringConfig;
+  isCompared: boolean;
+  canCompareMore: boolean;
+  onToggleCompare: (id: string) => void;
+  onSelectVariant: (id: string) => void;
+  onClose: () => void;
+}
+
+export const DetailDrawer: React.FC<DetailDrawerProps> = ({
+  model,
+  result,
+  familyVariants,
+  recomputedMap,
+  catalog,
+  sources,
+  scoring,
+  isCompared,
+  canCompareMore,
+  onToggleCompare,
+  onSelectVariant,
+  onClose,
+}) => {
+  const [idsOpen, setIdsOpen] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [openBuckets, setOpenBuckets] = useState<Set<BucketId>>(
+    () => new Set(scoring.bucket_order)
+  );
+
+  useEffect(() => {
+    if (!model) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [model, onClose]);
+
+  if (!model || !result) return null;
+
+  const sourceMap = new Map(sources.map((s) => [s.id, s]));
+  const bucketMetaMap = new Map(catalog.buckets.map((b) => [b.id, b]));
+
+  const handleCopy = async (key: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 1500);
+    } catch {
+      // Ignore clipboard failures in restricted frames
+    }
+  };
+
+  const toggleBucketAccordion = (bId: BucketId) => {
+    setOpenBuckets((prev) => {
+      const next = new Set(prev);
+      if (next.has(bId)) next.delete(bId);
+      else next.add(bId);
+      return next;
+    });
+  };
+
+  // Group all 21 catalog metrics by bucket_id
+  const metricsByBucket = scoring.bucket_order.reduce((acc, bId) => {
+    acc[bId] = Object.values(catalog.metrics).filter((m) => m.bucket_id === bId);
+    return acc;
+  }, {} as Record<BucketId, MetricMeta[]>);
+
+  const obsMean = result.obs_weighted_mean ?? 0;
+  const composite = result.composite_score ?? 0;
+  const shrinkage = result.shrinkage_delta;
+  const waterfallScaleMax = Math.max(100, obsMean * 1.05, composite * 1.05);
+
+  const tierLabel =
+    result.tier === "main"
+      ? `主榜 #${result.rank ?? "—"}`
+      : result.tier === "preview"
+        ? "预览区（无排名）"
+        : "归档资料库";
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex justify-end items-end sm:items-stretch bg-black/60 backdrop-blur-xs"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="detail-drawer-title"
+    >
+      <aside
+        onClick={(e) => e.stopPropagation()}
+        className="w-full sm:max-w-2xl h-[92vh] sm:h-full flex flex-col rounded-t-xl sm:rounded-none border-t sm:border-t-0 sm:border-l border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#09090B] shadow-2xl overflow-hidden"
+      >
+        {/* Top Sticky Drawer Header */}
+        <div className="px-4 sm:px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-[#111114] shrink-0">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2
+                  id="detail-drawer-title"
+                  className="text-base sm:text-lg font-bold tracking-tight text-zinc-950 dark:text-zinc-50"
+                >
+                  {model.display_name}
+                </h2>
+                <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
+                  {EFFORT_LABELS[model.effort] ?? model.effort}
+                </span>
+                {result.is_pareto && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded bg-emerald-500/14 text-emerald-700 dark:text-emerald-400">
+                    <Diamond className="w-2.5 h-2.5 fill-current" />
+                    <span>帕累托前沿</span>
+                  </span>
+                )}
+              </div>
+
+              {/* Metadata line */}
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                <span className="font-medium text-zinc-700 dark:text-zinc-300">
+                  {model.provider_label}
+                </span>
+                {model.is_reasoning && <span>· 推理模型</span>}
+                {model.is_open_weights && <span className="text-emerald-600 dark:text-emerald-400">· 开源权重</span>}
+                {model.is_domestic && <span className="text-sky-600 dark:text-sky-400">· 国产模型</span>}
+                {model.release_date && (
+                  <span className="font-mono tabular-nums">· 发布 {model.release_date}</span>
+                )}
+                {model.context_k && (
+                  <span className="font-mono tabular-nums">· 上下文 {formatContext(model.context_k)}</span>
+                )}
+                {model.params_b && (
+                  <span className="font-mono tabular-nums">
+                    · 参数 {model.params_b}B
+                    {model.active_params_b ? ` (激活 ${model.active_params_b}B)` : ""}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                disabled={!isCompared && !canCompareMore}
+                onClick={() => onToggleCompare(model.eval_variant_id)}
+                className={`h-8 px-2.5 text-xs font-medium rounded-md border transition-colors cursor-pointer disabled:opacity-40 ${
+                  isCompared
+                    ? "border-sky-500 bg-sky-500 text-white"
+                    : "border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#18181B] text-zinc-700 dark:text-zinc-300 hover:border-sky-500"
+                }`}
+              >
+                {isCompared ? "已加入对比" : "+加入对比"}
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="关闭详情抽屉"
+                className="p-1.5 rounded-md text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Collapsible 3-Tier Canonical IDs */}
+          <div className="mt-2.5">
+            <button
+              type="button"
+              onClick={() => setIdsOpen((v) => !v)}
+              className="text-[11px] text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 inline-flex items-center gap-1 cursor-pointer"
+            >
+              {idsOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+              <span>三层溯源标识（family / checkpoint / eval_variant）</span>
+            </button>
+
+            {idsOpen && (
+              <div className="mt-1.5 grid grid-cols-1 gap-1 p-2 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#09090B] text-[11px] font-mono">
+                {(
+                  [
+                    { label: "family_id", value: model.family_id },
+                    { label: "checkpoint_id", value: model.checkpoint_id },
+                    { label: "eval_variant_id", value: model.eval_variant_id },
+                  ] as const
+                ).map((item) => (
+                  <div key={item.label} className="flex items-center justify-between gap-2">
+                    <span className="text-zinc-400 dark:text-zinc-500 shrink-0">{item.label}:</span>
+                    <span className="text-zinc-800 dark:text-zinc-200 truncate flex-1 text-right">
+                      {item.value}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(item.label, item.value)}
+                      title={`复制 ${item.label}`}
+                      className="p-1 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 cursor-pointer shrink-0"
+                    >
+                      {copiedKey === item.label ? (
+                        <Check className="w-3 h-3 text-emerald-500" />
+                      ) : (
+                        <Copy className="w-3 h-3" />
+                      )}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Same-Family Variant Switcher */}
+          {familyVariants.length > 1 && (
+            <div className="mt-3 pt-2.5 border-t border-zinc-200/80 dark:border-zinc-800/80 flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] text-zinc-500 dark:text-zinc-400 mr-1">
+                同家族档位切换:
+              </span>
+              {familyVariants.map((v) => {
+                const active = v.eval_variant_id === model.eval_variant_id;
+                const vRes = recomputedMap.get(v.eval_variant_id);
+                return (
+                  <button
+                    key={v.eval_variant_id}
+                    type="button"
+                    onClick={() => onSelectVariant(v.eval_variant_id)}
+                    className={`px-2 py-1 rounded text-[11px] font-mono transition-colors cursor-pointer flex items-center gap-1.5 ${
+                      active
+                        ? "bg-sky-500 text-white font-semibold"
+                        : "bg-zinc-200/70 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-300/70 dark:hover:bg-zinc-700"
+                    }`}
+                  >
+                    <span>{EFFORT_LABELS[v.effort] ?? v.effort}</span>
+                    {vRes && (
+                      <span className={active ? "text-sky-100" : "text-zinc-400"}>
+                        {formatScore(vRes.composite_score, 1)}
+                      </span>
+                    )}
+                    {vRes?.tier === "preview" && !active && (
+                      <span className="font-sans text-[10px] text-amber-600 dark:text-amber-400">
+                        预览
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Scrollable Body */}
+        <div className="overflow-y-auto flex-1 p-4 sm:p-5 space-y-6">
+          {/* 4-Card KPI Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {/* KPI 1: Score / Tier / Rank */}
+            <div className="p-3 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-[#111114]">
+              <div className="text-[11px] text-zinc-500 dark:text-zinc-400">综合分</div>
+              <div className="mt-1 font-mono tabular-nums text-xl font-bold text-zinc-950 dark:text-zinc-50">
+                {formatScore(result.composite_score, 2)}
+              </div>
+              <div className="mt-1 text-[11px] font-mono tabular-nums text-sky-600 dark:text-sky-400">
+                {tierLabel}
+              </div>
+            </div>
+
+            {/* KPI 2: Coverage / Buckets / Alpha */}
+            <div className="p-3 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-[#111114]">
+              <div className="text-[11px] text-zinc-500 dark:text-zinc-400">加权覆盖率</div>
+              <div className="mt-1 font-mono tabular-nums text-xl font-bold text-zinc-950 dark:text-zinc-50">
+                {formatPct(result.coverage, 1)}
+              </div>
+              <div className="mt-1 text-[11px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
+                {result.covered_buckets}/5 桶 · α={result.shrinkage_alpha.toFixed(2)}
+              </div>
+            </div>
+
+            {/* KPI 3: Pricing Breakdown */}
+            <div className="p-3 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-[#111114]">
+              <div className="text-[11px] text-zinc-500 dark:text-zinc-400">3:1 混合单价</div>
+              <div className="mt-1 font-mono tabular-nums text-xl font-bold text-zinc-950 dark:text-zinc-50">
+                {model.pricing.is_free_tier || model.pricing.blended_3to1 === 0 ? (
+                  <span className="text-emerald-600 dark:text-emerald-400 font-sans text-lg">免费</span>
+                ) : (
+                  formatPrice(model.pricing.blended_3to1)
+                )}
+              </div>
+              <div className="mt-1 text-[10px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400 space-y-0.5">
+                {model.pricing.input !== null && (
+                  <div>
+                    入 {formatPrice(model.pricing.input)} · 出 {formatPrice(model.pricing.output)}
+                  </div>
+                )}
+                {(model.pricing.lb_avg_cost !== null || model.pricing.tb_avg_cost !== null) && (
+                  <div className="text-zinc-400 dark:text-zinc-500">
+                    {model.pricing.lb_avg_cost !== null && `LB $${model.pricing.lb_avg_cost.toFixed(1)}`}
+                    {model.pricing.lb_avg_cost !== null && model.pricing.tb_avg_cost !== null && " · "}
+                    {model.pricing.tb_avg_cost !== null && `TB $${model.pricing.tb_avg_cost.toFixed(2)}`}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* KPI 4: Speed & TTFT */}
+            <div className="p-3 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-[#111114]">
+              <div className="text-[11px] text-zinc-500 dark:text-zinc-400">吞吐与首字延迟</div>
+              <div className="mt-1 font-mono tabular-nums text-lg font-bold text-zinc-950 dark:text-zinc-50">
+                {model.perf.tok_s !== null ? `${model.perf.tok_s.toFixed(1)}` : "—"}
+                {model.perf.tok_s !== null && (
+                  <span className="text-[11px] font-normal text-zinc-400 ml-1">tok/s</span>
+                )}
+              </div>
+              <div className="mt-1 text-[11px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
+                TTFT {formatTtft(model.perf.ttft_s)}
+                {result.value_utility !== null && ` · U ${result.value_utility.toFixed(1)}`}
+              </div>
+            </div>
+          </div>
+
+          {/* Mathematically Closed Waterfall Chart */}
+          <section className="p-4 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/40 dark:bg-[#111114]">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+              <div>
+                <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                  数学闭合得分瀑布图
+                </h3>
+                <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                  5 桶观测加权贡献 → 双侧保守 P35 收缩 → 最终综合分
+                </p>
+              </div>
+              <div className="font-mono tabular-nums text-xs text-zinc-600 dark:text-zinc-300">
+                {formatScore(obsMean, 2)}{" "}
+                <span className={shrinkage < -1e-6 ? "text-rose-500" : "text-emerald-500"}>
+                  {shrinkage < -1e-6 ? `− ${Math.abs(shrinkage).toFixed(2)}` : "+ 0.00"}
+                </span>{" "}
+                ={" "}
+                <strong className="text-zinc-950 dark:text-zinc-50">
+                  {formatScore(composite, 2)}
+                </strong>
+              </div>
+            </div>
+
+            {/* Visual Stacked Bar for obs_weighted_mean */}
+            <div className="space-y-3">
+              {/* Row 1: Stacked 5-bucket observed mean */}
+              <div>
+                <div className="flex items-center justify-between text-xs mb-1">
+                  <span className="text-zinc-600 dark:text-zinc-400 font-medium">
+                    1. 观测加权均分（obs_weighted_mean）
+                  </span>
+                  <span className="font-mono tabular-nums font-semibold text-zinc-900 dark:text-zinc-100">
+                    {formatScore(obsMean, 2)}
+                  </span>
+                </div>
+                <div className="w-full h-5 rounded bg-zinc-200/70 dark:bg-zinc-800/80 overflow-hidden flex">
+                  {result.waterfall.map((w) => {
+                    const widthPct = (w.obs_contribution / waterfallScaleMax) * 100;
+                    if (widthPct <= 0) return null;
+                    return (
+                      <div
+                        key={w.bucket_id}
+                        style={{
+                          width: `${widthPct}%`,
+                          backgroundColor: BUCKET_COLORS[w.bucket_id],
+                        }}
+                        title={`${BUCKET_SHORT_LABELS[w.bucket_id]}: 桶分 ${formatScore(
+                          w.bucket_score,
+                          2
+                        )} × 有效权重 ${formatPct(w.effective_weight, 1)} = +${w.obs_contribution.toFixed(
+                          2
+                        )}`}
+                        className="h-full border-r border-white/20 dark:border-black/20 last:border-r-0 flex items-center justify-center text-[10px] font-mono text-white font-medium overflow-hidden"
+                      >
+                        {widthPct > 8 ? w.obs_contribution.toFixed(1) : ""}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Bucket breakdown legend grid */}
+                <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  {result.waterfall.map((w) => (
+                    <div
+                      key={w.bucket_id}
+                      className="flex items-center justify-between gap-2 px-2 py-1 rounded bg-white dark:bg-[#18181B] border border-zinc-200/70 dark:border-zinc-800 text-[11px]"
+                    >
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: BUCKET_COLORS[w.bucket_id] }}
+                        />
+                        <span className="text-zinc-700 dark:text-zinc-300 truncate">
+                          {BUCKET_SHORT_LABELS[w.bucket_id]}
+                        </span>
+                        <span className="font-mono tabular-nums text-[10px] text-zinc-400">
+                          ({formatPct(w.effective_weight, 1)})
+                        </span>
+                      </span>
+                      <span className="font-mono tabular-nums shrink-0 text-zinc-900 dark:text-zinc-100">
+                        {w.bucket_score !== null ? (
+                          <>
+                            <span className="text-zinc-400 mr-1">{w.bucket_score.toFixed(1)} →</span>
+                            <span className="font-semibold">+{w.obs_contribution.toFixed(2)}</span>
+                          </>
+                        ) : (
+                          <span className="text-zinc-400">缺测</span>
+                        )}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Row 2: Shrinkage Delta */}
+              <div className="pt-2 border-t border-zinc-200/70 dark:border-zinc-800/80">
+                <div className="flex items-center justify-between text-xs mb-1">
+                  <span className="text-zinc-600 dark:text-zinc-400 font-medium">
+                    2. 保守 P35 收缩项（P35 ={" "}
+                    <span className="font-mono">{result.prior_p35.toFixed(2)}</span>, α ={" "}
+                    <span className="font-mono">{result.shrinkage_alpha.toFixed(2)}</span>）
+                  </span>
+                  <span
+                    className={`font-mono tabular-nums font-semibold ${
+                      shrinkage < -1e-6
+                        ? "text-rose-600 dark:text-rose-400"
+                        : "text-emerald-600 dark:text-emerald-400"
+                    }`}
+                  >
+                    {shrinkage < -1e-6 ? shrinkage.toFixed(2) : "0.00"}
+                  </span>
+                </div>
+
+                {Math.abs(shrinkage) < 1e-6 ? (
+                  <div className="px-2.5 py-1.5 rounded bg-emerald-500/8 border border-emerald-500/20 text-[11px] text-emerald-700 dark:text-emerald-400">
+                    低于 P35 · 保守收缩未沾光（μ₀ = min(P35, 观测均分) = 观测均分，缺失基准不会拉高分数）
+                  </div>
+                ) : (
+                  <div className="relative w-full h-4 rounded bg-zinc-200/70 dark:bg-zinc-800/80 overflow-hidden">
+                    <div
+                      className="absolute top-0 bottom-0 bg-rose-500/85 rounded-r"
+                      style={{
+                        left: `${(composite / waterfallScaleMax) * 100}%`,
+                        width: `${Math.max(0.8, (Math.abs(shrinkage) / waterfallScaleMax) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Row 3: Final Composite Score */}
+              <div className="pt-2 border-t border-zinc-200/70 dark:border-zinc-800/80">
+                <div className="flex items-center justify-between text-xs mb-1">
+                  <span className="text-zinc-900 dark:text-zinc-100 font-semibold">
+                    3. 最终综合分（composite_score）
+                  </span>
+                  <span className="font-mono tabular-nums font-bold text-sm text-sky-600 dark:text-sky-400">
+                    {formatScore(composite, 2)}
+                  </span>
+                </div>
+                <div className="w-full h-4 rounded bg-zinc-200/70 dark:bg-zinc-800/80 overflow-hidden">
+                  <div
+                    className="h-full rounded bg-sky-500"
+                    style={{ width: `${(composite / waterfallScaleMax) * 100}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 21 Atomic Metrics Provenance Accordion */}
+          <section className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                21 项原子指标完整溯源
+              </h3>
+              <span className="text-[11px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
+                已收录 {Object.keys(model.metrics).length} / {Object.keys(catalog.metrics).length}
+              </span>
+            </div>
+
+            {scoring.bucket_order.map((bId) => {
+              const bMeta = bucketMetaMap.get(bId);
+              const bScore = model.buckets[bId];
+              const list = metricsByBucket[bId] ?? [];
+              const isOpen = openBuckets.has(bId);
+
+              return (
+                <div
+                  key={bId}
+                  className="rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleBucketAccordion(bId)}
+                    className="w-full px-3.5 py-2.5 bg-zinc-50/80 dark:bg-[#111114] flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-zinc-100/70 dark:hover:bg-[#18181B] transition-colors"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      {isOpen ? (
+                        <ChevronDown className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                      ) : (
+                        <ChevronRight className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                      )}
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: BUCKET_COLORS[bId] }}
+                      />
+                      <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                        {bMeta?.label_zh ?? BUCKET_SHORT_LABELS[bId]}
+                      </span>
+                      <span className="text-[11px] font-mono tabular-nums text-zinc-400">
+                        ({bScore.n}/{list.length} 项 · 桶覆盖 {formatPct(bScore.coverage, 0)})
+                      </span>
+                    </div>
+                    <span className="font-mono tabular-nums text-xs font-bold text-zinc-900 dark:text-zinc-100 shrink-0">
+                      {bScore.score !== null ? bScore.score.toFixed(2) : "—"}
+                    </span>
+                  </button>
+
+                  {isOpen && (
+                    <div className="divide-y divide-zinc-200/70 dark:divide-zinc-800/70 bg-white dark:bg-[#09090B]">
+                      {list.map((mMeta) => {
+                        const obs = model.metrics[mMeta.id];
+                        const src = sourceMap.get(mMeta.source_id);
+                        const linkUrl = resolveSafeMetricUrl(obs?.ref, src);
+                        const ciStr = obs ? formatMetricCI(obs.ci, obs.raw, mMeta.unit) : null;
+                        const anchorTip =
+                          mMeta.scaling_mode === "dual_anchor" &&
+                          mMeta.anchor_40 !== null &&
+                          mMeta.anchor_85 !== null
+                            ? `40/85 双锚点线性缩放：anchor_40=${mMeta.anchor_40}, anchor_85=${mMeta.anchor_85}`
+                            : "Robust Z 稳健标准化回退";
+
+                        return (
+                          <div
+                            key={mMeta.id}
+                            className={`px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs ${
+                              obs ? "" : "opacity-55 bg-zinc-50/40 dark:bg-zinc-950/30"
+                            }`}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                                  {mMeta.label_zh}
+                                </span>
+                                <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
+                                  {mMeta.label_en}
+                                </span>
+                                {mMeta.role === "core" ? (
+                                  <span className="text-[10px] px-1 py-0.2 rounded bg-sky-500/10 text-sky-700 dark:text-sky-400">
+                                    core
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] px-1 py-0.2 rounded bg-zinc-200/70 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">
+                                    optional
+                                  </span>
+                                )}
+                                {mMeta.is_composite_source && (
+                                  <span
+                                    title={mMeta.overlap_note || "复合来源指标，受权重上限约束防重计"}
+                                    className="inline-flex items-center gap-0.5 text-[10px] px-1 py-0.2 rounded bg-amber-500/10 text-amber-700 dark:text-amber-400 cursor-help"
+                                  >
+                                    <span>复合源</span>
+                                    <Info className="w-2.5 h-2.5" />
+                                  </span>
+                                )}
+                              </div>
+                              <div className="mt-0.5 flex items-center gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+                                <span>{src?.name ?? mMeta.source_id}</span>
+                                {!obs && mMeta.role === "optional" && (
+                                  <span className="text-zinc-400 dark:text-zinc-500">
+                                    · 不扣覆盖率
+                                  </span>
+                                )}
+                                {linkUrl && (
+                                  <a
+                                    href={linkUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-0.5 text-sky-600 dark:text-sky-400 hover:underline"
+                                  >
+                                    <span>来源</span>
+                                    <ExternalLink className="w-2.5 h-2.5" />
+                                  </a>
+                                )}
+                              </div>
+                            </div>
+
+                            {obs ? (
+                              <div className="text-right font-mono tabular-nums shrink-0">
+                                <div className="flex items-baseline justify-end gap-2">
+                                  <span className="text-zinc-600 dark:text-zinc-300">
+                                    {formatMetricRaw(obs.raw, mMeta.unit)}
+                                    {ciStr && (
+                                      <span className="text-[10px] text-zinc-400 ml-0.5">
+                                        {ciStr}
+                                      </span>
+                                    )}
+                                  </span>
+                                  <span
+                                    title={anchorTip}
+                                    className="font-semibold text-zinc-950 dark:text-zinc-50 underline decoration-dotted decoration-zinc-400 cursor-help"
+                                  >
+                                    {obs.scaled.toFixed(1)}
+                                  </span>
+                                </div>
+                                <div className="text-[10px] text-zinc-400 dark:text-zinc-500">
+                                  桶内权重 {(obs.w * 100).toFixed(1)}%
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="text-right text-[11px] text-zinc-400 dark:text-zinc-500 shrink-0">
+                                未收录
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </section>
+        </div>
+      </aside>
+    </div>
+  );
+};

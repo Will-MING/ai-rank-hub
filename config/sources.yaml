@@ -1,0 +1,655 @@
+schema_version: "1.0.0"
+scoring_version: "2026-Q4-v1"
+
+defaults:
+  timeout_seconds: 25
+  max_retries: 2
+  backoff_seconds: 3
+  user_agent: "ai-rank-hub/1.0 (+https://github.com/Will-MING/ai-rank-hub)"
+  max_record_drop_ratio: 0.20   # 较上次有效条目骤降超 20% 判 degraded 并阻断脏覆盖
+
+scoring:
+  bucket_order:
+    - human_pref
+    - reasoning_math
+    - coding_agent
+    - chinese
+    - composite_scale
+  default_weights:
+    human_pref: 0.20
+    reasoning_math: 0.25
+    coding_agent: 0.25
+    chinese: 0.15
+    composite_scale: 0.15
+  prior_quantile: 0.35
+  alpha_min: 0.15
+  alpha_max: 0.75
+  main_min_coverage: 0.60
+  preview_min_coverage: 0.25
+  main_min_buckets: 3
+  bucket_covered_min: 0.20
+  corr_lambda: 1.0
+  value_utility:
+    beta: 10.0
+    price_ref_usd: 1.0
+    price_floor_usd: 0.05
+    exclude_zero_price_from_pareto: true
+  drift_tolerance: 0.01
+  payload_warn_bytes: 250000
+  payload_max_bytes: 300000
+
+buckets:
+  - id: human_pref
+    label_zh: "人类偏好"
+    label_en: "Human Preference"
+    default_weight: 0.20
+    description_zh: "综合盲测 Elo、语言质量、指令遵循及可选前端审美偏好"
+  - id: reasoning_math
+    label_zh: "推理与数学"
+    label_en: "Reasoning & Math"
+    default_weight: 0.25
+    description_zh: "抗污染逻辑推理、高难竞赛数学与抽象泛化基准"
+  - id: coding_agent
+    label_zh: "编程与 Agent"
+    label_en: "Coding & Agent"
+    default_weight: 0.25
+    description_zh: "真实终端任务、代码生成、Agentic 工程与数据分析"
+  - id: chinese
+    label_zh: "中文生态"
+    label_en: "Chinese Ecosystem"
+    default_weight: 0.15
+    description_zh: "司南综合/推理测评与 LMArena 中文盲测偏好"
+  - id: composite_scale
+    label_zh: "综合与跨代标尺"
+    label_en: "Composite & Scale"
+    default_weight: 0.15
+    description_zh: "AA Intelligence Index 与 Epoch ECI 跨代潜变量标尺（严格限权防重计）"
+
+presets:
+  - id: balanced
+    label_zh: "均衡全能"
+    description_zh: "默认 5 桶平衡配方，兼顾推理、编程、中文偏好与跨代标尺"
+    weights:
+      human_pref: 0.20
+      reasoning_math: 0.25
+      coding_agent: 0.25
+      chinese: 0.15
+      composite_scale: 0.15
+    default_sort: composite_score
+    suggested_max_price: null
+  - id: coding_agent
+    label_zh: "编程与 Agent"
+    description_zh: "重点衡量终端任务、代码编写与长程 Agent 工程能力"
+    weights:
+      human_pref: 0.10
+      reasoning_math: 0.20
+      coding_agent: 0.50
+      chinese: 0.05
+      composite_scale: 0.15
+    default_sort: composite_score
+    suggested_max_price: null
+  - id: reasoning_math
+    label_zh: "推理与数学"
+    description_zh: "突出高难数学、ARC 抽象推理与抗污染深度思考表现"
+    weights:
+      human_pref: 0.05
+      reasoning_math: 0.50
+      coding_agent: 0.20
+      chinese: 0.05
+      composite_scale: 0.20
+    default_sort: composite_score
+    suggested_max_price: null
+  - id: chinese_daily
+    label_zh: "中文日常"
+    description_zh: "偏向中文综合理解、指令遵循、中文盲测与实用写作"
+    weights:
+      human_pref: 0.20
+      reasoning_math: 0.15
+      coding_agent: 0.15
+      chinese: 0.40
+      composite_scale: 0.10
+    default_sort: composite_score
+    suggested_max_price: null
+  - id: value_pick
+    label_zh: "极致性价比"
+    description_zh: "维持均衡能力口径，默认按对数性价比效用分 U_m 排序"
+    weights:
+      human_pref: 0.20
+      reasoning_math: 0.25
+      coding_agent: 0.25
+      chinese: 0.15
+      composite_scale: 0.15
+    default_sort: value_utility
+    suggested_max_price: 5.0
+
+metrics:
+  # --- human_pref (2 core + 2 optional; core sum = 1.00) ---
+  lmarena_overall:
+    bucket_id: human_pref
+    source_id: lmarena
+    label_zh: "LMArena 综合 Elo"
+    label_en: "LMArena Overall Elo"
+    role: core
+    counts_toward_coverage: true
+    unit: elo
+    raw_scale: "elo"
+    guess_floor: false
+    initial_quality: 1.00
+    base_weight: 0.75
+    correlation_group: arena_text
+    group_cap: 0.85
+    transform: identity
+    higher_is_better: true
+    is_composite_source: false
+  livebench_design:
+    bucket_id: human_pref
+    source_id: livebench
+    label_zh: "LiveBench 设计与表达"
+    label_en: "LiveBench Design"
+    role: core
+    counts_toward_coverage: true
+    unit: pct
+    raw_scale: "0-100"
+    guess_floor: false
+    initial_quality: 0.95
+    base_weight: 0.25
+    correlation_group: lb_design
+    group_cap: 0.35
+    transform: identity
+    higher_is_better: true
+    is_composite_source: false
+  lmarena_webdev:
+    bucket_id: human_pref
+    source_id: lmarena
+    label_zh: "LMArena WebDev Elo"
+    label_en: "LMArena WebDev Elo"
+    role: optional
+    counts_toward_coverage: false
+    unit: elo
+    raw_scale: "elo"
+    guess_floor: false
+    initial_quality: 0.90
+    base_weight: 0.15
+    correlation_group: arena_web
+    group_cap: 0.25
+    transform: identity
+    higher_is_better: true
+    is_composite_source: false
+  design_arena_elo:
+    bucket_id: human_pref
+    source_id: design_arena
+    label_zh: "DesignArena 前端 Elo"
+    label_en: "DesignArena Website Elo"
+    role: optional
+    counts_toward_coverage: false
+    unit: elo
+    raw_scale: "elo"
+    guess_floor: false
+    initial_quality: 0.85
+    base_weight: 0.15
+    correlation_group: arena_web
+    group_cap: 0.25
+    transform: identity
+    higher_is_better: true
+    is_composite_source: false
+
+  # --- reasoning_math (5 core + 1 optional; core sum = 1.00) ---
+  livebench_reasoning:
+    bucket_id: reasoning_math
+    source_id: livebench
+    label_zh: "LiveBench 推理"
+    label_en: "LiveBench Reasoning"
+    role: core
+    counts_toward_coverage: true
+    unit: pct
+    raw_scale: "0-100"
+    guess_floor: false
+    initial_quality: 0.95
+    base_weight: 0.25
+    correlation_group: lb_reason
+    group_cap: 0.40
+    transform: identity
+    higher_is_better: true
+    is_composite_source: false
+  livebench_research:
+    bucket_id: reasoning_math
+    source_id: livebench
+    label_zh: "LiveBench 研究检索"
+    label_en: "LiveBench Research"
+    role: core
+    counts_toward_coverage: true
+    unit: pct
+    raw_scale: "0-100"
+    guess_floor: false
+    initial_quality: 0.95
+    base_weight: 0.15
+    correlation_group: lb_research
+    group_cap: 0.30
+    transform: identity
+    higher_is_better: true
+    is_composite_source: false
+  frontiermath:
+    bucket_id: reasoning_math
+    source_id: epoch_ai
+    label_zh: "FrontierMath"
+    label_en: "Epoch FrontierMath"
+    role: core
+    counts_toward_coverage: true
+    unit: pct
+    raw_scale: "0-100"
+    guess_floor: false
+    initial_quality: 1.00
+    base_weight: 0.25
+    correlation_group: hard_math
+    group_cap: 0.40
+    transform: identity
+    higher_is_better: true
+    is_composite_source: false
+  arc_agi_2:
+    bucket_id: reasoning_math
+    source_id: arc_prize
+    label_zh: "ARC-AGI-2"
+    label_en: "ARC-AGI v2"
+    role: core
+    counts_toward_coverage: true
+    unit: pct
+    raw_scale: "0-100"
+    guess_floor: false
+    initial_quality: 1.00
+    base_weight: 0.25
+    correlation_group: arc
+    group_cap: 0.35
+    transform: identity
+    higher_is_better: true
+    is_composite_source: false
+  lmarena_math:
+    bucket_id: reasoning_math
+    source_id: lmarena
+    label_zh: "LMArena 数学 Elo"
+    label_en: "LMArena Math Elo"
+    role: core
+    counts_toward_coverage: true
+    unit: elo
+    raw_scale: "elo"
+    guess_floor: false
+    initial_quality: 0.90
+    base_weight: 0.10
+    correlation_group: arena_math
+    group_cap: 0.20
+    transform: identity
+    higher_is_better: true
+    is_composite_source: false
+  arc_agi_3:
+    bucket_id: reasoning_math
+    source_id: arc_prize
+    label_zh: "ARC-AGI-3"
+    label_en: "ARC-AGI v3"
+    role: optional
+    counts_toward_coverage: false
+    unit: pct
+    raw_scale: "0-100"
+    guess_floor: false
+    initial_quality: 0.90
+    base_weight: 0.10
+    correlation_group: arc
+    group_cap: 0.30
+    transform: identity
+    higher_is_better: true
+    is_composite_source: false
+
+  # --- coding_agent (5 core + 1 optional; core sum = 1.00) ---
+  terminal_bench_4:
+    bucket_id: coding_agent
+    source_id: terminal_bench
+    label_zh: "Terminal-Bench 4.1"
+    label_en: "Terminal-Bench 4.1"
+    role: core
+    counts_toward_coverage: true
+    unit: pct
+    raw_scale: "0-100"
+    guess_floor: false
+    initial_quality: 1.00
+    base_weight: 0.30
+    correlation_group: tb_agent
+    group_cap: 0.45
+    transform: identity
+    higher_is_better: true
+    is_composite_source: false
+  livebench_coding:
+    bucket_id: coding_agent
+    source_id: livebench
+    label_zh: "LiveBench 编程"
+    label_en: "LiveBench Coding"
+    role: core
+    counts_toward_coverage: true
+    unit: pct
+    raw_scale: "0-100"
+    guess_floor: false
+    initial_quality: 0.95
+    base_weight: 0.20
+    correlation_group: lb_code
+    group_cap: 0.45
+    transform: identity
+    higher_is_better: true
+    is_composite_source: false
+  livebench_agentic_coding:
+    bucket_id: coding_agent
+    source_id: livebench
+    label_zh: "LiveBench Agentic 编程"
+    label_en: "LiveBench Agentic Coding"
+    role: core
+    counts_toward_coverage: true
+    unit: pct
+    raw_scale: "0-100"
+    guess_floor: false
+    initial_quality: 0.95
+    base_weight: 0.20
+    correlation_group: lb_code
+    group_cap: 0.45
+    transform: identity
+    higher_is_better: true
+    is_composite_source: false
+  livebench_data_analysis:
+    bucket_id: coding_agent
+    source_id: livebench
+    label_zh: "LiveBench 数据分析"
+    label_en: "LiveBench Data Analysis"
+    role: core
+    counts_toward_coverage: true
+    unit: pct
+    raw_scale: "0-100"
+    guess_floor: false
+    initial_quality: 0.90
+    base_weight: 0.15
+    correlation_group: lb_data
+    group_cap: 0.25
+    transform: identity
+    higher_is_better: true
+    is_composite_source: false
+  lmarena_coding:
+    bucket_id: coding_agent
+    source_id: lmarena
+    label_zh: "LMArena 编程 Elo"
+    label_en: "LMArena Coding Elo"
+    role: core
+    counts_toward_coverage: true
+    unit: elo
+    raw_scale: "elo"
+    guess_floor: false
+    initial_quality: 0.90
+    base_weight: 0.15
+    correlation_group: arena_code
+    group_cap: 0.25
+    transform: identity
+    higher_is_better: true
+    is_composite_source: false
+  lmarena_agent:
+    bucket_id: coding_agent
+    source_id: lmarena
+    label_zh: "LMArena Agent"
+    label_en: "LMArena Agent Score"
+    role: optional
+    counts_toward_coverage: false
+    unit: elo
+    raw_scale: "0-100-or-elo"
+    guess_floor: false
+    initial_quality: 0.85
+    base_weight: 0.10
+    correlation_group: tb_agent
+    group_cap: 0.45
+    transform: identity
+    higher_is_better: true
+    is_composite_source: false
+
+  # --- chinese (3 core; core sum = 1.00) ---
+  opencompass_cn_overall:
+    bucket_id: chinese
+    source_id: opencompass
+    label_zh: "司南中文综合"
+    label_en: "OpenCompass Overall"
+    role: core
+    counts_toward_coverage: true
+    unit: pct
+    raw_scale: "0-100"
+    guess_floor: false
+    initial_quality: 1.00
+    base_weight: 0.45
+    correlation_group: oc_cn
+    group_cap: 0.65
+    transform: identity
+    higher_is_better: true
+    is_composite_source: true
+    overlap_note: "司南综合均分，与司南推理分项同属 oc_cn 相关组并受 group_cap=0.65 约束"
+  opencompass_cn_reasoning:
+    bucket_id: chinese
+    source_id: opencompass
+    label_zh: "司南中文推理"
+    label_en: "OpenCompass Reasoning"
+    role: core
+    counts_toward_coverage: true
+    unit: pct
+    raw_scale: "0-100"
+    guess_floor: false
+    initial_quality: 0.95
+    base_weight: 0.20
+    correlation_group: oc_cn
+    group_cap: 0.65
+    transform: identity
+    higher_is_better: true
+    is_composite_source: false
+  lmarena_chinese:
+    bucket_id: chinese
+    source_id: lmarena
+    label_zh: "LMArena 中文 Elo"
+    label_en: "LMArena Chinese Elo"
+    role: core
+    counts_toward_coverage: true
+    unit: elo
+    raw_scale: "elo"
+    guess_floor: false
+    initial_quality: 0.95
+    base_weight: 0.35
+    correlation_group: arena_zh
+    group_cap: 0.50
+    transform: identity
+    higher_is_better: true
+    is_composite_source: false
+
+  # --- composite_scale (2 core; core sum = 1.00) ---
+  aa_intelligence_index:
+    bucket_id: composite_scale
+    source_id: artificial_analysis
+    label_zh: "AA 智能指数"
+    label_en: "AA Intelligence Index"
+    role: core
+    counts_toward_coverage: true
+    unit: index
+    raw_scale: "0-100"
+    guess_floor: false
+    initial_quality: 1.00
+    base_weight: 0.65
+    correlation_group: composite_idx
+    group_cap: 1.00
+    transform: identity
+    higher_is_better: true
+    is_composite_source: true
+    overlap_note: "内含约 10% Terminal-Bench，在 15% 桶内折算最大名义重叠 <= 0.975%"
+  epoch_eci:
+    bucket_id: composite_scale
+    source_id: epoch_ai
+    label_zh: "Epoch ECI 指数"
+    label_en: "Epoch Capabilities Index"
+    role: core
+    counts_toward_coverage: true
+    unit: eci
+    raw_scale: "eci"
+    guess_floor: false
+    initial_quality: 1.00
+    base_weight: 0.35
+    correlation_group: composite_idx
+    group_cap: 1.00
+    transform: identity
+    higher_is_better: true
+    is_composite_source: true
+    overlap_note: "跨代潜在能力指数，最大名义权重仅 5.25%，同时作为独立列 epoch_eci 展示"
+
+sources:
+  lmarena:
+    name: "LMArena (Arena.ai)"
+    kind: benchmark
+    tier: core
+    enabled: true
+    cadence_hours: 24
+    stale_after_hours: 72
+    homepage_url: "https://lmarena.ai/leaderboard"
+    license: "Public Dataset"
+    attribution: "LMArena (Arena.ai) Leaderboard via Hugging Face Parquet"
+    adapter: "pipeline.sources.lmarena"
+    endpoints:
+      dataset_meta: "https://huggingface.co/api/datasets/lmarena-ai/leaderboard-dataset"
+      text_parquet: "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/resolve/main/text/latest-00000-of-00001.parquet"
+      webdev_parquet: "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/resolve/main/webdev/latest-00000-of-00001.parquet"
+      agent_parquet: "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/resolve/main/agent/latest-00000-of-00001.parquet"
+    params:
+      tracks: ["overall", "coding", "math", "chinese", "webdev", "agent"]
+
+  artificial_analysis:
+    name: "Artificial Analysis"
+    kind: benchmark
+    tier: core
+    enabled: true
+    cadence_hours: 24
+    stale_after_hours: 72
+    homepage_url: "https://artificialanalysis.ai"
+    license: "CC BY 4.0 (Public Leaderboard / OpenRouter Mirror)"
+    attribution: "Intelligence Index & Speed by Artificial Analysis"
+    adapter: "pipeline.sources.artificial_analysis"
+    endpoints:
+      primary: "https://artificialanalysis.ai/leaderboards/models"
+      fallback: "https://openrouter.ai/api/v1/models"
+    params:
+      index_version: "5.1.1"
+      api_key_env: "AA_API_KEY"
+
+  livebench:
+    name: "LiveBench 2.0"
+    kind: benchmark
+    tier: core
+    enabled: true
+    cadence_hours: 48
+    stale_after_hours: 168
+    homepage_url: "https://livebench.ai"
+    license: "Public Benchmark"
+    attribution: "LiveBench 2.0 (table.csv / cost.csv / categories.json)"
+    adapter: "pipeline.sources.livebench"
+    endpoints:
+      homepage: "https://livebench.ai/"
+      data_base: "https://livebench.ai/data"
+    params:
+      default_release: "20261216"
+
+  terminal_bench:
+    name: "Terminal-Bench 4.1"
+    kind: benchmark
+    tier: core
+    enabled: true
+    cadence_hours: 24
+    stale_after_hours: 96
+    homepage_url: "https://www.tbench.ai/"
+    license: "Public Repository"
+    attribution: "Terminal-Bench 4.1 (tbench.ai / harbor-framework/terminal-bench)"
+    adapter: "pipeline.sources.terminal_bench"
+    endpoints:
+      primary_rsc: "https://www.tbench.ai/"
+      github_repo: "https://github.com/harbor-framework/terminal-bench.git"
+    params:
+      sparse_path: "leaderboard"
+
+  epoch_ai:
+    name: "Epoch AI"
+    kind: benchmark
+    tier: core
+    enabled: true
+    cadence_hours: 72
+    stale_after_hours: 336
+    homepage_url: "https://epoch.ai/benchmarks"
+    license: "CC BY 4.0"
+    attribution: "Epoch AI (FrontierMath & Epoch Capabilities Index)"
+    adapter: "pipeline.sources.epoch_ai"
+    endpoints:
+      eci_csv: "https://epoch.ai/data/eci_scores.csv"
+      benchmark_zip: "https://epoch.ai/data/benchmark_data.zip"
+
+  arc_prize:
+    name: "ARC Prize"
+    kind: benchmark
+    tier: core
+    enabled: true
+    cadence_hours: 72
+    stale_after_hours: 336
+    homepage_url: "https://arcprize.org/leaderboard"
+    license: "Public Leaderboard"
+    attribution: "ARC Prize (ARC-AGI v2 / v3)"
+    adapter: "pipeline.sources.arc_prize"
+    endpoints:
+      v2_json: "https://arcprize.org/media/data/leaderboard/v2.json"
+      v3_json: "https://arcprize.org/media/data/leaderboard/v3.json"
+
+  opencompass:
+    name: "OpenCompass (司南)"
+    kind: benchmark
+    tier: core
+    enabled: true
+    cadence_hours: 72
+    stale_after_hours: 336
+    homepage_url: "https://rank.opencompass.org.cn"
+    license: "Public Leaderboard"
+    attribution: "OpenCompass (司南大模型评测)"
+    adapter: "pipeline.sources.opencompass"
+    endpoints:
+      benchmark_json: "https://cdn.opencompass.org.cn/assets/lm/data-lm-ability_benchmark.json"
+      official_full_json: "https://cdn.opencompass.org.cn/assets/lm/data-lm-ability_official_full.json"
+    params:
+      cny_per_usd: 6.77
+
+  design_arena:
+    name: "DesignArena"
+    kind: benchmark
+    tier: optional
+    enabled: true
+    cadence_hours: 72
+    stale_after_hours: 336
+    homepage_url: "https://www.designarena.ai"
+    license: "Public Leaderboard"
+    attribution: "DesignArena Web/Design Blind Elo"
+    adapter: "pipeline.sources.design_arena"
+    endpoints:
+      leaderboard_json: "https://www.designarena.ai/api/leaderboard?arenaType=models&category=website"
+
+  models_dev:
+    name: "models.dev"
+    kind: metadata
+    tier: metadata
+    enabled: true
+    cadence_hours: 24
+    stale_after_hours: 72
+    homepage_url: "https://models.dev"
+    license: "Public Registry"
+    attribution: "models.dev Canonical Metadata Registry"
+    adapter: "pipeline.sources.models_dev"
+    endpoints:
+      api_json: "https://models.dev/api.json"
+
+  openrouter:
+    name: "OpenRouter"
+    kind: metadata
+    tier: metadata
+    enabled: true
+    cadence_hours: 24
+    stale_after_hours: 72
+    homepage_url: "https://openrouter.ai/models"
+    license: "Public API"
+    attribution: "OpenRouter Model Pricing & Context API"
+    adapter: "pipeline.sources.openrouter"
+    endpoints:
+      models_api: "https://openrouter.ai/api/v1/models"

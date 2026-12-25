@@ -1,0 +1,134 @@
+name: Deploy PrismRank Pages
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'web/**'
+      - 'data/**'
+      - '.github/workflows/deploy-pages.yml'
+  # Pushes created by GITHUB_TOKEN in update-rankings.yml do not trigger on: push;
+  # workflow_run chains Pages redeployment automatically with zero PAT secrets.
+  workflow_run:
+    workflows:
+      - 'Update PrismRank Rankings'
+    types:
+      - completed
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+
+      - name: Sync fresh rankings data into web/public/data
+        run: |
+          set -euo pipefail
+          rm -rf web/public/data/history
+          mkdir -p web/public/data/history
+          cp data/latest.json web/public/data/latest.json
+          cp data/archive.json web/public/data/archive.json
+          cp -r data/history/. web/public/data/history/
+
+      - name: Install dependencies and build web app
+        working-directory: web
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build
+
+      - name: Verify build outputs and scan for leaked secrets
+        run: |
+          set -euo pipefail
+          test -s web/dist/index.html
+          test -s web/dist/data/latest.json
+          test -s web/dist/data/archive.json
+          test -s web/dist/data/history/index.json
+
+          node - <<'EOF'
+          const fs = require('fs');
+          const path = require('path');
+
+          const latest = JSON.parse(fs.readFileSync('web/dist/data/latest.json', 'utf8'));
+          if (!Array.isArray(latest.models) || latest.models.length === 0) {
+            throw new Error('web/dist/data/latest.json contains no models');
+          }
+
+          const TEXT_EXTS = new Set([
+            '.html', '.js', '.mjs', '.cjs', '.css', '.json',
+            '.webmanifest', '.svg', '.txt', '.xml', '.map',
+          ]);
+          const FORBIDDEN_PATTERNS = [
+            { name: 'GEMINI_API_KEY identifier', re: /GEMINI_API_KEY/ },
+            { name: 'Google API key', re: /AIzaSy[0-9A-Za-z_-]{20,}/ },
+            { name: 'Provider secret key', re: /\bsk-(?:proj-|ant-|or-v1-)?[0-9A-Za-z]{20,}/ },
+            { name: 'GitHub token', re: /\b(?:ghp_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,})/ },
+            { name: 'Private key block', re: /BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY/ },
+          ];
+
+          const findings = [];
+          function walk(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                walk(full);
+              } else if (TEXT_EXTS.has(path.extname(entry.name).toLowerCase())) {
+                const content = fs.readFileSync(full, 'utf8');
+                for (const pat of FORBIDDEN_PATTERNS) {
+                  if (pat.re.test(content)) {
+                    findings.push(`${pat.name} in ${full}`);
+                  }
+                }
+              }
+            }
+          }
+
+          walk('web/dist');
+          if (findings.length > 0) {
+            throw new Error(`Secret scan failed:\n- ${findings.join('\n- ')}`);
+          }
+          console.log(`Build verification passed: ${latest.models.length} models, 0 leaked secret patterns.`);
+          EOF
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

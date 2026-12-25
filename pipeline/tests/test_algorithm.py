@@ -1,0 +1,925 @@
+"""Comprehensive unit & integration tests T01-T12 for PrismRank core engine."""
+
+from __future__ import annotations
+
+import json
+import math
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from pipeline.build import run_pipeline
+from pipeline.calibrate import calibrate_anchors
+from pipeline.common import (
+    ALIASES_YAML,
+    ANCHORS_JSON,
+    BUCKET_ORDER,
+    CHECKPOINT_ID_RE,
+    EFFORT_TIERS,
+    FAMILY_ID_RE,
+    SOURCE_IDS,
+    SOURCES_YAML,
+    load_json,
+    load_pipeline_configs,
+    reconcile_source_result,
+    resolve_proxy,
+    utc_now_iso,
+)
+from pipeline.models import ModelMetaRecord, RawObservation, SourceFetchResult
+from pipeline.resolver import EntityResolver
+from pipeline.scoring import (
+    aggregate_model_buckets,
+    apply_group_caps,
+    build_scoring_config_dict,
+    percentile_type7,
+    recompute_all,
+    scale_dual_anchor,
+    scale_metric_observations,
+    scale_robust_z_batch,
+    score_dataset,
+    spearman_corr,
+    transform_value,
+)
+
+
+@pytest.fixture(scope="module")
+def configs():
+    return load_pipeline_configs(SOURCES_YAML, ALIASES_YAML, ANCHORS_JSON)
+
+
+def _make_synthetic_model(
+    eval_id: str,
+    bucket_scores: dict[str, tuple[float | None, float, int]],
+    *,
+    family_id: str | None = None,
+    price: float | None = 1.0,
+    release_date: str | None = "2026-11-01",
+) -> dict:
+    fid = family_id or eval_id.split("::")[0].split("@")[0]
+    cp_id = eval_id.split("::")[0]
+    effort = eval_id.split("::")[1] if "::" in eval_id else "default"
+    return {
+        "eval_variant_id": eval_id,
+        "checkpoint_id": cp_id,
+        "family_id": fid,
+        "display_name": eval_id,
+        "family_name": fid,
+        "provider": "openai",
+        "provider_label": "OpenAI",
+        "effort": effort,
+        "is_reasoning": effort != "non-thinking",
+        "is_open_weights": False,
+        "is_domestic": False,
+        "release_date": release_date,
+        "context_k": 200,
+        "params_b": None,
+        "active_params_b": None,
+        "tier": "library",
+        "rank": None,
+        "is_family_best": False,
+        "composite_score": None,
+        "obs_weighted_mean": None,
+        "coverage": 0.0,
+        "covered_buckets": 0,
+        "shrinkage_alpha": 0.75,
+        "shrinkage_delta": 0.0,
+        "rank_delta_7d": None,
+        "rank_delta_30d": None,
+        "value_utility": None,
+        "is_pareto": False,
+        "pricing": {
+            "input": price,
+            "output": price,
+            "cached": None,
+            "blended_3to1": price,
+            "is_free_tier": (price == 0.0),
+            "source": "models_dev" if price is not None else None,
+            "lb_avg_cost": None,
+            "tb_avg_cost": None,
+        },
+        "perf": {"tok_s": 80.0, "ttft_s": 1.0, "source": "artificial_analysis"},
+        "epoch_eci": None,
+        "buckets": {
+            b: {
+                "score": bucket_scores.get(b, (None, 0.0, 0))[0],
+                "coverage": bucket_scores.get(b, (None, 0.0, 0))[1],
+                "n": bucket_scores.get(b, (None, 0.0, 0))[2],
+            }
+            for b in BUCKET_ORDER
+        },
+        "metrics": {},
+    }
+
+
+# ============================================================================
+# T01: Weight conservation across buckets, metrics, and presets
+# ============================================================================
+
+def test_t01_weight_conservation(configs):
+    sources_cfg, _, anchors_cfg = configs
+    assert set(sources_cfg["sources"].keys()) == set(SOURCE_IDS)
+    assert len(sources_cfg["sources"]) == 10
+    assert len(sources_cfg["buckets"]) == 5
+
+    # Default bucket weights sum == 1.0
+    dw = sources_cfg["scoring"]["default_weights"]
+    assert abs(sum(dw[b] for b in BUCKET_ORDER) - 1.0) <= 1e-6
+
+    # All 21 active metrics (17 core + 4 optional) present and core sums == 1.0 per bucket
+    metrics = anchors_cfg["metrics"]
+    assert len(metrics) == 21
+    core_count = sum(1 for m in metrics.values() if m["role"] == "core")
+    opt_count = sum(1 for m in metrics.values() if m["role"] == "optional")
+    assert core_count == 17
+    assert opt_count == 4
+
+    for b in BUCKET_ORDER:
+        core_sum = sum(
+            m["base_weight"]
+            for m in metrics.values()
+            if m["bucket_id"] == b and m["counts_toward_coverage"]
+        )
+        assert abs(core_sum - 1.0) <= 1e-6, f"Bucket {b} core weights sum to {core_sum}"
+
+    # All 5 presets sum == 1.0
+    presets = sources_cfg["presets"]
+    assert len(presets) == 5
+    for p in presets:
+        wsum = sum(p["weights"][b] for b in BUCKET_ORDER)
+        assert abs(wsum - 1.0) <= 1e-6, f"Preset {p['id']} weights sum to {wsum}"
+
+    # sources.yaml metrics stay consistent with anchors.json
+    assert set(sources_cfg["metrics"].keys()) == set(metrics.keys())
+
+
+# ============================================================================
+# T02: 40/85 dual-anchor linearity, uncapped top, non-negative floor
+# ============================================================================
+
+def test_t02_dual_anchor_properties():
+    a40, a85 = 1280.0, 1460.0
+    assert scale_dual_anchor(a40, a40, a85) == pytest.approx(40.0)
+    assert scale_dual_anchor(a85, a40, a85) == pytest.approx(85.0)
+    # Uncapped top: one full anchor span above a85 -> 130.0
+    assert scale_dual_anchor(a85 + (a85 - a40), a40, a85) == pytest.approx(130.0)
+    # Extreme low outlier clamped at 0.0
+    assert scale_dual_anchor(500.0, a40, a85) == pytest.approx(0.0)
+
+    # Check semantic pre-transforms
+    assert transform_value(0.624, "unit_to_pct") == pytest.approx(62.4)
+    assert transform_value(50.0, "logit_pct") == pytest.approx(0.0)
+    assert transform_value(10.0, "identity", higher_is_better=False) == pytest.approx(-10.0)
+    assert transform_value(0.0, "log1p_inv") == pytest.approx(0.0)
+
+
+# ============================================================================
+# T03: Zero dynamic Min-Max pollution
+# ============================================================================
+
+def test_t03_no_dynamic_minmax_pollution(configs):
+    _, _, anchors_cfg = configs
+    mcfg = anchors_cfg["metrics"]["lmarena_overall"]
+    baseline = {"m1": 1300.0, "m2": 1400.0, "m3": 1490.0}
+    _, scaled_before, _ = scale_metric_observations(baseline, mcfg, metric_id="lmarena_overall")
+
+    polluted = {**baseline, "extreme_high": 3000.0, "extreme_low": 100.0}
+    _, scaled_after, warns = scale_metric_observations(polluted, mcfg, metric_id="lmarena_overall")
+
+    assert any("invalid_raw" in w for w in warns)  # elo=100 rejected by physical domain guard
+    for k in baseline:
+        assert scaled_after[k] == scaled_before[k]
+
+
+# ============================================================================
+# T04: Robust Z-score fallback degeneracy protection
+# ============================================================================
+
+def test_t04_robust_z_degeneracy():
+    # Single sample
+    s1, w1 = scale_robust_z_batch({"only_model": 1350.0}, metric_id="design_arena_elo")
+    assert s1["only_model"] == pytest.approx(62.5)
+    assert any("degenerate_metric" in w for w in w1)
+
+    # All tied values
+    tied = {f"m{i}": 42.0 for i in range(10)}
+    s2, w2 = scale_robust_z_batch(tied, metric_id="arc_agi_3")
+    assert all(v == pytest.approx(62.5) for v in s2.values())
+    assert any("degenerate_metric" in w for w in w2)
+
+    # Normal distribution -> median maps to 62.5
+    spread = {f"m{i}": float(10 + i * 5) for i in range(5)}
+    s3, w3 = scale_robust_z_batch(spread, metric_id="lmarena_agent")
+    assert s3["m2"] == pytest.approx(62.5)
+    assert not w3
+
+
+# ============================================================================
+# T05: Kish correlation discount & iterative water-filling group_cap
+# ============================================================================
+
+def test_t05_kish_discount_and_group_cap():
+    # 3 identical clones (rho=1.0) in group 'dup' vs 1 independent metric in group 'ind'
+    rho = 1.0
+    raw_weights = {}
+    groups = {"clone_1": "dup", "clone_2": "dup", "clone_3": "dup", "ind": "ind"}
+    group_caps = {"dup": 0.60, "ind": 1.00}
+
+    # Each clone has base_weight=0.5, redundancy = 2*1.0 = 2.0 -> gamma = 1/3 -> 0.5/3
+    for c in ("clone_1", "clone_2", "clone_3"):
+        raw_weights[c] = 0.5 * (1.0 / (1.0 + 2.0 * rho))
+    raw_weights["ind"] = 0.5 * 1.0
+
+    capped = apply_group_caps(raw_weights, groups, group_caps)
+    assert sum(capped.values()) == pytest.approx(1.0)
+    # Sum of 3 clones equals exactly 1 unit of base_weight (0.5) — same as 'ind' (0.5)
+    assert sum(capped[f"clone_{i}"] for i in range(1, 4)) == pytest.approx(0.5)
+    assert capped["ind"] == pytest.approx(0.5)
+
+    # Tighter cap test: dup tries to take 0.80 raw share but capped at 0.45
+    capped_tight = apply_group_caps(
+        {"a1": 0.4, "a2": 0.4, "b1": 0.2},
+        {"a1": "A", "a2": "A", "b1": "B"},
+        {"A": 0.45, "B": 1.0},
+    )
+    assert capped_tight["a1"] + capped_tight["a2"] == pytest.approx(0.45)
+    assert capped_tight["b1"] == pytest.approx(0.55)
+    assert sum(capped_tight.values()) == pytest.approx(1.0)
+
+    # Spearman sanity check
+    assert spearman_corr([1, 2, 3, 4, 5], [10, 20, 30, 40, 50]) == pytest.approx(1.0)
+    assert spearman_corr([1, 2, 3, 4, 5], [5, 4, 3, 2, 1]) == pytest.approx(-1.0)
+
+
+# ============================================================================
+# T06: Optional metrics confer zero coverage penalty
+# ============================================================================
+
+def test_t06_optional_zero_penalty(configs):
+    sources_cfg, _, anchors_cfg = configs
+    metrics_cfg = anchors_cfg["metrics"]
+    scoring_cfg = build_scoring_config_dict(sources_cfg)
+
+    scaled_with_opt = {
+        "lmarena_overall": {"m": 80.0},
+        "livebench_design": {"m": 75.0},
+        "lmarena_webdev": {"m": 90.0},
+        "design_arena_elo": {"m": 85.0},
+        "arc_agi_3": {"m": 70.0},
+        "lmarena_agent": {"m": 88.0},
+        "livebench_reasoning": {"m": 82.0},
+        "terminal_bench_4": {"m": 79.0},
+    }
+    scaled_no_opt = {
+        k: v for k, v in scaled_with_opt.items() if metrics_cfg[k]["role"] == "core"
+    }
+
+    b_with, _ = aggregate_model_buckets("m", scaled_with_opt, scaled_with_opt, {}, metrics_cfg, {})
+    b_without, _ = aggregate_model_buckets("m", scaled_no_opt, scaled_no_opt, {}, metrics_cfg, {})
+
+    for b in BUCKET_ORDER:
+        assert b_with[b]["coverage"] == pytest.approx(b_without[b]["coverage"])
+
+    # Also confirm optional-only bucket does NOT contribute to covered_buckets or coverage
+    m_with = _make_synthetic_model(
+        "m::default",
+        {b: (v["score"], v["coverage"], v["n"]) for b, v in b_with.items()},
+    )
+    m_without = _make_synthetic_model(
+        "m::default",
+        {b: (v["score"], v["coverage"], v["n"]) for b, v in b_without.items()},
+    )
+    r_with = recompute_all([m_with], scoring_cfg["default_weights"], scoring_cfg)["m::default"]
+    r_without = recompute_all([m_without], scoring_cfg["default_weights"], scoring_cfg)["m::default"]
+    assert r_with["coverage"] == pytest.approx(r_without["coverage"])
+    assert r_with["covered_buckets"] == r_without["covered_buckets"]
+
+
+# ============================================================================
+# T07: Anti-gaming shrinkage & zero free-ride for weak models
+# ============================================================================
+
+def test_t07_shrinkage_anti_gaming_and_weak_no_freeride(configs):
+    sources_cfg, _, _ = configs
+    cfg = build_scoring_config_dict(sources_cfg, default_prior_p35=55.0)
+
+    # Create 5 main cohort peers with deterministic P35 == 55.0
+    # Sorted: [40, 50, 60, 70, 80]; h = 0.35 * 4 = 1.4 -> 50 + 0.4 * (60-50) = 54.0
+    # Tune so exact P35 == 55.0: [45, 50, 62.5, 70, 80] -> 50 + 0.4*12.5 = 55.0
+    peers = [
+        _make_synthetic_model(
+            f"peer-{i}::default",
+            {b: (val, 1.0, 2) for b in BUCKET_ORDER},
+        )
+        for i, val in enumerate([45.0, 50.0, 62.5, 70.0, 80.0])
+    ]
+
+    # Single-bucket high-scorer: C = 0.25, obs = 92.0 -> alpha=0.75, mu0=55 -> 0.25*92 + 0.75*55 = 64.25
+    gamer = _make_synthetic_model("gamer::default", {"reasoning_math": (92.0, 1.0, 3)})
+    # Well-rounded flagship: C = 0.85+0.05 = 0.90, obs = 85.0 -> alpha=0.15, mu0=55 -> 80.50
+    flagship = _make_synthetic_model(
+        "flagship::default",
+        {
+            "human_pref": (85.0, 1.0, 3),
+            "reasoning_math": (85.0, 1.0, 5),
+            "coding_agent": (85.0, 1.0, 5),
+            "chinese": (85.0, 0.5, 2),       # contributes 0.15 * 0.5 = 0.075
+            "composite_scale": (85.0, 0.8333333333, 2),  # contributes 0.15 * 0.8333 = 0.125 -> total C = 0.90
+        },
+    )
+    # Weak sparse model: obs = 35.0 (< 55.0), C = 0.30 -> mu0 = 35.0 -> composite == 35.0, delta == 0.0
+    weak = _make_synthetic_model(
+        "weak::default",
+        {"coding_agent": (35.0, 1.0, 3), "composite_scale": (35.0, 1.0 / 3.0, 1)},
+    )
+
+    # Note: peers alone determine P35 only if flagship isn't in main; keep gamer/weak non-main
+    # Check exact P35 dynamically from main cohort = peers + flagship
+    res = recompute_all([*peers, gamer, flagship, weak], cfg["default_weights"], cfg)
+    assert res["gamer::default"]["tier"] == "preview"
+    assert res["flagship::default"]["tier"] == "main"
+    assert res["gamer::default"]["composite_score"] < res["flagship::default"]["composite_score"]
+
+    assert res["weak::default"]["composite_score"] == pytest.approx(35.0)
+    assert res["weak::default"]["shrinkage_delta"] == pytest.approx(0.0)
+
+    # Direct exact arithmetic check matching ALGORITHM.md §5.4 example with P35=55.0
+    assert res["gamer::default"]["prior_p35"] >= 54.0
+    assert res["gamer::default"]["shrinkage_alpha"] == pytest.approx(0.75)
+    assert res["flagship::default"]["shrinkage_alpha"] == pytest.approx(0.15)
+
+
+# ============================================================================
+# T08: Three-tier admission & extreme single-bucket slider
+# ============================================================================
+
+def test_t08_admission_tiers_and_single_bucket_slider(configs):
+    sources_cfg, _, _ = configs
+    cfg = build_scoring_config_dict(sources_cfg, default_prior_p35=55.0)
+
+    # (C=0.60, buckets=3) -> main: human_pref(0.20*1=0.20) + reasoning(0.25*1=0.25) + chinese(0.15*1=0.15) = 0.60
+    m_main = _make_synthetic_model(
+        "m-main::default",
+        {
+            "human_pref": (70.0, 1.0, 3),
+            "reasoning_math": (70.0, 1.0, 5),
+            "chinese": (70.0, 1.0, 3),
+        },
+    )
+    # (C=0.60, buckets=2) -> preview: reasoning(0.25) + coding(0.25) + human_pref(0.20*0.1=0.02? need exact 0.60 with 2 buckets>=0.20)
+    # Wait: max sum of 2 buckets is 0.25+0.25=0.50; give 3rd bucket coverage 0.16 (< 0.20 threshold) so covered_buckets==2
+    # Wait: 0.25 + 0.25 + 0.20*0.15 = 0.53; to reach C=0.60 with covered_buckets==2 isn't even possible under default weights unless slider shifts!
+    # Under custom weights [0.35, 0.35, 0.10, 0.10, 0.10]: 0.35+0.35 = 0.70 with only 2 buckets -> preview!
+    m_two_bucket = _make_synthetic_model(
+        "m-two::default",
+        {
+            "human_pref": (75.0, 1.0, 3),
+            "reasoning_math": (75.0, 1.0, 5),
+        },
+    )
+    m_lib = _make_synthetic_model(
+        "m-lib::default",
+        {
+            "human_pref": (80.0, 1.0, 3),
+            "chinese": (80.0, 0.2666, 1),  # 0.20 + 0.03999 = 0.23999 < 0.25 -> library
+        },
+    )
+
+    res_def = recompute_all([m_main, m_two_bucket, m_lib], cfg["default_weights"], cfg)
+    assert res_def["m-main::default"]["tier"] == "main"
+    assert res_def["m-two::default"]["tier"] == "preview"
+    assert res_def["m-two::default"]["rank"] is None
+    assert res_def["m-lib::default"]["tier"] == "library"
+    assert res_def["m-lib::default"]["rank"] is None
+
+    # Shifted weights where C=0.70 >= 0.60 but only 2 buckets covered -> still preview!
+    shifted = {
+        "human_pref": 0.35,
+        "reasoning_math": 0.35,
+        "coding_agent": 0.10,
+        "chinese": 0.10,
+        "composite_scale": 0.10,
+    }
+    res_shift = recompute_all([m_two_bucket], shifted, cfg)
+    assert res_shift["m-two::default"]["coverage"] == pytest.approx(0.70)
+    assert res_shift["m-two::default"]["covered_buckets"] == 2
+    assert res_shift["m-two::default"]["tier"] == "preview"
+
+    # Single-bucket 100% slider -> requiredBuckets == 1 -> does NOT empty leaderboard!
+    solo_w = {
+        "human_pref": 0.0,
+        "reasoning_math": 0.0,
+        "coding_agent": 1.0,
+        "chinese": 0.0,
+        "composite_scale": 0.0,
+    }
+    m_coder = _make_synthetic_model("m-coder::default", {"coding_agent": (88.0, 1.0, 5)})
+    res_solo = recompute_all([m_coder], solo_w, cfg)
+    assert res_solo["m-coder::default"]["tier"] == "main"
+    assert res_solo["m-coder::default"]["rank"] == 1
+
+
+# ============================================================================
+# T09: Effort isolation, cross-site alignment, and deepseek-flash collision
+# ============================================================================
+
+def test_t09_effort_isolation_and_cross_site_aliases(configs):
+    _, aliases_cfg, _ = configs
+    resolver = EntityResolver(aliases_cfg)
+
+    # Effort isolation (SCHEMA.md / ALGORITHM.md T09)
+    g_low = resolver.resolve("gpt-5.2-low", source_id="lmarena")
+    g_xhigh = resolver.resolve("gpt-5.2-xhigh", source_id="lmarena")
+    assert g_low.eval_variant_id == "gpt-5-2@2025-12-11::low"
+    assert g_xhigh.eval_variant_id == "gpt-5-2@2025-12-11::xhigh"
+    assert g_low.eval_variant_id != g_xhigh.eval_variant_id
+    assert g_low.family_id == g_xhigh.family_id == "gpt-5-2"
+
+    c_nt = resolver.resolve("claude-opus-4-5-20251101", source_id="lmarena")
+    c_hi = resolver.resolve("claude-opus-4-5-20251101-thinking-32k", source_id="lmarena")
+    assert c_nt.eval_variant_id == "claude-opus-4-5@2025-11::non-thinking"
+    assert c_hi.eval_variant_id == "claude-opus-4-5@2025-11::high"
+    assert c_nt.eval_variant_id != c_hi.eval_variant_id
+
+    # Critical collision: deepseek-flash means 1017 in OpenCompass vs 1214 in models.dev!
+    # Even AFTER registering models.dev dynamic metadata, OpenCompass MUST stay pinned to 1017.
+    resolver.register_dynamic_metadata(
+        [
+            ModelMetaRecord(
+                source_id="models_dev",
+                raw_model_name="deepseek/deepseek-flash",
+                canonical_id_hint="deepseek/deepseek-v4.1-flash-1214",
+                provider="deepseek",
+            )
+        ]
+    )
+    oc_ds = resolver.resolve("deepseek-flash", source_id="opencompass")
+    md_ds = resolver.resolve("deepseek/deepseek-flash", source_id="models_dev")
+    assert oc_ds.checkpoint_id == "deepseek-v4-1-flash@2026-10-17"
+    assert md_ds.checkpoint_id == "deepseek-v4-1-flash@2026-12-14"
+    assert oc_ds.checkpoint_id != md_ds.checkpoint_id
+    assert oc_ds.family_id == md_ds.family_id == "deepseek-v4-1-flash"
+    assert resolver.resolve("deepseek-v4.1-flash-1017", source_id="livebench").checkpoint_id == "deepseek-v4-1-flash@2026-10-17"
+    assert resolver.resolve("deepseek-v4.1-flash-1214", source_id="livebench").checkpoint_id == "deepseek-v4-1-flash@2026-12-14"
+
+    # Cross-site flagship normalization (SOURCE_CONTRACTS.md §9)
+    assert resolver.resolve("Claude Opus 5.6 (Max, Default Fallback)", source_id="artificial_analysis").eval_variant_id == "claude-opus-5-6::max"
+    assert resolver.resolve("Claude Opus 5.6 (Xhigh, Default Fallback)", source_id="artificial_analysis").eval_variant_id == "claude-opus-5-6::xhigh"
+    assert resolver.resolve("GPT-6.3 Astra (Persistent)", source_id="artificial_analysis").checkpoint_id == "gpt-6-3-astra"
+    assert resolver.resolve("kimi-k3.1-pro-together_max", source_id="epoch_ai").eval_variant_id == "kimi-k3-1-pro::max"
+    assert resolver.resolve("claude-fable-5-2-fallback_max", source_id="epoch_ai").eval_variant_id == "claude-fable-5-2::max"
+    assert resolver.resolve("Opus 5.6", source_id="terminal_bench", extra={"reasoning_effort": "max"}).eval_variant_id == "claude-opus-5-6::max"
+    assert resolver.resolve("Fable 5.2", source_id="terminal_bench", extra={"reasoning_effort": "max"}).eval_variant_id == "claude-fable-5-2::max"
+    assert resolver.resolve("DeepSeek-V4.1-Flash-20261214 (Max)", source_id="lmarena").eval_variant_id == "deepseek-v4-1-flash@2026-12-14::max"
+    assert resolver.resolve("deepseek-v4-1-flash-1214", source_id="design_arena").checkpoint_id == "deepseek-v4-1-flash@2026-12-14"
+    assert resolver.resolve("GLM 5.4", source_id="terminal_bench", extra={"reasoning_effort": "max"}).eval_variant_id == "glm-5-4::max"
+    assert resolver.resolve("Qwen4-Max", source_id="livebench").eval_variant_id == "qwen4-max::default"
+
+    # Anti cross-version / cross-variant mis-merge guardrails
+    mm = resolver.resolve("MiniMax-M4", source_id="lmarena")
+    mm_hs = resolver.resolve("minimax-m4-highspeed", source_id="design_arena")
+    assert mm.checkpoint_id != mm_hs.checkpoint_id
+    gpt_hc = resolver.resolve("openai/gpt-6.3-astra-healthcare", source_id="openrouter")
+    assert gpt_hc.checkpoint_id != "gpt-6-3-astra"
+    # Different parameter size must NEVER merge
+    l70 = resolver.resolve("meta-llama/llama-3.3-70b-instruct", source_id="openrouter")
+    l8 = resolver.resolve("meta-llama/llama-3.3-8b-instruct", source_id="openrouter")
+    assert l70.checkpoint_id != l8.checkpoint_id
+    # Different version must NEVER merge
+    opus_46 = resolver.resolve("claude-opus-4-6-20260101", source_id="lmarena")
+    assert opus_46.checkpoint_id != "claude-opus-4-5@2025-11"
+
+    # Exclusions (routers, provider adapters, dynamic '~' aliases, anonymous codenames)
+    assert resolver.resolve("Copilot Fusion", source_id="terminal_bench", extra={"is_router": True}).excluded
+    assert resolver.resolve("Gemini 4 Neon (Provider Adapter)", source_id="arc_prize").excluded
+    assert resolver.resolve("gemini-4-neon-provider-adapter", source_id="arc_prize").excluded
+    assert resolver.resolve("~google/gemini-helium-latest", source_id="openrouter").excluded
+    assert resolver.resolve("ohio", source_id="design_arena").excluded
+
+    # ID regex validity across resolved entities
+    for ent in [g_low, g_xhigh, c_nt, c_hi, oc_ds, md_ds, mm, mm_hs, gpt_hc, l70, l8, opus_46]:
+        assert FAMILY_ID_RE.match(ent.family_id), ent.family_id
+        assert CHECKPOINT_ID_RE.match(ent.checkpoint_id), ent.checkpoint_id
+        assert ent.effort in EFFORT_TIERS
+        assert ent.eval_variant_id == f"{ent.checkpoint_id}::{ent.effort}"
+
+
+# ============================================================================
+# T10: Value utility U_m & commercial API Pareto frontier
+# ============================================================================
+
+def test_t10_value_utility_and_pareto(configs):
+    sources_cfg, _, _ = configs
+    cfg = build_scoring_config_dict(sources_cfg, default_prior_p35=55.0)
+    # Use full-coverage models with controlled alpha=0.15; solve obs so composite == 80, 90, 70
+    # With P35 = 55.0: composite = 0.85 * obs + 0.15 * 55 -> obs = (target - 8.25) / 0.85
+    peers = [
+        _make_synthetic_model(f"p{i}::default", {b: (val, 1.0, 2) for b in BUCKET_ORDER}, price=5.0)
+        for i, val in enumerate([45.0, 50.0, 62.5, 70.0, 80.0])
+    ]
+    # Recompute exact P35 using a model set of 3 test items + peers
+    # Easier: set alpha_min=0.0 only for exact U_m check
+    cfg_exact = {**cfg, "alpha_min": 0.0, "alpha_max": 0.0}
+    m1 = _make_synthetic_model("u1::default", {b: (80.0, 1.0, 2) for b in BUCKET_ORDER}, price=1.0)
+    m2 = _make_synthetic_model("u10::default", {b: (90.0, 1.0, 2) for b in BUCKET_ORDER}, price=10.0)
+    m3 = _make_synthetic_model("u01::default", {b: (70.0, 1.0, 2) for b in BUCKET_ORDER}, price=0.1)
+    m_dom = _make_synthetic_model("dom::default", {b: (75.0, 1.0, 2) for b in BUCKET_ORDER}, price=2.0)
+    m_free = _make_synthetic_model("free::default", {b: (95.0, 1.0, 2) for b in BUCKET_ORDER}, price=0.0)
+
+    res = recompute_all([m1, m2, m3, m_dom, m_free], cfg_exact["default_weights"], cfg_exact)
+    assert res["u1::default"]["value_utility"] == pytest.approx(80.0, abs=1e-6)
+    assert res["u10::default"]["value_utility"] == pytest.approx(80.0, abs=1e-6)
+    assert res["u01::default"]["value_utility"] == pytest.approx(80.0, abs=1e-6)
+
+    # Free tier must NOT produce NaN and must NOT dominate commercial API Pareto frontier
+    assert math.isfinite(res["free::default"]["value_utility"])
+    assert res["free::default"]["is_pareto"] is False
+    assert res["u01::default"]["is_pareto"] is True
+    assert res["u1::default"]["is_pareto"] is True
+    assert res["u10::default"]["is_pareto"] is True
+    assert res["dom::default"]["is_pareto"] is False
+
+
+# ============================================================================
+# T11: Zero-drift Python vs Node/TS isomorphic recomputeAll() check
+# ============================================================================
+
+def test_t11_python_vs_ts_zero_drift(configs, tmp_path: Path):
+    sources_cfg, aliases_cfg, anchors_cfg = configs
+    raw_results = _build_mock_sources()
+
+    summary = run_pipeline(
+        sources_cfg=sources_cfg,
+        aliases_cfg=aliases_cfg,
+        anchors_cfg=anchors_cfg,
+        source_results=raw_results,
+        data_dir=tmp_path / "data",
+        cache_dir=tmp_path / "cache",
+        reports_dir=tmp_path / "reports",
+        snapshot_date="2026-12-26",
+    )
+    latest_path = tmp_path / "data" / "latest.json"
+    latest = load_json(latest_path)
+    # Stored composite_score is rounded to 2 decimals -> max theoretical |recomp - stored| <= 0.005 < 0.01
+    assert latest["stats"]["drift_max_abs"] < 0.006
+    assert latest["stats"]["drift_max_abs"] < latest["scoring"]["drift_tolerance"]
+    py_recomp = recompute_all(latest["models"], latest["scoring"]["default_weights"], latest["scoring"])
+
+    # Run ALGORITHM.md §7 exact JS mirror via Node.js
+    js_script = r"""
+const fs = require("fs");
+const payload = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+const EPS = 1e-9;
+const clip = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+function percentileType7(values, q) {
+  if (!values.length) return 0;
+  const s = [...values].sort((a, b) => a - b);
+  const h = q * (s.length - 1);
+  const i = Math.floor(h);
+  const f = h - i;
+  return s[i] + f * (s[Math.min(i + 1, s.length - 1)] - s[i]);
+}
+function normalizeWeights(raw, cfg) {
+  const sum = cfg.bucket_order.reduce((acc, b) => acc + Math.max(0, raw[b] ?? 0), 0);
+  if (sum <= EPS) return { ...cfg.default_weights };
+  const out = {};
+  for (const b of cfg.bucket_order) out[b] = Math.max(0, raw[b] ?? 0) / sum;
+  return out;
+}
+function recomputeAll(models, rawWeights, cfg) {
+  const W = normalizeWeights(rawWeights, cfg);
+  const active = cfg.bucket_order.filter((b) => W[b] > EPS);
+  const reqBuckets = Math.min(cfg.main_min_buckets, active.length);
+  const drafts = models.map((m) => {
+    let coverage = 0, coveredBuckets = 0, ws = 0;
+    const effBy = {};
+    for (const b of cfg.bucket_order) {
+      const bs = m.buckets[b];
+      const wB = W[b];
+      const valid = wB > EPS && bs.score !== null && bs.coverage > 0;
+      if (!valid) { effBy[b] = 0; continue; }
+      const eff = wB * bs.coverage;
+      effBy[b] = eff;
+      coverage += eff;
+      ws += eff * bs.score;
+      if (bs.coverage + EPS >= cfg.bucket_covered_min) coveredBuckets += 1;
+    }
+    coverage = clip(coverage, 0, 1);
+    const obsMean = coverage > 1e-12 ? ws / coverage : null;
+    let tier = "library";
+    if (obsMean !== null && coverage + EPS >= cfg.main_min_coverage && coveredBuckets >= reqBuckets) tier = "main";
+    else if (obsMean !== null && coverage + EPS >= cfg.preview_min_coverage) tier = "preview";
+    return { model: m, coverage, coveredBuckets, obsMean, tier, effBy };
+  });
+  const mainObs = drafts.filter((d) => d.tier === "main" && d.obsMean !== null).map((d) => d.obsMean);
+  const prevObs = drafts.filter((d) => d.obsMean !== null && d.coverage + EPS >= cfg.preview_min_coverage).map((d) => d.obsMean);
+  const priorP35 = mainObs.length >= 5 ? percentileType7(mainObs, cfg.prior_quantile)
+    : prevObs.length >= 5 ? percentileType7(prevObs, cfg.prior_quantile)
+    : cfg.default_prior_p35;
+  const out = new Map();
+  const { price_floor_usd, exclude_zero_price_from_pareto } = cfg.value_utility;
+  for (const d of drafts) {
+    const alpha = clip(1 - d.coverage, cfg.alpha_min, cfg.alpha_max);
+    let comp = null;
+    if (d.obsMean !== null) {
+      const mu0 = Math.min(priorP35, d.obsMean);
+      comp = (1 - alpha) * d.obsMean + alpha * mu0;
+    }
+    out.set(d.model.eval_variant_id, {
+      id: d.model.eval_variant_id, tier: d.tier, rank: null, composite: comp,
+      coverage: d.coverage, is_pareto: false,
+    });
+  }
+  const mainList = [...out.values()].filter((r) => r.tier === "main" && r.composite !== null)
+    .sort((a, b) => {
+      const sa = Math.round(a.composite * 1e6), sb = Math.round(b.composite * 1e6);
+      if (sb !== sa) return sb - sa;
+      if (Math.abs(b.coverage - a.coverage) > EPS) return b.coverage - a.coverage;
+      return a.id.localeCompare(b.id);
+    });
+  mainList.forEach((r, idx) => { r.rank = idx + 1; });
+  const byId = new Map(models.map((m) => [m.eval_variant_id, m]));
+  const pool = mainList.map((r) => {
+    const p = byId.get(r.id).pricing.blended_3to1;
+    if (p === null) return null;
+    if (exclude_zero_price_from_pareto && p <= 0) return null;
+    return { r, pEff: Math.max(p, price_floor_usd), s: r.composite };
+  }).filter(Boolean).sort((a, b) => (Math.abs(a.pEff - b.pEff) > EPS ? a.pEff - b.pEff : b.s - a.s));
+  let best = -Infinity, lp = -Infinity, ls = -Infinity;
+  for (const it of pool) {
+    const tie = Math.abs(it.pEff - lp) <= EPS && Math.abs(it.s - ls) <= EPS;
+    if (it.s > best + EPS || tie) {
+      it.r.is_pareto = true;
+      if (it.s > best + EPS) { best = it.s; lp = it.pEff; ls = it.s; }
+    }
+  }
+  let maxDiff = 0;
+  const scoresById = {};
+  for (const m of models) {
+    const r = out.get(m.eval_variant_id);
+    if (r.tier !== m.tier) throw new Error(`tier mismatch ${m.eval_variant_id}: ${r.tier} vs ${m.tier}`);
+    if (r.rank !== m.rank) throw new Error(`rank mismatch ${m.eval_variant_id}: ${r.rank} vs ${m.rank}`);
+    if (r.is_pareto !== m.is_pareto) throw new Error(`pareto mismatch ${m.eval_variant_id}`);
+    scoresById[m.eval_variant_id] = r.composite;
+    if (m.composite_score !== null) {
+      const diff = Math.abs(Math.round(r.composite * 100) / 100 - m.composite_score);
+      maxDiff = Math.max(maxDiff, Math.abs(r.composite - m.composite_score));
+      if (diff > 0.01) throw new Error(`score drift ${m.eval_variant_id}: ${r.composite} vs ${m.composite_score}`);
+    }
+  }
+  console.log(JSON.stringify({ ok: true, count: models.length, maxDiff, scoresById }));
+}
+recomputeAll(payload.models, payload.scoring.default_weights, payload.scoring);
+"""
+    proc = subprocess.run(
+        ["node", "-e", js_script, str(latest_path)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    js_out = json.loads(proc.stdout.strip())
+    assert js_out["ok"] is True
+    assert js_out["maxDiff"] < 0.006  # Python rounds stored composite_score to 2 decimals (+/-0.005)
+    # Exact Python vs Node/TS isomorphic formula drift on identical JSON input MUST be < 0.001 (near 1e-12)
+    for eid, js_val in js_out["scoresById"].items():
+        py_val = py_recomp[eid]["composite_score"]
+        if py_val is None or js_val is None:
+            assert py_val is None and js_val is None
+        else:
+            assert abs(js_val - py_val) < 0.001, f"JS vs Py drift for {eid}: {js_val} vs {py_val}"
+    assert summary["latest"]["stats"]["drift_max_abs"] < 0.006
+    assert (tmp_path / "data" / "history" / "2026-12-26.json").exists()
+    assert (tmp_path / "data" / "history" / "index.json").exists()
+    assert (tmp_path / "data" / "unmapped.json").exists()
+    assert (tmp_path / "data" / "archive.json").exists()
+
+
+# ============================================================================
+# T12: < 300 KB budget auto-archiving & strict JSON contract validation
+# ============================================================================
+
+def test_t12_payload_budget_archiving_and_strict_json(configs):
+    sources_cfg, _, anchors_cfg = configs
+    source_health = [
+        {
+            "id": sid,
+            "name": sid,
+            "kind": scfg["kind"],
+            "tier": scfg["tier"],
+            "status": "ok",
+            "homepage_url": scfg["homepage_url"],
+            "license": scfg["license"],
+            "attribution": scfg["attribution"],
+            "last_fetched_at": utc_now_iso(),
+            "source_updated_at": None,
+            "record_count": 100,
+            "stale_after_hours": scfg["stale_after_hours"],
+            "last_error": None,
+        }
+        for sid, scfg in sources_cfg["sources"].items()
+    ]
+
+    # Build 20 main models + 320 library models (> 300 KB before archiving!)
+    model_records = {}
+    raw_values: dict[str, dict[str, float]] = {}
+    for i in range(20):
+        eid = f"flagship-{i:02d}::max"
+        model_records[eid] = _make_synthetic_model(eid, {}, price=0.5 + i * 0.5)
+        for mid, val in [
+            ("lmarena_overall", 1320.0 + i * 8),
+            ("livebench_design", 60.0 + i),
+            ("livebench_reasoning", 55.0 + i),
+            ("frontiermath", 12.0 + i),
+            ("terminal_bench_4", 30.0 + i * 2),
+            ("opencompass_cn_overall", 62.0 + i),
+            ("aa_intelligence_index", 35.0 + i * 1.5),
+            ("epoch_eci", 132.0 + i),
+        ]:
+            raw_values.setdefault(mid, {})[eid] = val
+
+    for i in range(320):
+        eid = f"tail-model-{i:03d}::default"
+        model_records[eid] = _make_synthetic_model(
+            eid, {}, price=1.0, release_date=f"2025-01-{(i % 28) + 1:02d}"
+        )
+        raw_values.setdefault("lmarena_overall", {})[eid] = 1280.0 + (i % 50)
+
+    latest, archive, hist, corr, _ = score_dataset(
+        model_records,
+        raw_values,
+        {},
+        sources_cfg=sources_cfg,
+        anchors_cfg=anchors_cfg,
+        source_health=source_health,
+        snapshot_date="2026-12-26",
+    )
+
+    encoded = json.dumps(latest, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")
+    assert len(encoded) < 300_000
+    assert latest["stats"]["payload_bytes"] == len(encoded)
+    assert latest["archive_available"] is True
+    assert latest["stats"]["archive_count"] == len(archive["models"])
+    assert archive["models"]
+
+    # Validate required root keys matching docs/rankings.d.ts
+    for req_key in (
+        "schema_version",
+        "scoring_version",
+        "anchors_version",
+        "generated_at",
+        "snapshot_date",
+        "scoring",
+        "presets",
+        "catalog",
+        "sources",
+        "stats",
+        "models",
+        "pareto_frontier_ids",
+        "archive_available",
+    ):
+        assert req_key in latest
+
+    # Validate every ModelEntry key contract
+    for m in latest["models"]:
+        for key in (
+            "eval_variant_id", "checkpoint_id", "family_id", "display_name", "family_name",
+            "provider", "provider_label", "effort", "is_reasoning", "is_open_weights",
+            "is_domestic", "release_date", "context_k", "params_b", "active_params_b",
+            "tier", "rank", "is_family_best", "composite_score", "obs_weighted_mean",
+            "coverage", "covered_buckets", "shrinkage_alpha", "shrinkage_delta",
+            "rank_delta_7d", "rank_delta_30d", "value_utility", "is_pareto",
+            "pricing", "perf", "epoch_eci", "buckets", "metrics",
+        ):
+            assert key in m
+        for b in BUCKET_ORDER:
+            assert b in m["buckets"]
+            assert {"score", "coverage", "n"} == set(m["buckets"][b].keys())
+
+    assert hist["rows"]
+    assert "pairs" in corr
+
+
+# ============================================================================
+# Bonus: Calibration, cache fallback (stale/degraded), and proxy resolution
+# ============================================================================
+
+def test_calibration_and_cache_degradation(configs, monkeypatch):
+    _, _, anchors_cfg = configs
+    vals = {
+        "lmarena_overall": {f"m{i}": 1200.0 + i * 20.0 for i in range(20)},
+        "arc_agi_3": {"m0": 10.0, "m1": 20.0},  # below min_samples=10 -> stays robust_z_fallback
+    }
+    cal = calibrate_anchors(vals, anchors_cfg, low_pct=20.0, high_pct=95.0, min_samples=10, scale_version="2026-12-v2")
+    assert cal["calibrated"] is True
+    assert cal["scale_version"] == "2026-12-v2"
+    assert cal["metrics"]["lmarena_overall"]["mode"] == "dual_anchor"
+    assert cal["metrics"]["lmarena_overall"]["anchor_40"] == pytest.approx(
+        percentile_type7(list(vals["lmarena_overall"].values()), 0.20), abs=1e-3
+    )
+    assert cal["metrics"]["lmarena_overall"]["anchor_85"] == pytest.approx(
+        percentile_type7(list(vals["lmarena_overall"].values()), 0.95), abs=1e-3
+    )
+    assert cal["metrics"]["arc_agi_3"]["mode"] == "robust_z_fallback"
+    assert len(cal["anchor_models"]) == 20
+
+    # Cache fallback -> stale on failure, degraded on >20% drop
+    now = utc_now_iso()
+    cached = SourceFetchResult(
+        source_id="livebench",
+        ok=True,
+        fetched_at=now,
+        observations=[RawObservation("livebench", "livebench_coding", f"m{i}", 70.0) for i in range(10)],
+        raw_record_count=10,
+    )
+    failed = SourceFetchResult(source_id="livebench", ok=False, fetched_at=now, error="HTTP 503")
+    eff, status, err, should_cache = reconcile_source_result("livebench", failed, cached)
+    assert status == "stale"
+    assert eff is cached
+    assert should_cache is False
+    assert "HTTP 503" in (err or "")
+
+    shrunk = SourceFetchResult(
+        source_id="livebench",
+        ok=True,
+        fetched_at=now,
+        observations=[RawObservation("livebench", "livebench_coding", "m0", 70.0)],
+        raw_record_count=1,
+    )
+    eff2, status2, err2, should_cache2 = reconcile_source_result("livebench", shrunk, cached)
+    assert status2 == "degraded"
+    assert eff2 is cached
+    assert should_cache2 is False
+    assert "dropped sharply" in (err2 or "")
+
+    # Proxy resolution priority
+    monkeypatch.delenv("HTTPS_PROXY", raising=False)
+    monkeypatch.delenv("HTTP_PROXY", raising=False)
+    monkeypatch.delenv("ALL_PROXY", raising=False)
+    assert resolve_proxy() is None
+    assert resolve_proxy("http://127.0.0.1:7897") == "http://127.0.0.1:7897"
+    assert resolve_proxy("none") is None
+    monkeypatch.setenv("HTTPS_PROXY", "http://10.0.0.1:8888")
+    assert resolve_proxy() == "http://10.0.0.1:8888"
+    assert resolve_proxy("direct") is None
+
+
+def _build_mock_sources() -> dict[str, SourceFetchResult]:
+    now = utc_now_iso()
+    names = [
+        ("GPT-6.3 Astra (Max)", "openai/gpt-6.3-astra", 1500, 88, 92, 90, 42, 48, 65, 84, 82, 80, 1480, 82, 78, 1430, 61.5, 174.6, 8.0, 40.0),
+        ("Claude Opus 5.6 (Max, Default Fallback)", "anthropic/claude-opus-5-6", 1490, 90, 91, 92, 39, 51, 69, 88, 80, 84, 1490, 84, 79, 1440, 65.2, 174.7, 4.0, 20.0),
+        ("Claude Fable 5.2 (Max, Default Fallback)", "anthropic/claude-fable-5-2", 1475, 87, 89, 88, 36, 44, 62, 79, 82, 81, 1470, 81, 76, 1420, 61.9, 172.1, 8.0, 40.0),
+        ("Gemini 4 Carbon (High)", "google/gemini-4-carbon", 1465, 84, 88, 86, 33, 41, 58, 78, 77, 79, 1460, 80, 75, 1425, 58.0, 168.0, 2.0, 12.0),
+        ("Gemini 4 Neon (xHigh)", "google/gemini-4-neon", 1455, 83, 86, 84, 30, 39, 55, 76, 75, 77, 1450, 79, 74, 1415, 56.4, 166.5, 1.5, 8.0),
+        ("DeepSeek V4.1 Flash 1214 (Max)", "deepseek/deepseek-v4.1-flash-1214", 1448, 81, 85, 82, 28, 36, 54, 77, 74, 76, 1445, 83, 80, 1435, 55.2, 164.0, 0.2, 0.8),
+        ("Qwen4-Max (xHigh)", "alibaba/qwen4-max", 1440, 80, 83, 80, 24, 33, 50, 73, 72, 74, 1430, 85, 82, 1442, 53.0, 161.2, 0.8, 4.0),
+        ("Grok 4.7 (xHigh)", "xai/grok-4.7", 1442, 79, 82, 81, 25, 34, 49, 72, 70, 73, 1435, 76, 72, 1400, 52.5, 160.5, 1.5, 6.0),
+    ]
+    lmarena_obs, aa_obs, lb_obs, tb_obs, ep_obs, arc_obs, oc_obs, md_meta, aa_meta = (
+        [], [], [], [], [], [], [], [], []
+    )
+    for row in names:
+        aa_name, md_id, elo, lbl, lbif, lbr, fm, arc2, tb4, lbc, lbac, lbda, lmc, oco, ocr, lmzh, aai, eci, pin, pout = row
+        # Use same alias styles as live sites
+        lmarena_obs.extend([
+            RawObservation("lmarena", "lmarena_overall", aa_name, elo),
+            RawObservation("lmarena", "lmarena_coding", aa_name, lmc),
+            RawObservation("lmarena", "lmarena_chinese", aa_name, lmzh),
+        ])
+        aa_obs.append(RawObservation("artificial_analysis", "aa_intelligence_index", aa_name, aai))
+        aa_meta.append(ModelMetaRecord("artificial_analysis", aa_name, output_speed_tps=105.0, ttft_seconds=1.2, price_input_per_m=pin, price_output_per_m=pout))
+        lb_obs.extend([
+            RawObservation("livebench", "livebench_design", aa_name, lbl),
+            RawObservation("livebench", "livebench_research", aa_name, lbif),
+            RawObservation("livebench", "livebench_reasoning", aa_name, lbr),
+            RawObservation("livebench", "livebench_coding", aa_name, lbc),
+            RawObservation("livebench", "livebench_agentic_coding", aa_name, lbac),
+            RawObservation("livebench", "livebench_data_analysis", aa_name, lbda),
+        ])
+        tb_obs.append(RawObservation("terminal_bench", "terminal_bench_4", aa_name, tb4, ci_low=tb4 - 2.0, ci_high=tb4 + 2.0))
+        ep_obs.extend([
+            RawObservation("epoch_ai", "frontiermath", aa_name, fm),
+            RawObservation("epoch_ai", "epoch_eci", aa_name, eci),
+        ])
+        arc_obs.append(RawObservation("arc_prize", "arc_agi_2", aa_name, arc2))
+        oc_obs.extend([
+            RawObservation("opencompass", "opencompass_cn_overall", aa_name, oco),
+            RawObservation("opencompass", "opencompass_cn_reasoning", aa_name, ocr),
+        ])
+        md_meta.append(ModelMetaRecord("models_dev", md_id, canonical_id_hint=md_id, context_length=200000, price_input_per_m=pin, price_output_per_m=pout))
+
+    # Add one genuinely unmapped brand-new model to verify unmapped.json export
+    lmarena_obs.append(RawObservation("lmarena", "lmarena_overall", "BrandNew-Zeta-99", 1360.0))
+
+    return {
+        "lmarena": SourceFetchResult("lmarena", True, now, observations=lmarena_obs, raw_record_count=len(lmarena_obs)),
+        "artificial_analysis": SourceFetchResult("artificial_analysis", True, now, observations=aa_obs, metadata=aa_meta, raw_record_count=len(aa_obs)),
+        "livebench": SourceFetchResult("livebench", True, now, observations=lb_obs, raw_record_count=len(lb_obs)),
+        "terminal_bench": SourceFetchResult("terminal_bench", True, now, observations=tb_obs, raw_record_count=len(tb_obs)),
+        "epoch_ai": SourceFetchResult("epoch_ai", True, now, observations=ep_obs, raw_record_count=len(ep_obs)),
+        "arc_prize": SourceFetchResult("arc_prize", True, now, observations=arc_obs, raw_record_count=len(arc_obs)),
+        "opencompass": SourceFetchResult("opencompass", True, now, observations=oc_obs, raw_record_count=len(oc_obs)),
+        "design_arena": SourceFetchResult("design_arena", True, now, raw_record_count=0),
+        "models_dev": SourceFetchResult("models_dev", True, now, metadata=md_meta, raw_record_count=len(md_meta)),
+        "openrouter": SourceFetchResult("openrouter", True, now, raw_record_count=0),
+    }

@@ -1,0 +1,67 @@
+{
+  "min_pair_samples": 15,
+  "pairs": [
+    {
+      "bucket_id": "chinese",
+      "correlation_group": "oc_cn",
+      "metric_a": "opencompass_cn_overall",
+      "metric_b": "opencompass_cn_reasoning",
+      "n_common": 26,
+      "spearman_rho": 0.7231,
+      "applied_rho": 0.7231,
+      "low_sample_fallback": false
+    },
+    {
+      "bucket_id": "coding_agent",
+      "correlation_group": "lb_code",
+      "metric_a": "livebench_agentic_coding",
+      "metric_b": "livebench_coding",
+      "n_common": 37,
+      "spearman_rho": 0.8197,
+      "applied_rho": 0.8197,
+      "low_sample_fallback": false
+    },
+    {
+      "bucket_id": "coding_agent",
+      "correlation_group": "tb_agent",
+      "metric_a": "lmarena_agent",
+      "metric_b": "terminal_bench_4",
+      "n_common": 28,
+      "spearman_rho": 0.9262,
+      "applied_rho": 0.9262,
+      "low_sample_fallback": false
+    },
+    {
+      "bucket_id": "composite_scale",
+      "correlation_group": "composite_idx",
+      "metric_a": "aa_intelligence_index",
+      "metric_b": "epoch_eci",
+      "n_common": 25,
+      "spearman_rho": 0.9386,
+      "applied_rho": 0.9386,
+      "low_sample_fallback": false
+    },
+    {
+      "bucket_id": "human_pref",
+      "correlation_group": "arena_web",
+      "metric_a": "design_arena_elo",
+      "metric_b": "lmarena_webdev",
+      "n_common": 79,
+      "spearman_rho": 0.9011,
+      "applied_rho": 0.9011,
+      "low_sample_fallback": false
+    },
+    {
+      "bucket_id": "reasoning_math",
+      "correlation_group": "arc",
+      "metric_a": "arc_agi_2",
+      "metric_b": "arc_agi_3",
+      "n_common": 102,
+      "spearman_rho": 0.8481,
+      "applied_rho": 0.8481,
+      "low_sample_fallback": false
+    }
+  ],
+  "generated_at": "2026-12-25T18:00:06Z",
+  "warnings": []
+}
