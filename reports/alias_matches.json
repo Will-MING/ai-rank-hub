@@ -49,14 +49,6 @@
   },
   {
     "source_id": "lmarena",
-    "raw": "MiMo-V2.6-Pro",
-    "eval_variant_id": "xiaomi-mimo-v2-6-pro::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "lmarena",
     "raw": "Muse Spark 1.3 (Max)",
     "eval_variant_id": "muse-spark-1-3::max",
     "tier": "tier1_rule",
@@ -435,14 +427,6 @@
     "source_id": "lmarena",
     "raw": "Grok 4.6 (High)",
     "eval_variant_id": "grok-4-6::high",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "lmarena",
-    "raw": "MiMo-V2.5",
-    "eval_variant_id": "xiaomi-mimo-v2-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -929,14 +913,6 @@
   },
   {
     "source_id": "lmarena",
-    "raw": "MiMo-V2.6-Pro",
-    "eval_variant_id": "xiaomi-mimo-v2-6-pro::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "lmarena",
     "raw": "Claude Opus 4.6",
     "eval_variant_id": "claude-opus-4-6::default",
     "tier": "tier1_rule",
@@ -1251,14 +1227,6 @@
     "source_id": "lmarena",
     "raw": "DeepSeek-V4-Pro",
     "eval_variant_id": "deepseek-v4-pro::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "lmarena",
-    "raw": "MiMo-V2.5",
-    "eval_variant_id": "xiaomi-mimo-v2-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -1937,14 +1905,6 @@
   },
   {
     "source_id": "lmarena",
-    "raw": "MiMo-V2.6-Pro",
-    "eval_variant_id": "xiaomi-mimo-v2-6-pro::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "lmarena",
     "raw": "Muse Wonder (Max)",
     "eval_variant_id": "muse-wonder::max",
     "tier": "tier2_fuzzy",
@@ -2251,14 +2211,6 @@
     "source_id": "lmarena",
     "raw": "DeepSeek-V3.2",
     "eval_variant_id": "deepseek-v3-2::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "lmarena",
-    "raw": "MiMo-V2.5",
-    "eval_variant_id": "xiaomi-mimo-v2-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -2873,14 +2825,6 @@
   },
   {
     "source_id": "lmarena",
-    "raw": "MiMo-V2.6-Pro",
-    "eval_variant_id": "xiaomi-mimo-v2-6-pro::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "lmarena",
     "raw": "Claude Sonnet 5.5 (xHigh)",
     "eval_variant_id": "claude-sonnet-5-5::xhigh",
     "tier": "tier1_rule",
@@ -3139,14 +3083,6 @@
     "source_id": "lmarena",
     "raw": "GPT-5.6 Luna (xHigh)",
     "eval_variant_id": "gpt-5-6-luna::xhigh",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "lmarena",
-    "raw": "MiMo-V2.5",
-    "eval_variant_id": "xiaomi-mimo-v2-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -3785,14 +3721,6 @@
   },
   {
     "source_id": "lmarena",
-    "raw": "MiMo-V2.6-Pro",
-    "eval_variant_id": "xiaomi-mimo-v2-6-pro::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "lmarena",
     "raw": "GLM-5.3 (Max)",
     "eval_variant_id": "glm-5-3::max",
     "tier": "tier1_rule",
@@ -4075,14 +4003,6 @@
     "source_id": "lmarena",
     "raw": "Gemini 3.1 Pro Preview",
     "eval_variant_id": "gemini-3-1-pro-preview::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "lmarena",
-    "raw": "MiMo-V2.5",
-    "eval_variant_id": "xiaomi-mimo-v2-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -4433,14 +4353,6 @@
   },
   {
     "source_id": "lmarena",
-    "raw": "MiMo-V2.6-Pro",
-    "eval_variant_id": "xiaomi-mimo-v2-6-pro::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "lmarena",
     "raw": "Gemini 3.8 Flash (High)",
     "eval_variant_id": "gemini-3-8-flash::high",
     "tier": "tier1_rule",
@@ -4721,14 +4633,6 @@
   },
   {
     "source_id": "artificial_analysis",
-    "raw": "MiMo-V2.6-Pro",
-    "eval_variant_id": "xiaomi-mimo-v2-6-pro::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "artificial_analysis",
     "raw": "GPT-6.3 Astra (Xhigh)",
     "eval_variant_id": "gpt-6-3-astra::xhigh",
     "tier": "tier1_rule",
@@ -4915,6 +4819,14 @@
     "source_id": "artificial_analysis",
     "raw": "GPT-6.2 Sol (Medium)",
     "eval_variant_id": "gpt-6-2-sol::medium",
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
+  },
+  {
+    "source_id": "artificial_analysis",
+    "raw": "Ling 3.3 Flash",
+    "eval_variant_id": "inclusionai-ling-3-3-flash::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -5491,54 +5403,6 @@
     "source_id": "livebench",
     "raw": "inkling-2-small",
     "eval_variant_id": "thinkingmachines-inkling-2-small::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "livebench",
-    "raw": "mimo-v2.6-pro",
-    "eval_variant_id": "xiaomi-mimo-v2-6-pro::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "livebench",
-    "raw": "mimo-v2.6-pro",
-    "eval_variant_id": "xiaomi-mimo-v2-6-pro::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "livebench",
-    "raw": "mimo-v2.6-pro",
-    "eval_variant_id": "xiaomi-mimo-v2-6-pro::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "livebench",
-    "raw": "mimo-v2.6-pro",
-    "eval_variant_id": "xiaomi-mimo-v2-6-pro::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "livebench",
-    "raw": "mimo-v2.6-pro",
-    "eval_variant_id": "xiaomi-mimo-v2-6-pro::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "livebench",
-    "raw": "mimo-v2.6-pro",
-    "eval_variant_id": "xiaomi-mimo-v2-6-pro::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -10545,14 +10409,6 @@
   },
   {
     "source_id": "opencompass",
-    "raw": "MiMo-V2.6-Pro",
-    "eval_variant_id": "xiaomi-mimo-v2-6-pro::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "opencompass",
     "raw": "GPT-6.2 Astra (max)",
     "eval_variant_id": "gpt-6-2-astra::max",
     "tier": "tier1_rule",
@@ -10659,14 +10515,6 @@
     "source_id": "opencompass",
     "raw": "MiniMax-M3.1-Flash (max)",
     "eval_variant_id": "minimax-m3-1-flash::max",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "opencompass",
-    "raw": "MiMo-V2.6-Pro",
-    "eval_variant_id": "xiaomi-mimo-v2-6-pro::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -10809,16 +10657,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "muse-spark-open",
-    "eval_variant_id": "muse-spark-open::default",
+    "raw": "claude-fable-5-1",
+    "eval_variant_id": "claude-fable-5-1::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "claude-fable-5-1",
-    "eval_variant_id": "claude-fable-5-1::default",
+    "raw": "muse-spark-open",
+    "eval_variant_id": "muse-spark-open::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -10993,14 +10841,6 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "mimo-v2.5",
-    "eval_variant_id": "xiaomi-mimo-v2-5::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "design_arena",
     "raw": "gemini-3.5-flash",
     "eval_variant_id": "gemini-3-5-flash::default",
     "tier": "tier1_rule",
@@ -11113,16 +10953,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "ernie-5-5-flash-preview",
-    "eval_variant_id": "ernie-5-5-flash-preview::default",
+    "raw": "deepseek-v4-flash-0731",
+    "eval_variant_id": "deepseek-v4-flash@2026-07-31::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "deepseek-v4-flash-0731",
-    "eval_variant_id": "deepseek-v4-flash@2026-07-31::default",
+    "raw": "ernie-5-5-flash-preview",
+    "eval_variant_id": "ernie-5-5-flash-preview::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -11217,16 +11057,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "claude-3.7-sonnet",
-    "eval_variant_id": "claude-3-7-sonnet@2025-02-19::default",
+    "raw": "gemini-3-flash-preview",
+    "eval_variant_id": "gemini-3-flash-preview::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "gemini-3-flash-preview",
-    "eval_variant_id": "gemini-3-flash-preview::default",
+    "raw": "claude-3.7-sonnet",
+    "eval_variant_id": "claude-3-7-sonnet@2025-02-19::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -11241,16 +11081,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "glm-4.7-flash",
-    "eval_variant_id": "glm-4-7-flash::default",
+    "raw": "grok-4.3",
+    "eval_variant_id": "grok-4-3::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "grok-4.3",
-    "eval_variant_id": "grok-4-3::default",
+    "raw": "glm-4.7-flash",
+    "eval_variant_id": "glm-4-7-flash::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -11825,14 +11665,6 @@
   },
   {
     "source_id": "lmarena",
-    "raw": "MiMo-V2.6-Pro",
-    "eval_variant_id": "xiaomi-mimo-v2-6-pro::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "lmarena",
     "raw": "Muse Spark 1.3 (Max)",
     "eval_variant_id": "muse-spark-1-3::max",
     "tier": "tier1_rule",
@@ -12211,14 +12043,6 @@
     "source_id": "lmarena",
     "raw": "Grok 4.6 (High)",
     "eval_variant_id": "grok-4-6::high",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "lmarena",
-    "raw": "MiMo-V2.5",
-    "eval_variant_id": "xiaomi-mimo-v2-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -13017,14 +12841,6 @@
   },
   {
     "source_id": "artificial_analysis",
-    "raw": "MiMo-V2.6-Pro",
-    "eval_variant_id": "xiaomi-mimo-v2-6-pro::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "artificial_analysis",
     "raw": "GPT-6.3 Astra (Xhigh)",
     "eval_variant_id": "gpt-6-3-astra::xhigh",
     "tier": "tier1_rule",
@@ -13075,14 +12891,6 @@
     "source_id": "artificial_analysis",
     "raw": "Phi-4 Multimodal Instruct",
     "eval_variant_id": "microsoft-phi-4-multimodal-instruct::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "artificial_analysis",
-    "raw": "Nova Micro",
-    "eval_variant_id": "amazon-nova-micro::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -13155,14 +12963,6 @@
     "source_id": "artificial_analysis",
     "raw": "Ling-3.0-flash-VL",
     "eval_variant_id": "inclusionai-ling-3-0-flash-vl::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "artificial_analysis",
-    "raw": "Sarvam 105B (High)",
-    "eval_variant_id": "sarvam-sarvam-105b::high",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -13363,6 +13163,14 @@
     "source_id": "artificial_analysis",
     "raw": "Mi:dm K 3.0 Pro",
     "eval_variant_id": "kt-midm-k-3-0-pro::default",
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
+  },
+  {
+    "source_id": "artificial_analysis",
+    "raw": "Ling 3.3 Flash",
+    "eval_variant_id": "inclusionai-ling-3-3-flash::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -13739,14 +13547,6 @@
     "source_id": "livebench",
     "raw": "inkling-2-small",
     "eval_variant_id": "thinkingmachines-inkling-2-small::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "livebench",
-    "raw": "mimo-v2.6-pro",
-    "eval_variant_id": "xiaomi-mimo-v2-6-pro::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -17641,14 +17441,6 @@
   },
   {
     "source_id": "opencompass",
-    "raw": "MiMo-V2.6-Pro",
-    "eval_variant_id": "xiaomi-mimo-v2-6-pro::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "opencompass",
     "raw": "Hy3 (high)",
     "eval_variant_id": "hy3::high",
     "tier": "tier1_rule",
@@ -17793,16 +17585,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "muse-spark-open",
-    "eval_variant_id": "muse-spark-open::default",
+    "raw": "claude-fable-5-1",
+    "eval_variant_id": "claude-fable-5-1::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "claude-fable-5-1",
-    "eval_variant_id": "claude-fable-5-1::default",
+    "raw": "muse-spark-open",
+    "eval_variant_id": "muse-spark-open::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -17977,14 +17769,6 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "mimo-v2.5",
-    "eval_variant_id": "xiaomi-mimo-v2-5::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "design_arena",
     "raw": "gemini-3.5-flash",
     "eval_variant_id": "gemini-3-5-flash::default",
     "tier": "tier1_rule",
@@ -18097,16 +17881,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "ernie-5-5-flash-preview",
-    "eval_variant_id": "ernie-5-5-flash-preview::default",
+    "raw": "deepseek-v4-flash-0731",
+    "eval_variant_id": "deepseek-v4-flash@2026-07-31::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "deepseek-v4-flash-0731",
-    "eval_variant_id": "deepseek-v4-flash@2026-07-31::default",
+    "raw": "ernie-5-5-flash-preview",
+    "eval_variant_id": "ernie-5-5-flash-preview::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -18201,16 +17985,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "claude-3.7-sonnet",
-    "eval_variant_id": "claude-3-7-sonnet@2025-02-19::default",
+    "raw": "gemini-3-flash-preview",
+    "eval_variant_id": "gemini-3-flash-preview::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "gemini-3-flash-preview",
-    "eval_variant_id": "gemini-3-flash-preview::default",
+    "raw": "claude-3.7-sonnet",
+    "eval_variant_id": "claude-3-7-sonnet@2025-02-19::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -18225,16 +18009,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "glm-4.7-flash",
-    "eval_variant_id": "glm-4-7-flash::default",
+    "raw": "grok-4.3",
+    "eval_variant_id": "grok-4-3::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "grok-4.3",
-    "eval_variant_id": "grok-4-3::default",
+    "raw": "glm-4.7-flash",
+    "eval_variant_id": "glm-4-7-flash::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -18721,16 +18505,16 @@
   },
   {
     "source_id": "models_dev",
-    "raw": "zhipuai/glm-5.4",
-    "eval_variant_id": "glm-5-4::default",
+    "raw": "deepseek/deepseek-v4-flash",
+    "eval_variant_id": "deepseek-v4-1-flash@2026-12-14::default",
     "tier": "source_override",
     "confidence": 1.0,
     "review_required": false
   },
   {
     "source_id": "models_dev",
-    "raw": "deepseek/deepseek-v4-flash",
-    "eval_variant_id": "deepseek-v4-1-flash@2026-12-14::default",
+    "raw": "zhipuai/glm-5.4",
+    "eval_variant_id": "glm-5-4::default",
     "tier": "source_override",
     "confidence": 1.0,
     "review_required": false

@@ -1,6 +1,24 @@
 [
   {
     "source_id": "livebench",
+    "raw_model_name": "mimo-v2.6-pro",
+    "count": 7,
+    "metrics": [
+      "livebench_agentic_coding",
+      "livebench_coding",
+      "livebench_data_analysis",
+      "livebench_design",
+      "livebench_reasoning",
+      "livebench_research"
+    ],
+    "normalized_slug": "mimo-v2-6-pro",
+    "assigned_eval_variant_id": "mimo-v2-6-pro::default",
+    "reason": "unmatched_new_model",
+    "top_candidate": "xiaomi-mimo-v2-6-pro",
+    "similarity": 0.7939
+  },
+  {
+    "source_id": "livebench",
     "raw_model_name": "nemotron-super-vl-3.5-nvfp4",
     "count": 7,
     "metrics": [
@@ -88,6 +106,24 @@
     "reason": "unmatched_new_model",
     "top_candidate": "gpt-4o-mini",
     "similarity": 0.38
+  },
+  {
+    "source_id": "lmarena",
+    "raw_model_name": "MiMo-V2.6-Pro",
+    "count": 7,
+    "metrics": [
+      "lmarena_agent",
+      "lmarena_chinese",
+      "lmarena_coding",
+      "lmarena_math",
+      "lmarena_overall",
+      "lmarena_webdev"
+    ],
+    "normalized_slug": "mimo-v2-6-pro",
+    "assigned_eval_variant_id": "mimo-v2-6-pro::default",
+    "reason": "unmatched_new_model",
+    "top_candidate": "xiaomi-mimo-v2-6-pro",
+    "similarity": 0.7939
   },
   {
     "source_id": "lmarena",
@@ -654,6 +690,23 @@
     "reason": "unmatched_new_model",
     "top_candidate": "xiaomi-mimo-v2-pro",
     "similarity": 0.7543
+  },
+  {
+    "source_id": "lmarena",
+    "raw_model_name": "MiMo-V2.5",
+    "count": 6,
+    "metrics": [
+      "lmarena_chinese",
+      "lmarena_coding",
+      "lmarena_math",
+      "lmarena_overall",
+      "lmarena_webdev"
+    ],
+    "normalized_slug": "mimo-v2-5",
+    "assigned_eval_variant_id": "mimo-v2-5::default",
+    "reason": "unmatched_new_model",
+    "top_candidate": "xiaomi-mimo-v2-5",
+    "similarity": 0.735
   },
   {
     "source_id": "lmarena",
@@ -5060,6 +5113,20 @@
   },
   {
     "source_id": "opencompass",
+    "raw_model_name": "MiMo-V2.6-Pro",
+    "count": 3,
+    "metrics": [
+      "opencompass_cn_overall",
+      "opencompass_cn_reasoning"
+    ],
+    "normalized_slug": "mimo-v2-6-pro",
+    "assigned_eval_variant_id": "mimo-v2-6-pro::default",
+    "reason": "unmatched_new_model",
+    "top_candidate": "xiaomi-mimo-v2-6-pro",
+    "similarity": 0.7939
+  },
+  {
+    "source_id": "opencompass",
     "raw_model_name": "Qwen3.8-Flash (xhigh)",
     "count": 3,
     "metrics": [
@@ -6454,16 +6521,16 @@
   },
   {
     "source_id": "artificial_analysis",
-    "raw_model_name": "Ling 3.3 Flash",
+    "raw_model_name": "MiMo-V2.6-Pro",
     "count": 2,
     "metrics": [
       "aa_intelligence_index"
     ],
-    "normalized_slug": "ling-3-3-flash",
-    "assigned_eval_variant_id": "ling-3-3-flash::default",
+    "normalized_slug": "mimo-v2-6-pro",
+    "assigned_eval_variant_id": "mimo-v2-6-pro::default",
     "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
+    "top_candidate": "xiaomi-mimo-v2-6-pro",
+    "similarity": 0.7939
   },
   {
     "source_id": "artificial_analysis",
@@ -7023,6 +7090,19 @@
     "reason": "unmatched_new_model",
     "top_candidate": "xiaomi-mimo-v2-flash",
     "similarity": 0.7689
+  },
+  {
+    "source_id": "design_arena",
+    "raw_model_name": "mimo-v2.5",
+    "count": 2,
+    "metrics": [
+      "design_arena_elo"
+    ],
+    "normalized_slug": "mimo-v2-5",
+    "assigned_eval_variant_id": "mimo-v2-5::default",
+    "reason": "unmatched_new_model",
+    "top_candidate": "xiaomi-mimo-v2-5",
+    "similarity": 0.735
   },
   {
     "source_id": "design_arena",
@@ -8932,7 +9012,7 @@
     "normalized_slug": "palm-2-m",
     "assigned_eval_variant_id": "palm-2-m::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "amazon-nova-micro",
+    "top_candidate": "glm-ocr",
     "similarity": 0.2
   },
   {
@@ -9465,7 +9545,7 @@
     "normalized_slug": "stable-beluga-2",
     "assigned_eval_variant_id": "stable-beluga-2::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "bee-bee-hive",
+    "top_candidate": "bee-bee-comb",
     "similarity": 0.2222
   },
   {
@@ -9790,7 +9870,7 @@
     "normalized_slug": "laguna-m-1",
     "assigned_eval_variant_id": "laguna-m-1::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "kilo-auto-small",
+    "top_candidate": "gpt-luna-latest",
     "similarity": 0.2
   },
   {
@@ -9972,7 +10052,7 @@
     "normalized_slug": "glm-5-3",
     "assigned_eval_variant_id": "glm-5-3::max",
     "reason": "unmatched_new_model",
-    "top_candidate": "tee-glm-5-3-uncensored",
+    "top_candidate": "orca-orcacyber-glm-5-3",
     "similarity": 0.5414
   },
   {
@@ -10118,7 +10198,7 @@
     "normalized_slug": "apodex-1-1",
     "assigned_eval_variant_id": "apodex-1-1::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "muse-spark-1-1",
+    "top_candidate": "muse-ember-1-1",
     "similarity": 0.3333
   },
   {
@@ -11454,6 +11534,17 @@
   },
   {
     "source_id": "artificial_analysis",
+    "raw_model_name": "Nova Micro",
+    "count": 1,
+    "metrics": [],
+    "normalized_slug": "nova-micro",
+    "assigned_eval_variant_id": "nova-micro::default",
+    "reason": "unmatched_new_model",
+    "top_candidate": "amazon-nova-micro",
+    "similarity": 0.7037
+  },
+  {
+    "source_id": "artificial_analysis",
     "raw_model_name": "Nova Premier",
     "count": 1,
     "metrics": [],
@@ -11913,6 +12004,17 @@
     "reason": "unmatched_new_model",
     "top_candidate": "inclusionai-ling-flash-2-0",
     "similarity": 0.575
+  },
+  {
+    "source_id": "artificial_analysis",
+    "raw_model_name": "Sarvam 105B (High)",
+    "count": 1,
+    "metrics": [],
+    "normalized_slug": "sarvam-105b",
+    "assigned_eval_variant_id": "sarvam-105b::high",
+    "reason": "tier2_candidate_below_auto_threshold",
+    "top_candidate": "sarvam-sarvam-105b",
+    "similarity": 0.8793
   },
   {
     "source_id": "artificial_analysis",
