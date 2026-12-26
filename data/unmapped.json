@@ -8411,7 +8411,7 @@
     "normalized_slug": "g9v3-39a5b",
     "assigned_eval_variant_id": "g9v3-39a5b::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "veo-3",
+    "top_candidate": "veo-3-fast",
     "similarity": 0.2
   },
   {
@@ -9942,17 +9942,6 @@
     "reason": "unmatched_new_model",
     "top_candidate": "inclusionai-ling-flash-2-0",
     "similarity": 0.575
-  },
-  {
-    "source_id": "artificial_analysis",
-    "raw_model_name": "Sarvam 105B (High)",
-    "count": 1,
-    "metrics": [],
-    "normalized_slug": "sarvam-105b",
-    "assigned_eval_variant_id": "sarvam-105b::high",
-    "reason": "tier2_candidate_below_auto_threshold",
-    "top_candidate": "sarvam-sarvam-105b",
-    "similarity": 0.8793
   },
   {
     "source_id": "artificial_analysis",
