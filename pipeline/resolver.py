@@ -75,12 +75,23 @@ ROLE_GUARD_TOKENS = frozenset(
 # Model families where trailing "-max" is part of the product name, NOT a reasoning effort
 MAX_IS_NAME_PREFIX_RE = re.compile(r"^(?:qwen\d*(?:\.\d+)?|minimax|doubao|step|glm|ernie|hunyuan|abab)-max$")
 
-_PAREN_OR_BRACKET_EFFORT_RE = re.compile(
-    r"[\(\[]\s*"
-    r"(?P<tag>non[-\s]?thinking|non[-\s]?reasoning|no[-\s]?think|nothink|thinking[-\s]?off|none|"
-    r"x[-\s]?high|extra[-\s]?high|max(?:imum)?|high|med(?:ium)?|low|minimal)"
-    r"(?:\s+effort)?\s*"
-    r"(?:,\s*default\s+fallback)?\s*[\)\]]",
+_PAREN_GROUP_RE = re.compile(r"[\(\[]([^()\[\]]+)[\)\]]")
+
+_PART_EXPLICIT_EFFORT_RE = re.compile(
+    r"^(?:non[-\s]?thinking|non[-\s]?reasoning|no[-\s]?think|nothink|thinking[-\s]?off|none|"
+    r"x[-\s]?high|extra[-\s]?high|max(?:imum)?|high|med(?:ium)?|low|minimal)(?:\s+effort)?$",
+    re.IGNORECASE,
+)
+
+_PART_THINKING_RE = re.compile(
+    r"^(?:thinking(?:\s+\d+k)?|reasoning(?:\s+\d+k)?)$",
+    re.IGNORECASE,
+)
+
+_PART_BUDGET_RE = re.compile(r"^\d+k$", re.IGNORECASE)
+
+_PART_NOISE_RE = re.compile(
+    r"^(?:default\s+fallback|persistent|based\s+on\s+.+)$",
     re.IGNORECASE,
 )
 
@@ -88,8 +99,8 @@ _EXPLICIT_EFFORT_PHRASE_RE = re.compile(
     r"(?:^|[\s\-_@:])"
     r"(?P<tag>"
     r"non[-\s]?thinking|non[-\s]?reasoning|no[-\s]?think|nothink|thinking[-\s]?off|"
-    r"thinking[-\s]?(?:\d+k[-\s]?)?(?:x[-\s]?high|extra[-\s]?high|max|high|med(?:ium)?|low)|"
-    r"reasoning[-\s]?(?:x[-\s]?high|extra[-\s]?high|max|high|med(?:ium)?|low)|"
+    r"thinking[-\s]?(?:\d+k[-\s]?)?(?:x[-\s]?high|extra[-\s]?high|max|high|med(?:ium)?|low|minimal)|"
+    r"reasoning[-\s]?(?:x[-\s]?high|extra[-\s]?high|max|high|med(?:ium)?|low|minimal)|"
     r"adaptive[-\s]?max|"
     r"(?:x[-\s]?high|extra[-\s]?high|max(?:imum)?|high|med(?:ium)?|low|minimal)[-\s]?effort"
     r")"
@@ -112,9 +123,37 @@ _TRAILING_DASH_EFFORT_RE = re.compile(
     re.IGNORECASE,
 )
 
-_DATE_8_RE = re.compile(r"(?:^|[\s\-_@/])(?P<y>20[2-3]\d)[-]?(?P<m>0[1-9]|1[0-2])[-]?(?P<d>0[1-9]|[12]\d|3[01])(?:$|[\s\-_@])")
-_DATE_YM_RE = re.compile(r"(?:^|[\s\-_@/])(?P<y>20[2-3]\d)-(?P<m>0[1-9]|1[0-2])(?:$|[\s\-_@])")
-_DATE_MMDD_RE = re.compile(r"(?:[\s\-_])(?P<m>0[1-9]|1[0-2])(?P<d>0[1-9]|[12]\d|3[01])(?:$|[\s\-_@])")
+_DATE_8_RE = re.compile(
+    r"(?:^|(?<=[\s\-_@/\(\[,]))(?P<y>20[2-3]\d)[-]?(?P<m>0[1-9]|1[0-2])[-]?(?P<d>0[1-9]|[12]\d|3[01])(?=$|[\s\-_@\)\],])"
+)
+_DATE_YM_RE = re.compile(
+    r"(?:^|(?<=[\s\-_@/\(\[,]))(?P<y>20[2-3]\d)-(?P<m>0[1-9]|1[0-2])(?=$|[\s\-_@\)\],])"
+)
+_DATE_MY_RE = re.compile(
+    r"(?:^|(?<=[\s\-_@/\(\[,]))(?P<m>0[1-9]|1[0-2])-(?P<y>20[2-3]\d)(?=$|[\s\-_@\)\],])"
+)
+_DATE_MMDD_RE = re.compile(
+    r"(?<=[\s\-_\(\[,])(?P<m>0[1-9]|1[0-2])(?P<d>0[1-9]|[12]\d|3[01])(?=$|[\s\-_@\)\],])"
+)
+
+# Pre-2026 legacy families whose 4-digit MMDD snapshot tags MUST NEVER be stamped with 2026-.
+_LEGACY_PRE_2026_RE = re.compile(
+    r"(?:gpt[\s\-_]*(?:3(?:\.5)?|4(?:o)?)|claude[\s\-_]*3|deepseek[\s\-_]*(?:r1|v[23])|"
+    r"grok[\s\-_]*(?:2|4(?!\.(?:20|[5-9])))|gemini[\s\-_]*[12]|qwen[\s\-_]*2|"
+    r"kimi[\s\-_]*k2|command[\s\-_]*r|llama[\s\-_]*3)",
+    re.IGNORECASE,
+)
+
+# Explicit 2026 model families where bare 4-digit MMDD tags safely correspond to 2026-MM-DD.
+_FAMILY_2026_MMDD_RE = re.compile(
+    r"(?:deepseek[\s\-_]*v4|qwen[\s\-_]*(?:3[\.\-_]*8|4)|glm[\s\-_]*5|"
+    r"gpt[\s\-_]*(?:5[\.\-_]*[56]|6)|claude[\s\-_]*(?:opus|sonnet|haiku|fable)[\s\-_]*5|"
+    r"gemini[\s\-_]*(?:3[\.\-_]*[5678]|4|helium)|kimi[\s\-_]*k3|minimax[\s\-_]*m[34]|"
+    r"grok[\s\-_]*4[\.\-_]*(?:20|[567])|seed[\s\-_]*2[\.\-_]*[12]|"
+    r"mimo[\s\-_]*v?2[\.\-_]*6|mistral[\s\-_]*5|muse[\s\-_]*(?:wonder|spark|ember|glimmer)|"
+    r"inkling|step[\s\-_]*5|hy4|ergo|beam[\s\-_]*1)",
+    re.IGNORECASE,
+)
 
 _PARAM_TOKEN_RE = re.compile(r"(?:^|[\s\-_])(\d+(?:\.\d+)?b(?:-a\d+(?:\.\d+)?b)?|\d+t)(?:$|[\s\-_])", re.IGNORECASE)
 _VERSION_TOKEN_RE = re.compile(r"(?<![a-z0-9])\d+(?:\.\d+)+(?![a-z0-9])|(?<=[a-z\-])\d+(?=$|[\s\-_.])")
@@ -135,13 +174,16 @@ def _normalize_effort_tag(tag: str) -> str:
         return "high"
     if "med" in t:
         return "medium"
-    if "low" in t or "minimal" in t:
+    if "minimal" in t:
+        return "minimal"
+    if "low" in t:
         return "low"
     return "default"
 
 
 def _slugify(text: str) -> str:
     slug = text.strip().lower()
+    slug = slug.replace("+", "-plus")
     slug = slug.replace(".", "-")
     slug = re.sub(r"[^a-z0-9]+", "-", slug)
     slug = re.sub(r"-{2,}", "-", slug).strip("-")
@@ -211,6 +253,7 @@ class ResolvedEntity:
 def _effort_label(effort: str) -> str:
     mapping = {
         "non-thinking": "Non-Thinking",
+        "minimal": "Minimal",
         "low": "Low",
         "medium": "Medium",
         "high": "High",
@@ -239,6 +282,7 @@ def _build_display_name(family_name: str, effort: str, date_suffix: str | None =
 def _canonical_comparison_key(text: str) -> str:
     """Normalize version dots, dashes, underscores, and spaces for comparison."""
     s = text.strip().lower()
+    s = s.replace("+", "-plus")
     s = re.sub(r"[._/]+", "-", s)
     s = re.sub(r"\s+", "-", s)
     s = re.sub(r"-{2,}", "-", s).strip("-")
@@ -485,14 +529,26 @@ class EntityResolver:
             # Check display name match or alias hint
             if "google" in c and "deepmind" in c:
                 return "google"
-            if c in {"zai", "z-ai", "zhipuai"}:
+            if c in {"zai", "z-ai", "z.ai", "zhipuai", "zhipu ai"} or "zhipu" in c or c.startswith("z.ai"):
                 return "zhipu"
             if c in {"qwen", "dashscope", "alibaba"}:
                 return "alibaba"
             if c in {"x-ai", "xai"}:
                 return "xai"
-            if c in {"moonshotai", "moonshot"}:
+            if c in {"moonshotai", "moonshot", "moonshot ai"}:
                 return "moonshot"
+            if c in {"mistralai", "mistral", "mistral ai"} or c.startswith("mistral ai"):
+                return "mistral"
+            if c in {"meta", "meta-llama", "meta ai"}:
+                return "meta"
+            if c in {"amazon", "amazon-bedrock", "bedrock"} or c.startswith("global.amazon."):
+                return "amazon"
+            if c in {"reflection", "reflection ai"}:
+                return "reflection"
+            if "thinking machines" in c or c == "thinkingmachines":
+                return "thinkingmachines"
+            if c in {"bytedance", "bytedance-seed", "volcengine"}:
+                return "bytedance"
             for pid, pcfg in self.providers_cfg.items():
                 prefixes = [str(p).lower() for p in (pcfg.get("prefixes") or [])]
                 if any(c.startswith(pfx) for pfx in prefixes):
@@ -562,11 +618,51 @@ class EntityResolver:
 
         extracted: str | None = None
 
-        # 1. Parenthesized or bracketed effort tag: "(Max)", "(xHigh)", "[max]"
-        m = _PAREN_OR_BRACKET_EFFORT_RE.search(s)
-        if m:
-            extracted = _normalize_effort_tag(m.group("tag"))
-            s = (s[: m.start()] + " " + s[m.end() :]).strip()
+        # 1. Parenthesized or bracketed single or compound tags:
+        #    e.g. "(Max)", "(High, 20260813)", "(High, 32K, 20251101)", "(Reasoning, 0309)",
+        #    "(Non-Thinking, 09-2025)", "(Preview, Minimal)", "(Max, Based on GLM-5.3)",
+        #    "(Thinking, None)", "(Thinking, 64K)", "(120K, Low)".
+        def _process_paren_group(match: re.Match[str]) -> str:
+            nonlocal extracted
+            inner = match.group(1)
+            parts = [p.strip() for p in inner.split(",") if p.strip()]
+            if not parts:
+                return " "
+
+            group_explicit: str | None = None
+            group_thinking = False
+            has_noise_only = False
+            unclassified: list[str] = []
+
+            for part in parts:
+                if _PART_EXPLICIT_EFFORT_RE.match(part):
+                    group_explicit = _normalize_effort_tag(part)
+                elif _PART_THINKING_RE.match(part):
+                    group_thinking = True
+                elif _PART_NOISE_RE.match(part):
+                    has_noise_only = True
+                else:
+                    unclassified.append(part)
+
+            if group_explicit is None and not group_thinking and not has_noise_only:
+                # Non-effort parenthesized group (e.g. "(NVFP4)", "(0902)", "(08-2024)") -> leave intact.
+                return match.group(0)
+
+            # Explicit effort tag takes priority over generic Thinking/Reasoning (e.g. "(Thinking, None)").
+            if group_explicit is not None or group_thinking:
+                if extracted is None:
+                    extracted = group_explicit if group_explicit is not None else "high"
+                # Drop token-budget parts like "32K" / "64K" / "120K" when paired with effort/thinking.
+                kept_parts = [p for p in unclassified if not _PART_BUDGET_RE.match(p)]
+            else:
+                kept_parts = unclassified
+
+            if kept_parts:
+                return " " + " ".join(kept_parts) + " "
+            return " "
+
+        s = _PAREN_GROUP_RE.sub(_process_paren_group, s)
+        s = re.sub(r"\s+", " ", s).strip()
 
         # 2. Trailing @effort (terminal_bench style: claude-opus-4.5@high)
         if extracted is None:
@@ -575,12 +671,15 @@ class EntityResolver:
                 extracted = _normalize_effort_tag(m.group("tag"))
                 s = s[: m.start()].strip()
 
-        # 3. Trailing _effort (Epoch style: gpt-6.3-astra_max, kimi-k3.1-pro-together_max)
+        # 3. Trailing _effort or thinking budget _16K/_32K/_59K/_64K (Epoch style)
         if extracted is None:
             m = _TRAILING_UNDERSCORE_EFFORT_RE.search(s)
             if m:
                 tag = m.group("tag").lower()
-                if tag != "unknown" and not tag.endswith("k"):
+                if tag.endswith("k"):
+                    # Preserve thinking vs non-thinking separation instead of merging into ::default!
+                    extracted = "high"
+                elif tag != "unknown":
                     extracted = _normalize_effort_tag(tag)
                 s = s[: m.start()].strip()
 
@@ -603,8 +702,11 @@ class EntityResolver:
                     extracted = _normalize_effort_tag(tag)
                     s = s[: m.start()].strip(" -_")
 
-        # Remove leftover thinking budget suffix such as "-thinking-32k"
-        s = _THINKING_BUDGET_RE.sub("", s)
+        # Handle -thinking / -thinking-32k without silently merging into ::default!
+        if _THINKING_BUDGET_RE.search(s):
+            if extracted is None:
+                extracted = "high"
+            s = _THINKING_BUDGET_RE.sub("", s)
         s = re.sub(r"\s+", " ", s).strip(" ,;-_()")
 
         # Use explicit extra_effort (e.g., Terminal-Bench metadata.reasoning_effort) only when text has none
@@ -621,21 +723,33 @@ class EntityResolver:
         m = _DATE_8_RE.search(s)
         if m:
             y, mo, d = m.group("y"), m.group("m"), m.group("d")
-            s = (s[: m.start()] + " " + s[m.end() :]).strip(" -_")
-            return re.sub(r"\s+", " ", s), f"{y}-{mo}-{d}"
+            s = (s[: m.start()] + " " + s[m.end() :])
+            s = re.sub(r"[\(\[]\s*[\)\]]", " ", s)
+            return re.sub(r"\s+", " ", s).strip(" -_"), f"{y}-{mo}-{d}"
 
         m = _DATE_YM_RE.search(s)
         if m:
             y, mo = m.group("y"), m.group("m")
-            s = (s[: m.start()] + " " + s[m.end() :]).strip(" -_")
-            return re.sub(r"\s+", " ", s), f"{y}-{mo}"
+            s = (s[: m.start()] + " " + s[m.end() :])
+            s = re.sub(r"[\(\[]\s*[\)\]]", " ", s)
+            return re.sub(r"\s+", " ", s).strip(" -_"), f"{y}-{mo}"
+
+        m = _DATE_MY_RE.search(s)
+        if m:
+            mo, y = m.group("m"), m.group("y")
+            s = (s[: m.start()] + " " + s[m.end() :])
+            s = re.sub(r"[\(\[]\s*[\)\]]", " ", s)
+            return re.sub(r"\s+", " ", s).strip(" -_"), f"{y}-{mo}"
 
         m = _DATE_MMDD_RE.search(s)
         if m:
-            mo, d = m.group("m"), m.group("d")
-            # Avoid misinterpreting numeric model versions like "3.1", "4.5" or "2026"
-            s = (s[: m.start()] + " " + s[m.end() :]).strip(" -_")
-            return re.sub(r"\s+", " ", s), f"2026-{mo}-{d}"
+            # Only infer 2026-MM-DD for explicitly recognized 2026 families; never fabricate 2026-
+            # on legacy 2023-2025 snapshots (e.g. DeepSeek-R1-0528, GPT-4-0314, Grok-2-1212).
+            if _FAMILY_2026_MMDD_RE.search(s) and not _LEGACY_PRE_2026_RE.search(s):
+                mo, d = m.group("m"), m.group("d")
+                s = (s[: m.start()] + " " + s[m.end() :])
+                s = re.sub(r"[\(\[]\s*[\)\]]", " ", s)
+                return re.sub(r"\s+", " ", s).strip(" -_"), f"2026-{mo}-{d}"
 
         return s, None
 

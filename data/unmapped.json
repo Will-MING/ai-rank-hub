@@ -1,41 +1,5 @@
 [
   {
-    "source_id": "livebench",
-    "raw_model_name": "mimo-v2.6-pro",
-    "count": 7,
-    "metrics": [
-      "livebench_agentic_coding",
-      "livebench_coding",
-      "livebench_data_analysis",
-      "livebench_design",
-      "livebench_reasoning",
-      "livebench_research"
-    ],
-    "normalized_slug": "mimo-v2-6-pro",
-    "assigned_eval_variant_id": "mimo-v2-6-pro::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "xiaomi-mimo-v2-6-pro",
-    "similarity": 0.7939
-  },
-  {
-    "source_id": "livebench",
-    "raw_model_name": "nemotron-super-vl-3.5-nvfp4",
-    "count": 7,
-    "metrics": [
-      "livebench_agentic_coding",
-      "livebench_coding",
-      "livebench_data_analysis",
-      "livebench_design",
-      "livebench_reasoning",
-      "livebench_research"
-    ],
-    "normalized_slug": "nemotron-super-vl-3-5-nvfp4",
-    "assigned_eval_variant_id": "nemotron-super-vl-3-5-nvfp4::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
-  },
-  {
     "source_id": "lmarena",
     "raw_model_name": "Claude Fable 5 (High)",
     "count": 7,
@@ -104,26 +68,8 @@
     "normalized_slug": "inkling-2-mini",
     "assigned_eval_variant_id": "inkling-2-mini::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "gpt-4o-mini",
-    "similarity": 0.38
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "MiMo-V2.6-Pro",
-    "count": 7,
-    "metrics": [
-      "lmarena_agent",
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall",
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "mimo-v2-6-pro",
-    "assigned_eval_variant_id": "mimo-v2-6-pro::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "xiaomi-mimo-v2-6-pro",
-    "similarity": 0.7939
+    "top_candidate": "orcarouter-fusion-mini",
+    "similarity": 0.2944
   },
   {
     "source_id": "lmarena",
@@ -140,26 +86,8 @@
     "normalized_slug": "mistral-large-4",
     "assigned_eval_variant_id": "mistral-large-4::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-mistral-large-latest",
-    "similarity": 0.5756
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)",
-    "count": 7,
-    "metrics": [
-      "lmarena_agent",
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall",
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "nvidia-nemotron-3-5-super-vl-120b-a12b-nvfp4",
-    "assigned_eval_variant_id": "nvidia-nemotron-3-5-super-vl-120b-a12b-nvfp4::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
+    "top_candidate": "mistral-large-latest",
+    "similarity": 0.65
   },
   {
     "source_id": "lmarena",
@@ -181,24 +109,6 @@
   },
   {
     "source_id": "lmarena",
-    "raw_model_name": "Qwen3.8-Max",
-    "count": 7,
-    "metrics": [
-      "lmarena_agent",
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall",
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "qwen3-8-max",
-    "assigned_eval_variant_id": "qwen3-8-max::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "qwen3-max",
-    "similarity": 0.7833
-  },
-  {
-    "source_id": "lmarena",
     "raw_model_name": "Solar Pro 4",
     "count": 7,
     "metrics": [
@@ -214,91 +124,6 @@
     "reason": "unmatched_new_model",
     "top_candidate": "perplexity-sonar-pro",
     "similarity": 0.3581
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Beam 1.0 501B A23B",
-    "count": 6,
-    "metrics": [
-      "lmarena_agent",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall",
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "beam-1-0-501b-a23b",
-    "assigned_eval_variant_id": "beam-1-0-501b-a23b::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Claude Haiku 4.5 (20251001)",
-    "count": 6,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall",
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "claude-haiku-4-5-20251001",
-    "assigned_eval_variant_id": "claude-haiku-4-5-20251001::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "claude-haiku-4-5",
-    "similarity": 0.781
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Claude Opus 4.1 (20250805)",
-    "count": 6,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall",
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "claude-opus-4-1-20250805",
-    "assigned_eval_variant_id": "claude-opus-4-1-20250805::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "claude-opus-4-1",
-    "similarity": 0.775
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Claude Opus 4.5 (20251101)",
-    "count": 6,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall",
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "claude-opus-4-5-20251101",
-    "assigned_eval_variant_id": "claude-opus-4-5-20251101::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "azure-claude-opus-4-5",
-    "similarity": 0.6594
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Claude Opus 4.5 (High, 32K, 20251101)",
-    "count": 6,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall",
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "claude-opus-4-5-high-32k",
-    "assigned_eval_variant_id": "claude-opus-4-5-high-32k@2025-11-01::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "claude-opus-4-5@2025-11-01",
-    "similarity": 0.6992
   },
   {
     "source_id": "lmarena",
@@ -319,57 +144,6 @@
   },
   {
     "source_id": "lmarena",
-    "raw_model_name": "Claude Sonnet 4.5 (20250929)",
-    "count": 6,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall",
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "claude-sonnet-4-5-20250929",
-    "assigned_eval_variant_id": "claude-sonnet-4-5-20250929::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "claude-sonnet-4-5",
-    "similarity": 0.7864
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Claude Sonnet 4.5 (High, 32K, 20250929)",
-    "count": 6,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall",
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "claude-sonnet-4-5-high-32k",
-    "assigned_eval_variant_id": "claude-sonnet-4-5-high-32k@2025-09-29::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "claude-sonnet-4-5@2025-09-29",
-    "similarity": 0.7111
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "DeepSeek-V3.2 (Thinking)",
-    "count": 6,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall",
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "deepseek-v3-2-thinking",
-    "assigned_eval_variant_id": "deepseek-v3-2-thinking::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "deepseek-v3-2",
-    "similarity": 0.7361
-  },
-  {
-    "source_id": "lmarena",
     "raw_model_name": "DeepSeek-V4-Flash Preview (High)",
     "count": 6,
     "metrics": [
@@ -381,40 +155,6 @@
     ],
     "normalized_slug": "deepseek-v4-flash-preview",
     "assigned_eval_variant_id": "deepseek-v4-flash-preview::high",
-    "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "DeepSeek-V4-Pro (High, 20260813)",
-    "count": 6,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall",
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "deepseek-v4-pro-high",
-    "assigned_eval_variant_id": "deepseek-v4-pro-high@2026-08-13::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "deepseek-v4-pro@2026-08-13",
-    "similarity": 0.7917
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "DeepSeek-V4-Pro Preview (High)",
-    "count": 6,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall",
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "deepseek-v4-pro-preview",
-    "assigned_eval_variant_id": "deepseek-v4-pro-preview::high",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -448,7 +188,7 @@
       "lmarena_webdev"
     ],
     "normalized_slug": "gemini-3-flash",
-    "assigned_eval_variant_id": "gemini-3-flash::low",
+    "assigned_eval_variant_id": "gemini-3-flash::minimal",
     "reason": "unmatched_new_model",
     "top_candidate": "gemini-flash-latest",
     "similarity": 0.6136
@@ -532,62 +272,11 @@
       "lmarena_overall",
       "lmarena_webdev"
     ],
-    "normalized_slug": "grok-4-fast-reasoning",
-    "assigned_eval_variant_id": "grok-4-fast-reasoning::default",
+    "normalized_slug": "grok-4-fast",
+    "assigned_eval_variant_id": "grok-4-fast::high",
     "reason": "unmatched_new_model",
     "top_candidate": "grok-latest",
-    "similarity": 0.3727
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Grok 4.1 (Thinking)",
-    "count": 6,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall",
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "grok-4-1-thinking",
-    "assigned_eval_variant_id": "grok-4-1-thinking::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "grok-4-1-fast",
-    "similarity": 0.6226
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Grok 4.1 Fast (Reasoning)",
-    "count": 6,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall",
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "grok-4-1-fast-reasoning",
-    "assigned_eval_variant_id": "grok-4-1-fast-reasoning::default",
-    "reason": "tier2_candidate_below_auto_threshold",
-    "top_candidate": "grok-4-1-fast-reasoning",
-    "similarity": 0.8227
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Grok 4.20 Beta (Reasoning, 0309)",
-    "count": 6,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall",
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "grok-4-20-beta-reasoning",
-    "assigned_eval_variant_id": "grok-4-20-beta-reasoning@2026-03-09::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "grok-4-20-beta",
-    "similarity": 0.759
+    "similarity": 0.4886
   },
   {
     "source_id": "lmarena",
@@ -625,91 +314,6 @@
   },
   {
     "source_id": "lmarena",
-    "raw_model_name": "Kimi K2.5 (Thinking)",
-    "count": 6,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall",
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "kimi-k2-5-thinking",
-    "assigned_eval_variant_id": "kimi-k2-5-thinking::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "kimi-k2-5",
-    "similarity": 0.6964
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "MiMo-V2-Flash (Non-Thinking)",
-    "count": 6,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall",
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "mimo-v2-flash",
-    "assigned_eval_variant_id": "mimo-v2-flash::non-thinking",
-    "reason": "unmatched_new_model",
-    "top_candidate": "xiaomi-mimo-v2-flash",
-    "similarity": 0.7689
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "MiMo-V2-Flash (Thinking)",
-    "count": 6,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall",
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "mimo-v2-flash-thinking",
-    "assigned_eval_variant_id": "mimo-v2-flash-thinking::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "xiaomi-mimo-v2-flash",
-    "similarity": 0.6023
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "MiMo-V2-Pro",
-    "count": 6,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall",
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "mimo-v2-pro",
-    "assigned_eval_variant_id": "mimo-v2-pro::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "xiaomi-mimo-v2-pro",
-    "similarity": 0.7543
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "MiMo-V2.5",
-    "count": 6,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall",
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "mimo-v2-5",
-    "assigned_eval_variant_id": "mimo-v2-5::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "xiaomi-mimo-v2-5",
-    "similarity": 0.735
-  },
-  {
-    "source_id": "lmarena",
     "raw_model_name": "MiniMax-M2.1 Preview",
     "count": 6,
     "metrics": [
@@ -739,8 +343,8 @@
     "normalized_slug": "mistral-large-3",
     "assigned_eval_variant_id": "mistral-large-3::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-mistral-large-latest",
-    "similarity": 0.5756
+    "top_candidate": "mistral-large-latest",
+    "similarity": 0.65
   },
   {
     "source_id": "lmarena",
@@ -897,40 +501,6 @@
   },
   {
     "source_id": "lmarena",
-    "raw_model_name": "Step 5 Preview",
-    "count": 6,
-    "metrics": [
-      "lmarena_agent",
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "step-5-preview",
-    "assigned_eval_variant_id": "step-5-preview::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "opencode-x-preview-f-free",
-    "similarity": 0.3278
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Trinity Large Thinking",
-    "count": 6,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall",
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "trinity-large-thinking",
-    "assigned_eval_variant_id": "trinity-large-thinking::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "arcee-ai-trinity-large",
-    "similarity": 0.4955
-  },
-  {
-    "source_id": "lmarena",
     "raw_model_name": "Alpaca 13B",
     "count": 5,
     "metrics": [
@@ -957,9 +527,9 @@
     ],
     "normalized_slug": "amazon-nova-2-lite",
     "assigned_eval_variant_id": "amazon-nova-2-lite::default",
-    "reason": "tier2_candidate_below_auto_threshold",
-    "top_candidate": "amazon-nova-lite",
-    "similarity": 0.8456
+    "reason": "unmatched_new_model",
+    "top_candidate": "nova-lite",
+    "similarity": 0.5833
   },
   {
     "source_id": "lmarena",
@@ -1171,22 +741,6 @@
   },
   {
     "source_id": "lmarena",
-    "raw_model_name": "ChatGPT-4o Latest (20250326)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "chatgpt-4o-latest-20250326",
-    "assigned_eval_variant_id": "chatgpt-4o-latest-20250326::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "chatgpt-4o-latest",
-    "similarity": 0.7614
-  },
-  {
-    "source_id": "lmarena",
     "raw_model_name": "Claude 3 Haiku (20240307)",
     "count": 5,
     "metrics": [
@@ -1195,11 +749,11 @@
       "lmarena_math",
       "lmarena_overall"
     ],
-    "normalized_slug": "claude-3-haiku-20240307",
-    "assigned_eval_variant_id": "claude-3-haiku-20240307::default",
+    "normalized_slug": "claude-3-haiku",
+    "assigned_eval_variant_id": "claude-3-haiku@2024-03-07::default",
     "reason": "unmatched_new_model",
     "top_candidate": "claude-haiku-latest",
-    "similarity": 0.5023
+    "similarity": 0.6136
   },
   {
     "source_id": "lmarena",
@@ -1211,11 +765,11 @@
       "lmarena_math",
       "lmarena_overall"
     ],
-    "normalized_slug": "claude-3-opus-20240229",
-    "assigned_eval_variant_id": "claude-3-opus-20240229::default",
+    "normalized_slug": "claude-3-opus",
+    "assigned_eval_variant_id": "claude-3-opus@2024-02-29::default",
     "reason": "unmatched_new_model",
     "top_candidate": "claude-opus-latest",
-    "similarity": 0.4927
+    "similarity": 0.6048
   },
   {
     "source_id": "lmarena",
@@ -1227,27 +781,11 @@
       "lmarena_math",
       "lmarena_overall"
     ],
-    "normalized_slug": "claude-3-sonnet-20240229",
-    "assigned_eval_variant_id": "claude-3-sonnet-20240229::default",
+    "normalized_slug": "claude-3-sonnet",
+    "assigned_eval_variant_id": "claude-3-sonnet@2024-02-29::default",
     "reason": "unmatched_new_model",
     "top_candidate": "claude-sonnet-latest",
-    "similarity": 0.5111
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Claude 3.5 Haiku (20241022)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "claude-3-5-haiku-20241022",
-    "assigned_eval_variant_id": "claude-3-5-haiku-20241022::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "claude-3-5-haiku@2024-10-22",
-    "similarity": 0.781
+    "similarity": 0.6214
   },
   {
     "source_id": "lmarena",
@@ -1259,59 +797,11 @@
       "lmarena_math",
       "lmarena_overall"
     ],
-    "normalized_slug": "claude-3-5-sonnet-20240620",
-    "assigned_eval_variant_id": "claude-3-5-sonnet-20240620::default",
+    "normalized_slug": "claude-3-5-sonnet",
+    "assigned_eval_variant_id": "claude-3-5-sonnet@2024-06-20::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "claude-3-5-sonnet@2024-10-22",
-    "similarity": 0.7864
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Claude 3.5 Sonnet (20241022)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "claude-3-5-sonnet-20241022",
-    "assigned_eval_variant_id": "claude-3-5-sonnet-20241022::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "claude-3-5-sonnet@2024-10-22",
-    "similarity": 0.7864
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Claude 3.7 Sonnet (20250219)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "claude-3-7-sonnet-20250219",
-    "assigned_eval_variant_id": "claude-3-7-sonnet-20250219::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "claude-3-7-sonnet@2025-02-19",
-    "similarity": 0.7864
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Claude 3.7 Sonnet (Thinking 32K, 20250219)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "claude-3-7-sonnet-thinking-32k",
-    "assigned_eval_variant_id": "claude-3-7-sonnet-thinking-32k@2025-02-19::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "claude-3-7-sonnet@2025-02-19",
-    "similarity": 0.6875
+    "top_candidate": "claude-sonnet-3-5-june",
+    "similarity": 0.7333
   },
   {
     "source_id": "lmarena",
@@ -1323,11 +813,11 @@
       "lmarena_math",
       "lmarena_overall"
     ],
-    "normalized_slug": "claude-opus-4-20250514",
-    "assigned_eval_variant_id": "claude-opus-4-20250514::default",
+    "normalized_slug": "claude-opus-4",
+    "assigned_eval_variant_id": "claude-opus-4@2025-05-14::default",
     "reason": "unmatched_new_model",
     "top_candidate": "claude-opus-latest",
-    "similarity": 0.4927
+    "similarity": 0.6371
   },
   {
     "source_id": "lmarena",
@@ -1339,27 +829,11 @@
       "lmarena_math",
       "lmarena_overall"
     ],
-    "normalized_slug": "claude-opus-4-thinking-16k",
-    "assigned_eval_variant_id": "claude-opus-4-thinking-16k@2025-05-14::default",
+    "normalized_slug": "claude-opus-4",
+    "assigned_eval_variant_id": "claude-opus-4@2025-05-14::high",
     "reason": "unmatched_new_model",
     "top_candidate": "claude-opus-latest",
-    "similarity": 0.4556
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Claude Opus 4.1 (Thinking 16K, 20250805)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "claude-opus-4-1-thinking-16k",
-    "assigned_eval_variant_id": "claude-opus-4-1-thinking-16k@2025-08-05::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "claude-opus-4-1@2025-08-05",
-    "similarity": 0.6742
+    "similarity": 0.6371
   },
   {
     "source_id": "lmarena",
@@ -1371,11 +845,11 @@
       "lmarena_math",
       "lmarena_overall"
     ],
-    "normalized_slug": "claude-sonnet-4-20250514",
-    "assigned_eval_variant_id": "claude-sonnet-4-20250514::default",
+    "normalized_slug": "claude-sonnet-4",
+    "assigned_eval_variant_id": "claude-sonnet-4@2025-05-14::default",
     "reason": "unmatched_new_model",
     "top_candidate": "claude-sonnet-latest",
-    "similarity": 0.5111
+    "similarity": 0.65
   },
   {
     "source_id": "lmarena",
@@ -1387,11 +861,11 @@
       "lmarena_math",
       "lmarena_overall"
     ],
-    "normalized_slug": "claude-sonnet-4-thinking-32k",
-    "assigned_eval_variant_id": "claude-sonnet-4-thinking-32k@2025-05-14::default",
+    "normalized_slug": "claude-sonnet-4",
+    "assigned_eval_variant_id": "claude-sonnet-4@2025-05-14::high",
     "reason": "unmatched_new_model",
     "top_candidate": "claude-sonnet-latest",
-    "similarity": 0.4728
+    "similarity": 0.65
   },
   {
     "source_id": "lmarena",
@@ -1408,86 +882,6 @@
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Command A (03-2025)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "command-a-03-2025",
-    "assigned_eval_variant_id": "command-a-03-2025::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "cohere-command-a-03-2025",
-    "similarity": 0.6548
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Command R",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "command-r",
-    "assigned_eval_variant_id": "command-r::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "cohere-command-a",
-    "similarity": 0.445
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Command R (08-2024)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "command-r-08-2024",
-    "assigned_eval_variant_id": "command-r-08-2024::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "cohere-command-r-08-2024",
-    "similarity": 0.6548
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Command R+",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "command-r",
-    "assigned_eval_variant_id": "command-r::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "cohere-command-a",
-    "similarity": 0.4327
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Command R+ (08-2024)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "command-r-08-2024",
-    "assigned_eval_variant_id": "command-r-08-2024::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "cohere-command-r-08-2024",
-    "similarity": 0.5382
   },
   {
     "source_id": "lmarena",
@@ -1550,8 +944,8 @@
     "normalized_slug": "deepseek-r1-0528",
     "assigned_eval_variant_id": "deepseek-r1-0528::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "deepseek-r1",
-    "similarity": 0.7262
+    "top_candidate": "deepseek-r1-0528",
+    "similarity": 0.7348
   },
   {
     "source_id": "lmarena",
@@ -1598,40 +992,8 @@
     "normalized_slug": "deepseek-v3-0324",
     "assigned_eval_variant_id": "deepseek-v3-0324::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "deepseek-v3",
-    "similarity": 0.7262
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "DeepSeek-V3.1 (Thinking)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "deepseek-v3-1-thinking",
-    "assigned_eval_variant_id": "deepseek-v3-1-thinking::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "deepseek-v3-1",
-    "similarity": 0.7361
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "DeepSeek-V3.2-Exp (Thinking)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "deepseek-v3-2-exp-thinking",
-    "assigned_eval_variant_id": "deepseek-v3-2-exp-thinking::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "deepseek-v3-2-exp",
-    "similarity": 0.7864
+    "top_candidate": "deepseek-v3-0324",
+    "similarity": 0.7348
   },
   {
     "source_id": "lmarena",
@@ -1645,9 +1007,9 @@
     ],
     "normalized_slug": "dola-seed-2-0-pro",
     "assigned_eval_variant_id": "dola-seed-2-0-pro::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "bytedance-seed-seed-2-0-pro",
-    "similarity": 0.6742
+    "reason": "tier2_candidate_below_auto_threshold",
+    "top_candidate": "seed-2-0-pro",
+    "similarity": 0.8138
   },
   {
     "source_id": "lmarena",
@@ -1694,8 +1056,8 @@
     "normalized_slug": "ernie-5-1",
     "assigned_eval_variant_id": "ernie-5-1::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "azure-gpt-5-1",
-    "similarity": 0.4727
+    "top_candidate": "azure-cognitive-services-gpt-5-1",
+    "similarity": 0.338
   },
   {
     "source_id": "lmarena",
@@ -1859,38 +1221,6 @@
   },
   {
     "source_id": "lmarena",
-    "raw_model_name": "Gemini 2.5 Flash Preview (09-2025)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "gemini-2-5-flash-preview-09-2025",
-    "assigned_eval_variant_id": "gemini-2-5-flash-preview-09-2025::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "302ai-gemini-2-5-flash-preview-09-2025",
-    "similarity": 0.784
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Gemini 2.5 Flash-Lite Preview (Non-Thinking, 09-2025)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "gemini-2-5-flash-lite-preview-non-09-2025",
-    "assigned_eval_variant_id": "gemini-2-5-flash-lite-preview-non-09-2025::default",
-    "reason": "tier2_candidate_below_auto_threshold",
-    "top_candidate": "302ai-gemini-2-5-flash-lite-preview-09-2025",
-    "similarity": 0.8302
-  },
-  {
-    "source_id": "lmarena",
     "raw_model_name": "Gemini 2.5 Flash-Lite Preview (Thinking, 06-17)",
     "count": 5,
     "metrics": [
@@ -1899,8 +1229,8 @@
       "lmarena_math",
       "lmarena_overall"
     ],
-    "normalized_slug": "gemini-2-5-flash-lite-preview-thinking-06-17",
-    "assigned_eval_variant_id": "gemini-2-5-flash-lite-preview-thinking-06-17::default",
+    "normalized_slug": "gemini-2-5-flash-lite-preview-06-17",
+    "assigned_eval_variant_id": "gemini-2-5-flash-lite-preview-06-17::high",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -2174,8 +1504,8 @@
     "normalized_slug": "gpt-3-5-turbo-0125",
     "assigned_eval_variant_id": "gpt-3-5-turbo-0125::default",
     "reason": "tier2_candidate_below_auto_threshold",
-    "top_candidate": "gpt-3-5-turbo",
-    "similarity": 0.8063
+    "top_candidate": "gpt-3-5-turbo-0125",
+    "similarity": 0.8198
   },
   {
     "source_id": "lmarena",
@@ -2190,8 +1520,8 @@
     "normalized_slug": "gpt-3-5-turbo-1106",
     "assigned_eval_variant_id": "gpt-3-5-turbo-1106::default",
     "reason": "tier2_candidate_below_auto_threshold",
-    "top_candidate": "gpt-3-5-turbo",
-    "similarity": 0.8063
+    "top_candidate": "gpt-3-5-turbo-1106",
+    "similarity": 0.8198
   },
   {
     "source_id": "lmarena",
@@ -2227,22 +1557,6 @@
   },
   {
     "source_id": "lmarena",
-    "raw_model_name": "GPT-4 Turbo (2024-04-09)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "gpt-4-turbo-2024-04-09",
-    "assigned_eval_variant_id": "gpt-4-turbo-2024-04-09::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
-  },
-  {
-    "source_id": "lmarena",
     "raw_model_name": "GPT-4 Turbo Preview (0125)",
     "count": 5,
     "metrics": [
@@ -2275,54 +1589,6 @@
   },
   {
     "source_id": "lmarena",
-    "raw_model_name": "GPT-4.1 (2025-04-14)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "gpt-4-1-2025-04-14",
-    "assigned_eval_variant_id": "gpt-4-1-2025-04-14::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "GPT-4.1 mini (2025-04-14)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "gpt-4-1-mini-2025-04-14",
-    "assigned_eval_variant_id": "gpt-4-1-mini-2025-04-14::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "GPT-4.1 nano (2025-04-14)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "gpt-4-1-nano-2025-04-14",
-    "assigned_eval_variant_id": "gpt-4-1-nano-2025-04-14::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
-  },
-  {
-    "source_id": "lmarena",
     "raw_model_name": "GPT-4.5 Preview (2025-02-27)",
     "count": 5,
     "metrics": [
@@ -2331,56 +1597,8 @@
       "lmarena_math",
       "lmarena_overall"
     ],
-    "normalized_slug": "gpt-4-5-preview-2025-02-27",
-    "assigned_eval_variant_id": "gpt-4-5-preview-2025-02-27::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "GPT-4o (2024-05-13)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "gpt-4o-2024-05-13",
-    "assigned_eval_variant_id": "gpt-4o-2024-05-13::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "GPT-4o (2024-08-06)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "gpt-4o-2024-08-06",
-    "assigned_eval_variant_id": "gpt-4o-2024-08-06::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "GPT-4o mini (2024-07-18)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "gpt-4o-mini-2024-07-18",
-    "assigned_eval_variant_id": "gpt-4o-mini-2024-07-18::default",
+    "normalized_slug": "gpt-4-5-preview",
+    "assigned_eval_variant_id": "gpt-4-5-preview@2025-02-27::default",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -2400,22 +1618,6 @@
     "reason": "unmatched_new_model",
     "top_candidate": "gpt-5-chat-latest",
     "similarity": 0.7454
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "GPT-5.2 Chat (20260210)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "gpt-5-2-chat-20260210",
-    "assigned_eval_variant_id": "gpt-5-2-chat-20260210::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "gpt-5-2-chat",
-    "similarity": 0.7529
   },
   {
     "source_id": "lmarena",
@@ -2494,8 +1696,8 @@
     "normalized_slug": "granite-3-1-8b-instruct",
     "assigned_eval_variant_id": "granite-3-1-8b-instruct::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "llama-3-1-8b-instruct",
-    "similarity": 0.7197
+    "top_candidate": null,
+    "similarity": null
   },
   {
     "source_id": "lmarena",
@@ -2510,8 +1712,8 @@
     "normalized_slug": "granite-4-0-h-small",
     "assigned_eval_variant_id": "granite-4-0-h-small::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "seedream-4-0",
-    "similarity": 0.3602
+    "top_candidate": "cohere-embed-v-4-0",
+    "similarity": 0.2872
   },
   {
     "source_id": "lmarena",
@@ -2523,11 +1725,11 @@
       "lmarena_math",
       "lmarena_overall"
     ],
-    "normalized_slug": "grok-2-2024-08-13",
-    "assigned_eval_variant_id": "grok-2-2024-08-13::default",
+    "normalized_slug": "grok-2",
+    "assigned_eval_variant_id": "grok-2@2024-08-13::default",
     "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
+    "top_candidate": "grok-tts",
+    "similarity": 0.5238
   },
   {
     "source_id": "lmarena",
@@ -2539,11 +1741,11 @@
       "lmarena_math",
       "lmarena_overall"
     ],
-    "normalized_slug": "grok-2-mini-2024-08-13",
-    "assigned_eval_variant_id": "grok-2-mini-2024-08-13::default",
+    "normalized_slug": "grok-2-mini",
+    "assigned_eval_variant_id": "grok-2-mini@2024-08-13::default",
     "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
+    "top_candidate": "orcarouter-fusion-mini",
+    "similarity": 0.3424
   },
   {
     "source_id": "lmarena",
@@ -2627,22 +1829,6 @@
   },
   {
     "source_id": "lmarena",
-    "raw_model_name": "Grok 4.1",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "grok-4-1",
-    "assigned_eval_variant_id": "grok-4-1::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "grok-4-1-fast",
-    "similarity": 0.756
-  },
-  {
-    "source_id": "lmarena",
     "raw_model_name": "Grok 4.20 Beta 1",
     "count": 5,
     "metrics": [
@@ -2659,22 +1845,6 @@
   },
   {
     "source_id": "lmarena",
-    "raw_model_name": "Grok 4.20 Multi-Agent Beta (0309)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "grok-4-20-multi-agent-beta-0309",
-    "assigned_eval_variant_id": "grok-4-20-multi-agent-beta-0309::default",
-    "reason": "tier2_candidate_below_auto_threshold",
-    "top_candidate": "grok-4-20-multi-agent-beta",
-    "similarity": 0.8768
-  },
-  {
-    "source_id": "lmarena",
     "raw_model_name": "Hunyuan Large (2025-02-10)",
     "count": 5,
     "metrics": [
@@ -2683,11 +1853,11 @@
       "lmarena_math",
       "lmarena_overall"
     ],
-    "normalized_slug": "hunyuan-large-2025-02-10",
-    "assigned_eval_variant_id": "hunyuan-large-2025-02-10::default",
+    "normalized_slug": "hunyuan-large",
+    "assigned_eval_variant_id": "hunyuan-large@2025-02-10::default",
     "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
+    "top_candidate": "vispark-vision-large",
+    "similarity": 0.3674
   },
   {
     "source_id": "lmarena",
@@ -2715,11 +1885,11 @@
       "lmarena_math",
       "lmarena_overall"
     ],
-    "normalized_slug": "hunyuan-standard-2025-02-10",
-    "assigned_eval_variant_id": "hunyuan-standard-2025-02-10::default",
+    "normalized_slug": "hunyuan-standard",
+    "assigned_eval_variant_id": "hunyuan-standard@2025-02-10::default",
     "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
+    "top_candidate": "the-grid-ai-agent-standard",
+    "similarity": 0.369
   },
   {
     "source_id": "lmarena",
@@ -2747,11 +1917,11 @@
       "lmarena_math",
       "lmarena_overall"
     ],
-    "normalized_slug": "hunyuan-t1-20250711",
-    "assigned_eval_variant_id": "hunyuan-t1-20250711::default",
+    "normalized_slug": "hunyuan-t1",
+    "assigned_eval_variant_id": "hunyuan-t1@2025-07-11::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "heygen-heygen-video-1",
-    "similarity": 0.1707
+    "top_candidate": "arlen-1",
+    "similarity": 0.2353
   },
   {
     "source_id": "lmarena",
@@ -2779,11 +1949,11 @@
       "lmarena_math",
       "lmarena_overall"
     ],
-    "normalized_slug": "hunyuan-turbos-20250226",
-    "assigned_eval_variant_id": "hunyuan-turbos-20250226::default",
+    "normalized_slug": "hunyuan-turbos",
+    "assigned_eval_variant_id": "hunyuan-turbos@2025-02-26::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "fastino-gliguard-llmguardrails-300m",
-    "similarity": 0.1695
+    "top_candidate": "lynkr-lynkr-auto",
+    "similarity": 0.2
   },
   {
     "source_id": "lmarena",
@@ -2795,11 +1965,11 @@
       "lmarena_math",
       "lmarena_overall"
     ],
-    "normalized_slug": "hunyuan-turbos-20250416",
-    "assigned_eval_variant_id": "hunyuan-turbos-20250416::default",
+    "normalized_slug": "hunyuan-turbos",
+    "assigned_eval_variant_id": "hunyuan-turbos@2025-04-16::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "fastino-gliguard-llmguardrails-300m",
-    "similarity": 0.1695
+    "top_candidate": "lynkr-lynkr-auto",
+    "similarity": 0.2
   },
   {
     "source_id": "lmarena",
@@ -2814,8 +1984,8 @@
     "normalized_slug": "inkling-2-small",
     "assigned_eval_variant_id": "inkling-2-small::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "thinkingmachines-inkling-small",
-    "similarity": 0.5389
+    "top_candidate": "inkling-small",
+    "similarity": 0.7976
   },
   {
     "source_id": "lmarena",
@@ -3182,8 +2352,8 @@
     "normalized_slug": "magistral-medium-2506",
     "assigned_eval_variant_id": "magistral-medium-2506::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-magistral-medium-latest",
-    "similarity": 0.5208
+    "top_candidate": "magistral-medium-latest",
+    "similarity": 0.6278
   },
   {
     "source_id": "lmarena",
@@ -3200,22 +2370,6 @@
     "reason": "unmatched_new_model",
     "top_candidate": "trustedrouter-e2e",
     "similarity": 0.2308
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "MiMo-V2-Omni",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "mimo-v2-omni",
-    "assigned_eval_variant_id": "mimo-v2-omni::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "xiaomi-mimo-v2-omni",
-    "similarity": 0.7621
   },
   {
     "source_id": "lmarena",
@@ -3278,8 +2432,8 @@
     "normalized_slug": "mistral-large-2402",
     "assigned_eval_variant_id": "mistral-large-2402::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-mistral-large-latest",
-    "similarity": 0.5479
+    "top_candidate": "mistral-large-latest",
+    "similarity": 0.609
   },
   {
     "source_id": "lmarena",
@@ -3294,8 +2448,8 @@
     "normalized_slug": "mistral-large-2411",
     "assigned_eval_variant_id": "mistral-large-2411::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-mistral-large-latest",
-    "similarity": 0.5479
+    "top_candidate": "mistral-large-latest",
+    "similarity": 0.609
   },
   {
     "source_id": "lmarena",
@@ -3310,8 +2464,8 @@
     "normalized_slug": "mistral-large-2-2407",
     "assigned_eval_variant_id": "mistral-large-2-2407::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-mistral-large-latest",
-    "similarity": 0.4857
+    "top_candidate": "mistral-large-latest",
+    "similarity": 0.5415
   },
   {
     "source_id": "lmarena",
@@ -3326,8 +2480,8 @@
     "normalized_slug": "mistral-medium",
     "assigned_eval_variant_id": "mistral-medium::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-mistral-medium-latest",
-    "similarity": 0.6589
+    "top_candidate": "mistral-medium-latest",
+    "similarity": 0.7333
   },
   {
     "source_id": "lmarena",
@@ -3342,8 +2496,8 @@
     "normalized_slug": "mistral-medium-3-2505",
     "assigned_eval_variant_id": "mistral-medium-3-2505::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-mistral-medium-latest",
-    "similarity": 0.4941
+    "top_candidate": "mistral-medium-latest",
+    "similarity": 0.5488
   },
   {
     "source_id": "lmarena",
@@ -3421,9 +2575,9 @@
     ],
     "normalized_slug": "mixtral-8x22b-instruct-v0-1",
     "assigned_eval_variant_id": "mixtral-8x22b-instruct-v0-1::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "mistral-mixtral-8x7b-instruct-v0-1",
-    "similarity": 0.6956
+    "reason": "tier2_candidate_below_auto_threshold",
+    "top_candidate": "mixtral-8x7b-instruct-v0-1",
+    "similarity": 0.805
   },
   {
     "source_id": "lmarena",
@@ -3539,22 +2693,6 @@
   },
   {
     "source_id": "lmarena",
-    "raw_model_name": "o1 (2024-12-17)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "o1-2024-12-17",
-    "assigned_eval_variant_id": "o1-2024-12-17::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
-  },
-  {
-    "source_id": "lmarena",
     "raw_model_name": "o1-mini",
     "count": 5,
     "metrics": [
@@ -3581,38 +2719,6 @@
     ],
     "normalized_slug": "o1-preview",
     "assigned_eval_variant_id": "o1-preview::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "o3 (2025-04-16)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "o3-2025-04-16",
-    "assigned_eval_variant_id": "o3-2025-04-16::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "o4-mini (2025-04-16)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "o4-mini-2025-04-16",
-    "assigned_eval_variant_id": "o4-mini-2025-04-16::default",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -3710,8 +2816,8 @@
     "normalized_slug": "openassistant-pythia-12b",
     "assigned_eval_variant_id": "openassistant-pythia-12b::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-pixtral-12b",
-    "similarity": 0.3791
+    "top_candidate": "pixtral-12b",
+    "similarity": 0.3536
   },
   {
     "source_id": "lmarena",
@@ -4108,7 +3214,7 @@
       "lmarena_overall"
     ],
     "normalized_slug": "qwen3-235b-a22b-2507",
-    "assigned_eval_variant_id": "qwen3-235b-a22b-2507::default",
+    "assigned_eval_variant_id": "qwen3-235b-a22b-2507::high",
     "reason": "unmatched_new_model",
     "top_candidate": "qwen3-235b-a22b",
     "similarity": 0.7917
@@ -4128,22 +3234,6 @@
     "reason": "unmatched_new_model",
     "top_candidate": "qwen3-vl-30b-a3b-instruct",
     "similarity": 0.7484
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Qwen3-Max (2025-09-23)",
-    "count": 5,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_math",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "qwen3-max-2025-09-23",
-    "assigned_eval_variant_id": "qwen3-max-2025-09-23::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
   },
   {
     "source_id": "lmarena",
@@ -4203,11 +3293,11 @@
       "lmarena_math",
       "lmarena_overall"
     ],
-    "normalized_slug": "reka-core-20240904",
-    "assigned_eval_variant_id": "reka-core-20240904::default",
+    "normalized_slug": "reka-core",
+    "assigned_eval_variant_id": "reka-core@2024-09-04::default",
     "reason": "unmatched_new_model",
     "top_candidate": "rekaai-reka-edge",
-    "similarity": 0.3286
+    "similarity": 0.405
   },
   {
     "source_id": "lmarena",
@@ -4219,11 +3309,11 @@
       "lmarena_math",
       "lmarena_overall"
     ],
-    "normalized_slug": "reka-flash-20240904",
-    "assigned_eval_variant_id": "reka-flash-20240904::default",
+    "normalized_slug": "reka-flash",
+    "assigned_eval_variant_id": "reka-flash@2024-09-04::default",
     "reason": "unmatched_new_model",
     "top_candidate": "qwen-flash",
-    "similarity": 0.3583
+    "similarity": 0.5167
   },
   {
     "source_id": "lmarena",
@@ -4235,8 +3325,8 @@
       "lmarena_math",
       "lmarena_overall"
     ],
-    "normalized_slug": "reka-flash-21b-20240226",
-    "assigned_eval_variant_id": "reka-flash-21b-20240226::default",
+    "normalized_slug": "reka-flash-21b",
+    "assigned_eval_variant_id": "reka-flash-21b@2024-02-26::default",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -4350,8 +3440,8 @@
     "normalized_slug": "step-1o-turbo-202506",
     "assigned_eval_variant_id": "step-1o-turbo-202506::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "stepfun-step-1o-turbo-vision",
-    "similarity": 0.5357
+    "top_candidate": "step-1o-turbo-vision",
+    "similarity": 0.6415
   },
   {
     "source_id": "lmarena",
@@ -4526,8 +3616,8 @@
     "normalized_slug": "yi-lightning",
     "assigned_eval_variant_id": "yi-lightning::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "thinkingmachines-inkling",
-    "similarity": 0.2222
+    "top_candidate": "inkling",
+    "similarity": 0.2632
   },
   {
     "source_id": "lmarena",
@@ -4642,8 +3732,8 @@
     "normalized_slug": "inkling-2-small",
     "assigned_eval_variant_id": "inkling-2-small::xhigh",
     "reason": "unmatched_new_model",
-    "top_candidate": "thinkingmachines-inkling-small",
-    "similarity": 0.5389
+    "top_candidate": "inkling-small",
+    "similarity": 0.7976
   },
   {
     "source_id": "arc_prize",
@@ -4656,8 +3746,8 @@
     "normalized_slug": "mercury-3-preview",
     "assigned_eval_variant_id": "mercury-3-preview::high",
     "reason": "unmatched_new_model",
-    "top_candidate": "arcee-ai-trinity-large-preview",
-    "similarity": 0.348
+    "top_candidate": "deep-research-preview@2026-04",
+    "similarity": 0.3895
   },
   {
     "source_id": "lmarena",
@@ -4733,21 +3823,6 @@
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Granite 4.2 8B",
-    "count": 4,
-    "metrics": [
-      "lmarena_chinese",
-      "lmarena_coding",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "granite-4-2-8b",
-    "assigned_eval_variant_id": "granite-4-2-8b::default",
-    "reason": "tier2_candidate_below_auto_threshold",
-    "top_candidate": "ibm-granite-4-2-8b",
-    "similarity": 0.8375
   },
   {
     "source_id": "lmarena",
@@ -4866,8 +3941,8 @@
     "normalized_slug": "nous-hermes-2-mixtral-8x7b-dpo",
     "assigned_eval_variant_id": "nous-hermes-2-mixtral-8x7b-dpo::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-mistral-embed",
-    "similarity": 0.2353
+    "top_candidate": "canopylabs-orpheus-arabic-saudi",
+    "similarity": 0.2131
   },
   {
     "source_id": "lmarena",
@@ -4931,20 +4006,6 @@
   },
   {
     "source_id": "lmarena",
-    "raw_model_name": "DeepSeek-V3.1-Terminus (Thinking)",
-    "count": 3,
-    "metrics": [
-      "lmarena_coding",
-      "lmarena_overall"
-    ],
-    "normalized_slug": "deepseek-v3-1-terminus-thinking",
-    "assigned_eval_variant_id": "deepseek-v3-1-terminus-thinking::default",
-    "reason": "tier2_candidate_below_auto_threshold",
-    "top_candidate": "deepseek-v3-1-terminus",
-    "similarity": 0.8074
-  },
-  {
-    "source_id": "lmarena",
     "raw_model_name": "Dolphin 2.2.1 Mistral 7B",
     "count": 3,
     "metrics": [
@@ -4956,20 +4017,6 @@
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Ergo",
-    "count": 3,
-    "metrics": [
-      "lmarena_agent",
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "ergo",
-    "assigned_eval_variant_id": "ergo::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "lyber-ergo-abliterated",
-    "similarity": 0.3205
   },
   {
     "source_id": "lmarena",
@@ -5080,50 +4127,8 @@
     "normalized_slug": "doubao-seed-2-1-pro",
     "assigned_eval_variant_id": "doubao-seed-2-1-pro@2026-09-15::high",
     "reason": "unmatched_new_model",
-    "top_candidate": "bytedance-seed-seed-2-1-pro",
-    "similarity": 0.6594
-  },
-  {
-    "source_id": "opencompass",
-    "raw_model_name": "Ling-3.1-flash",
-    "count": 3,
-    "metrics": [
-      "opencompass_cn_overall",
-      "opencompass_cn_reasoning"
-    ],
-    "normalized_slug": "ling-3-1-flash",
-    "assigned_eval_variant_id": "ling-3-1-flash::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "inclusionai-ling-3-1-flash",
-    "similarity": 0.75
-  },
-  {
-    "source_id": "opencompass",
-    "raw_model_name": "Ling-3.2-flash",
-    "count": 3,
-    "metrics": [
-      "opencompass_cn_overall",
-      "opencompass_cn_reasoning"
-    ],
-    "normalized_slug": "ling-3-2-flash",
-    "assigned_eval_variant_id": "ling-3-2-flash::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "inclusionai-ling-3-2-flash",
-    "similarity": 0.75
-  },
-  {
-    "source_id": "opencompass",
-    "raw_model_name": "MiMo-V2.6-Pro",
-    "count": 3,
-    "metrics": [
-      "opencompass_cn_overall",
-      "opencompass_cn_reasoning"
-    ],
-    "normalized_slug": "mimo-v2-6-pro",
-    "assigned_eval_variant_id": "mimo-v2-6-pro::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "xiaomi-mimo-v2-6-pro",
-    "similarity": 0.7939
+    "top_candidate": "seed-2-1-pro",
+    "similarity": 0.7871
   },
   {
     "source_id": "opencompass",
@@ -5138,86 +4143,6 @@
     "reason": "unmatched_new_model",
     "top_candidate": "qwen3-vl-flash",
     "similarity": 0.6944
-  },
-  {
-    "source_id": "opencompass",
-    "raw_model_name": "Qwen3.8-Max (xhigh)",
-    "count": 3,
-    "metrics": [
-      "opencompass_cn_overall",
-      "opencompass_cn_reasoning"
-    ],
-    "normalized_slug": "qwen3-8-max",
-    "assigned_eval_variant_id": "qwen3-8-max::xhigh",
-    "reason": "unmatched_new_model",
-    "top_candidate": "qwen3-max",
-    "similarity": 0.7833
-  },
-  {
-    "source_id": "opencompass",
-    "raw_model_name": "Step 5 Preview (high)",
-    "count": 3,
-    "metrics": [
-      "opencompass_cn_overall",
-      "opencompass_cn_reasoning"
-    ],
-    "normalized_slug": "step-5-preview",
-    "assigned_eval_variant_id": "step-5-preview::high",
-    "reason": "unmatched_new_model",
-    "top_candidate": "opencode-x-preview-f-free",
-    "similarity": 0.3278
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Beam 1.0 (High)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "beam-1-0",
-    "assigned_eval_variant_id": "beam-1-0::high",
-    "reason": "unmatched_new_model",
-    "top_candidate": "muse-ember-1-0",
-    "similarity": 0.4727
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Beam 1.0 (Low)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "beam-1-0",
-    "assigned_eval_variant_id": "beam-1-0::low",
-    "reason": "unmatched_new_model",
-    "top_candidate": "muse-ember-1-0",
-    "similarity": 0.4727
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Beam 1.0 (Medium)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "beam-1-0",
-    "assigned_eval_variant_id": "beam-1-0::medium",
-    "reason": "unmatched_new_model",
-    "top_candidate": "muse-ember-1-0",
-    "similarity": 0.4727
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Beam 1.0 (XHigh)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "beam-1-0",
-    "assigned_eval_variant_id": "beam-1-0::xhigh",
-    "reason": "unmatched_new_model",
-    "top_candidate": "muse-ember-1-0",
-    "similarity": 0.4727
   },
   {
     "source_id": "arc_prize",
@@ -5286,58 +4211,6 @@
   },
   {
     "source_id": "arc_prize",
-    "raw_model_name": "Claude Haiku 4.5 (Thinking 16K)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "claude-haiku-4-5-thinking-16k",
-    "assigned_eval_variant_id": "claude-haiku-4-5-thinking-16k::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "claude-haiku-4-5",
-    "similarity": 0.6812
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Claude Haiku 4.5 (Thinking 1K)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "claude-haiku-4-5-thinking-1k",
-    "assigned_eval_variant_id": "claude-haiku-4-5-thinking-1k::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "claude-haiku-4-5",
-    "similarity": 0.6889
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Claude Haiku 4.5 (Thinking 32K)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "claude-haiku-4-5-thinking-32k",
-    "assigned_eval_variant_id": "claude-haiku-4-5-thinking-32k::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "claude-haiku-4-5",
-    "similarity": 0.6812
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Claude Haiku 4.5 (Thinking 8K)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "claude-haiku-4-5-thinking-8k",
-    "assigned_eval_variant_id": "claude-haiku-4-5-thinking-8k::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "claude-haiku-4-5",
-    "similarity": 0.6889
-  },
-  {
-    "source_id": "arc_prize",
     "raw_model_name": "Claude Opus 4",
     "count": 2,
     "metrics": [
@@ -5356,11 +4229,11 @@
     "metrics": [
       "arc_agi_2"
     ],
-    "normalized_slug": "claude-opus-4-thinking-16k",
-    "assigned_eval_variant_id": "claude-opus-4-thinking-16k::default",
+    "normalized_slug": "claude-opus-4",
+    "assigned_eval_variant_id": "claude-opus-4::high",
     "reason": "unmatched_new_model",
     "top_candidate": "claude-opus-latest",
-    "similarity": 0.4556
+    "similarity": 0.6371
   },
   {
     "source_id": "arc_prize",
@@ -5369,11 +4242,11 @@
     "metrics": [
       "arc_agi_2"
     ],
-    "normalized_slug": "claude-opus-4-thinking-1k",
-    "assigned_eval_variant_id": "claude-opus-4-thinking-1k::default",
+    "normalized_slug": "claude-opus-4",
+    "assigned_eval_variant_id": "claude-opus-4::high",
     "reason": "unmatched_new_model",
     "top_candidate": "claude-opus-latest",
-    "similarity": 0.4621
+    "similarity": 0.6371
   },
   {
     "source_id": "arc_prize",
@@ -5382,115 +4255,11 @@
     "metrics": [
       "arc_agi_2"
     ],
-    "normalized_slug": "claude-opus-4-thinking-8k",
-    "assigned_eval_variant_id": "claude-opus-4-thinking-8k::default",
+    "normalized_slug": "claude-opus-4",
+    "assigned_eval_variant_id": "claude-opus-4::high",
     "reason": "unmatched_new_model",
     "top_candidate": "claude-opus-latest",
-    "similarity": 0.4621
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Claude Opus 4.5 (Thinking, 16K)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "claude-opus-4-5-thinking-16k",
-    "assigned_eval_variant_id": "claude-opus-4-5-thinking-16k::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "azure-claude-opus-4-5",
-    "similarity": 0.5798
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Claude Opus 4.5 (Thinking, 64K)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "claude-opus-4-5-thinking-64k",
-    "assigned_eval_variant_id": "claude-opus-4-5-thinking-64k::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "azure-claude-opus-4-5",
-    "similarity": 0.5798
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Claude Opus 4.5 (Thinking, 8K)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "claude-opus-4-5-thinking-8k",
-    "assigned_eval_variant_id": "claude-opus-4-5-thinking-8k::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "azure-claude-opus-4-5",
-    "similarity": 0.5857
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Claude Opus 4.5 (Thinking, None)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "claude-opus-4-5-thinking-none",
-    "assigned_eval_variant_id": "claude-opus-4-5-thinking-none::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "azure-claude-opus-4-5",
-    "similarity": 0.5742
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Claude Opus 4.6 (120K, High)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "claude-opus-4-6-120k-high",
-    "assigned_eval_variant_id": "claude-opus-4-6-120k-high::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "claude-opus-4-6",
-    "similarity": 0.6905
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Claude Opus 4.6 (120K, Low)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "claude-opus-4-6-120k-low",
-    "assigned_eval_variant_id": "claude-opus-4-6-120k-low::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "claude-opus-4-6",
-    "similarity": 0.6992
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Claude Opus 4.6 (120K, Max)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "claude-opus-4-6-120k-max",
-    "assigned_eval_variant_id": "claude-opus-4-6-120k-max::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "claude-opus-4-6",
-    "similarity": 0.6992
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Claude Opus 4.6 (120K, Medium)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "claude-opus-4-6-120k-medium",
-    "assigned_eval_variant_id": "claude-opus-4-6-120k-medium::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "claude-opus-4-6",
-    "similarity": 0.6742
+    "similarity": 0.6371
   },
   {
     "source_id": "arc_prize",
@@ -5577,11 +4346,11 @@
     "metrics": [
       "arc_agi_2"
     ],
-    "normalized_slug": "claude-sonnet-4-thinking-16k",
-    "assigned_eval_variant_id": "claude-sonnet-4-thinking-16k::default",
+    "normalized_slug": "claude-sonnet-4",
+    "assigned_eval_variant_id": "claude-sonnet-4::high",
     "reason": "unmatched_new_model",
     "top_candidate": "claude-sonnet-latest",
-    "similarity": 0.4728
+    "similarity": 0.65
   },
   {
     "source_id": "arc_prize",
@@ -5590,11 +4359,11 @@
     "metrics": [
       "arc_agi_2"
     ],
-    "normalized_slug": "claude-sonnet-4-thinking-1k",
-    "assigned_eval_variant_id": "claude-sonnet-4-thinking-1k::default",
+    "normalized_slug": "claude-sonnet-4",
+    "assigned_eval_variant_id": "claude-sonnet-4::high",
     "reason": "unmatched_new_model",
     "top_candidate": "claude-sonnet-latest",
-    "similarity": 0.4792
+    "similarity": 0.65
   },
   {
     "source_id": "arc_prize",
@@ -5603,63 +4372,11 @@
     "metrics": [
       "arc_agi_2"
     ],
-    "normalized_slug": "claude-sonnet-4-thinking-8k",
-    "assigned_eval_variant_id": "claude-sonnet-4-thinking-8k::default",
+    "normalized_slug": "claude-sonnet-4",
+    "assigned_eval_variant_id": "claude-sonnet-4::high",
     "reason": "unmatched_new_model",
     "top_candidate": "claude-sonnet-latest",
-    "similarity": 0.4792
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Claude Sonnet 4.5 (Thinking 16K)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "claude-sonnet-4-5-thinking-16k",
-    "assigned_eval_variant_id": "claude-sonnet-4-5-thinking-16k::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "claude-sonnet-4-5",
-    "similarity": 0.6875
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Claude Sonnet 4.5 (Thinking 1K)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "claude-sonnet-4-5-thinking-1k",
-    "assigned_eval_variant_id": "claude-sonnet-4-5-thinking-1k::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "claude-sonnet-4-5",
-    "similarity": 0.695
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Claude Sonnet 4.5 (Thinking 32K)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "claude-sonnet-4-5-thinking-32k",
-    "assigned_eval_variant_id": "claude-sonnet-4-5-thinking-32k::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "claude-sonnet-4-5",
-    "similarity": 0.6875
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Claude Sonnet 4.5 (Thinking 8K)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "claude-sonnet-4-5-thinking-8k",
-    "assigned_eval_variant_id": "claude-sonnet-4-5-thinking-8k::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "claude-sonnet-4-5",
-    "similarity": 0.695
+    "similarity": 0.65
   },
   {
     "source_id": "arc_prize",
@@ -5684,8 +4401,8 @@
     "normalized_slug": "deepseek-r1-05-28",
     "assigned_eval_variant_id": "deepseek-r1-05-28::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "deepseek-r1",
-    "similarity": 0.6293
+    "top_candidate": "deepseek-r1-0528",
+    "similarity": 0.6706
   },
   {
     "source_id": "arc_prize",
@@ -5728,110 +4445,6 @@
   },
   {
     "source_id": "arc_prize",
-    "raw_model_name": "Gemini 2.5 Flash (Preview, Thinking 16K)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "gemini-2-5-flash-preview-thinking-16k",
-    "assigned_eval_variant_id": "gemini-2-5-flash-preview-thinking-16k::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "gemini-2-5-flash",
-    "similarity": 0.5766
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Gemini 2.5 Flash (Preview, Thinking 1K)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "gemini-2-5-flash-preview-thinking-1k",
-    "assigned_eval_variant_id": "gemini-2-5-flash-preview-thinking-1k::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "gemini-2-5-flash",
-    "similarity": 0.582
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Gemini 2.5 Flash (Preview, Thinking 24K)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "gemini-2-5-flash-preview-thinking-24k",
-    "assigned_eval_variant_id": "gemini-2-5-flash-preview-thinking-24k::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "gemini-2-5-flash",
-    "similarity": 0.5766
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Gemini 2.5 Flash (Preview, Thinking 8K)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "gemini-2-5-flash-preview-thinking-8k",
-    "assigned_eval_variant_id": "gemini-2-5-flash-preview-thinking-8k::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "gemini-2-5-flash",
-    "similarity": 0.582
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Gemini 2.5 Pro (Thinking 16K)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "gemini-2-5-pro-thinking-16k",
-    "assigned_eval_variant_id": "gemini-2-5-pro-thinking-16k::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "gemini-2-5-pro",
-    "similarity": 0.6667
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Gemini 2.5 Pro (Thinking 1K)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "gemini-2-5-pro-thinking-1k",
-    "assigned_eval_variant_id": "gemini-2-5-pro-thinking-1k::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "gemini-2-5-pro",
-    "similarity": 0.6748
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Gemini 2.5 Pro (Thinking 32K)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "gemini-2-5-pro-thinking-32k",
-    "assigned_eval_variant_id": "gemini-2-5-pro-thinking-32k::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "gemini-2-5-pro",
-    "similarity": 0.6667
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "Gemini 2.5 Pro (Thinking 8K)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "gemini-2-5-pro-thinking-8k",
-    "assigned_eval_variant_id": "gemini-2-5-pro-thinking-8k::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "gemini-2-5-pro",
-    "similarity": 0.6748
-  },
-  {
-    "source_id": "arc_prize",
     "raw_model_name": "Gemini 3 Deep Think (2/26)",
     "count": 2,
     "metrics": [
@@ -5863,11 +4476,11 @@
     "metrics": [
       "arc_agi_2"
     ],
-    "normalized_slug": "gemini-3-flash-preview-high",
-    "assigned_eval_variant_id": "gemini-3-flash-preview-high::default",
+    "normalized_slug": "gemini-3-flash-preview",
+    "assigned_eval_variant_id": "gemini-3-flash-preview::high",
     "reason": "unmatched_new_model",
-    "top_candidate": "gemini-flash-latest",
-    "similarity": 0.4583
+    "top_candidate": "gemini-omni-flash-preview",
+    "similarity": 0.7468
   },
   {
     "source_id": "arc_prize",
@@ -5876,11 +4489,11 @@
     "metrics": [
       "arc_agi_2"
     ],
-    "normalized_slug": "gemini-3-flash-preview-low",
-    "assigned_eval_variant_id": "gemini-3-flash-preview-low::default",
+    "normalized_slug": "gemini-3-flash-preview",
+    "assigned_eval_variant_id": "gemini-3-flash-preview::low",
     "reason": "unmatched_new_model",
-    "top_candidate": "gemini-flash-latest",
-    "similarity": 0.4645
+    "top_candidate": "gemini-omni-flash-preview",
+    "similarity": 0.7468
   },
   {
     "source_id": "arc_prize",
@@ -5889,11 +4502,11 @@
     "metrics": [
       "arc_agi_2"
     ],
-    "normalized_slug": "gemini-3-flash-preview-medium",
-    "assigned_eval_variant_id": "gemini-3-flash-preview-medium::default",
+    "normalized_slug": "gemini-3-flash-preview",
+    "assigned_eval_variant_id": "gemini-3-flash-preview::medium",
     "reason": "unmatched_new_model",
-    "top_candidate": "gemini-flash-latest",
-    "similarity": 0.4467
+    "top_candidate": "gemini-omni-flash-preview",
+    "similarity": 0.7468
   },
   {
     "source_id": "arc_prize",
@@ -5902,11 +4515,11 @@
     "metrics": [
       "arc_agi_2"
     ],
-    "normalized_slug": "gemini-3-flash-preview-minimal",
-    "assigned_eval_variant_id": "gemini-3-flash-preview-minimal::default",
+    "normalized_slug": "gemini-3-flash-preview",
+    "assigned_eval_variant_id": "gemini-3-flash-preview::minimal",
     "reason": "unmatched_new_model",
-    "top_candidate": "gemini-flash-latest",
-    "similarity": 0.4412
+    "top_candidate": "gemini-omni-flash-preview",
+    "similarity": 0.7468
   },
   {
     "source_id": "arc_prize",
@@ -6014,58 +4627,6 @@
   },
   {
     "source_id": "arc_prize",
-    "raw_model_name": "GPT-5.1 (Thinking, High)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "gpt-5-1-thinking-high",
-    "assigned_eval_variant_id": "gpt-5-1-thinking-high::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "gpt-5-1",
-    "similarity": 0.5333
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "GPT-5.1 (Thinking, Low)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "gpt-5-1-thinking-low",
-    "assigned_eval_variant_id": "gpt-5-1-thinking-low::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "gpt-5-1",
-    "similarity": 0.5414
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "GPT-5.1 (Thinking, Medium)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "gpt-5-1-thinking-medium",
-    "assigned_eval_variant_id": "gpt-5-1-thinking-medium::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "gpt-5-1",
-    "similarity": 0.5188
-  },
-  {
-    "source_id": "arc_prize",
-    "raw_model_name": "GPT-5.1 (Thinking, None)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "gpt-5-1-thinking-none",
-    "assigned_eval_variant_id": "gpt-5-1-thinking-none::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "gpt-5-1",
-    "similarity": 0.5333
-  },
-  {
-    "source_id": "arc_prize",
     "raw_model_name": "Grok 3",
     "count": 2,
     "metrics": [
@@ -6110,11 +4671,11 @@
     "metrics": [
       "arc_agi_2"
     ],
-    "normalized_slug": "grok-4-thinking",
-    "assigned_eval_variant_id": "grok-4-thinking::default",
+    "normalized_slug": "grok-4",
+    "assigned_eval_variant_id": "grok-4::high",
     "reason": "unmatched_new_model",
     "top_candidate": "grok-tts",
-    "similarity": 0.375
+    "similarity": 0.5238
   },
   {
     "source_id": "arc_prize",
@@ -6131,19 +4692,6 @@
   },
   {
     "source_id": "arc_prize",
-    "raw_model_name": "Grok 4.20 (Reasoning)",
-    "count": 2,
-    "metrics": [
-      "arc_agi_2"
-    ],
-    "normalized_slug": "grok-4-20-reasoning",
-    "assigned_eval_variant_id": "grok-4-20-reasoning::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "grok-4-20-reasoning",
-    "similarity": 0.7872
-  },
-  {
-    "source_id": "arc_prize",
     "raw_model_name": "Inkling 2 Mini (XHigh)",
     "count": 2,
     "metrics": [
@@ -6152,8 +4700,8 @@
     "normalized_slug": "inkling-2-mini",
     "assigned_eval_variant_id": "inkling-2-mini::xhigh",
     "reason": "unmatched_new_model",
-    "top_candidate": "gpt-4o-mini",
-    "similarity": 0.38
+    "top_candidate": "orcarouter-fusion-mini",
+    "similarity": 0.2944
   },
   {
     "source_id": "arc_prize",
@@ -6191,8 +4739,8 @@
     "normalized_slug": "magistral-medium",
     "assigned_eval_variant_id": "magistral-medium::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-magistral-medium-latest",
-    "similarity": 0.5904
+    "top_candidate": "magistral-medium-latest",
+    "similarity": 0.7436
   },
   {
     "source_id": "arc_prize",
@@ -6201,11 +4749,11 @@
     "metrics": [
       "arc_agi_2"
     ],
-    "normalized_slug": "magistral-medium-thinking",
-    "assigned_eval_variant_id": "magistral-medium-thinking::default",
+    "normalized_slug": "magistral-medium",
+    "assigned_eval_variant_id": "magistral-medium::high",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-magistral-medium-latest",
-    "similarity": 0.5158
+    "top_candidate": "magistral-medium-latest",
+    "similarity": 0.7436
   },
   {
     "source_id": "arc_prize",
@@ -6230,8 +4778,8 @@
     "normalized_slug": "mercury-3-preview-instant",
     "assigned_eval_variant_id": "mercury-3-preview-instant::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "opencode-x-preview-f-free",
-    "similarity": 0.2978
+    "top_candidate": "deep-research-preview@2026-04",
+    "similarity": 0.3174
   },
   {
     "source_id": "arc_prize",
@@ -6243,8 +4791,8 @@
     "normalized_slug": "mercury-3-preview",
     "assigned_eval_variant_id": "mercury-3-preview::low",
     "reason": "unmatched_new_model",
-    "top_candidate": "arcee-ai-trinity-large-preview",
-    "similarity": 0.348
+    "top_candidate": "deep-research-preview@2026-04",
+    "similarity": 0.3895
   },
   {
     "source_id": "arc_prize",
@@ -6256,8 +4804,8 @@
     "normalized_slug": "mercury-3-preview",
     "assigned_eval_variant_id": "mercury-3-preview::medium",
     "reason": "unmatched_new_model",
-    "top_candidate": "arcee-ai-trinity-large-preview",
-    "similarity": 0.348
+    "top_candidate": "deep-research-preview@2026-04",
+    "similarity": 0.3895
   },
   {
     "source_id": "arc_prize",
@@ -6349,45 +4897,6 @@
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
-  },
-  {
-    "source_id": "artificial_analysis",
-    "raw_model_name": "Amazon Ergo",
-    "count": 2,
-    "metrics": [
-      "aa_intelligence_index"
-    ],
-    "normalized_slug": "amazon-ergo",
-    "assigned_eval_variant_id": "amazon-ergo::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "amazon-nova-micro",
-    "similarity": 0.4464
-  },
-  {
-    "source_id": "artificial_analysis",
-    "raw_model_name": "Beam 1.0",
-    "count": 2,
-    "metrics": [
-      "aa_intelligence_index"
-    ],
-    "normalized_slug": "beam-1-0",
-    "assigned_eval_variant_id": "beam-1-0::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "muse-ember-1-0",
-    "similarity": 0.4727
-  },
-  {
-    "source_id": "artificial_analysis",
-    "raw_model_name": "Command A+",
-    "count": 2,
-    "metrics": [
-      "aa_intelligence_index"
-    ],
-    "normalized_slug": "command-a",
-    "assigned_eval_variant_id": "command-a::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "cohere-command-a",
-    "similarity": 0.4712
   },
   {
     "source_id": "artificial_analysis",
@@ -6490,8 +4999,8 @@
     "normalized_slug": "inkling-2-mini",
     "assigned_eval_variant_id": "inkling-2-mini::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "gpt-4o-mini",
-    "similarity": 0.38
+    "top_candidate": "orcarouter-fusion-mini",
+    "similarity": 0.2944
   },
   {
     "source_id": "artificial_analysis",
@@ -6503,34 +5012,21 @@
     "normalized_slug": "inkling-2-small",
     "assigned_eval_variant_id": "inkling-2-small::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "thinkingmachines-inkling-small",
-    "similarity": 0.5389
+    "top_candidate": "inkling-small",
+    "similarity": 0.7976
   },
   {
     "source_id": "artificial_analysis",
-    "raw_model_name": "Ling 3.2 Flash",
+    "raw_model_name": "Ling 3.3 Flash",
     "count": 2,
     "metrics": [
       "aa_intelligence_index"
     ],
-    "normalized_slug": "ling-3-2-flash",
-    "assigned_eval_variant_id": "ling-3-2-flash::default",
+    "normalized_slug": "ling-3-3-flash",
+    "assigned_eval_variant_id": "ling-3-3-flash::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "inclusionai-ling-3-2-flash",
-    "similarity": 0.75
-  },
-  {
-    "source_id": "artificial_analysis",
-    "raw_model_name": "MiMo-V2.6-Pro",
-    "count": 2,
-    "metrics": [
-      "aa_intelligence_index"
-    ],
-    "normalized_slug": "mimo-v2-6-pro",
-    "assigned_eval_variant_id": "mimo-v2-6-pro::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "xiaomi-mimo-v2-6-pro",
-    "similarity": 0.7939
+    "top_candidate": null,
+    "similarity": null
   },
   {
     "source_id": "artificial_analysis",
@@ -6542,21 +5038,8 @@
     "normalized_slug": "mistral-large-4",
     "assigned_eval_variant_id": "mistral-large-4::high",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-mistral-large-latest",
-    "similarity": 0.5756
-  },
-  {
-    "source_id": "artificial_analysis",
-    "raw_model_name": "Muse Wonder Full (Max)",
-    "count": 2,
-    "metrics": [
-      "aa_intelligence_index"
-    ],
-    "normalized_slug": "muse-wonder-full",
-    "assigned_eval_variant_id": "muse-wonder-full::max",
-    "reason": "unmatched_new_model",
-    "top_candidate": "muse-wonder",
-    "similarity": 0.7407
+    "top_candidate": "mistral-large-latest",
+    "similarity": 0.65
   },
   {
     "source_id": "artificial_analysis",
@@ -6599,32 +5082,6 @@
   },
   {
     "source_id": "artificial_analysis",
-    "raw_model_name": "Step 5",
-    "count": 2,
-    "metrics": [
-      "aa_intelligence_index"
-    ],
-    "normalized_slug": "step-5",
-    "assigned_eval_variant_id": "step-5::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "stealth-glyph-cluster",
-    "similarity": 0.1852
-  },
-  {
-    "source_id": "artificial_analysis",
-    "raw_model_name": "Tencent Hy4",
-    "count": 2,
-    "metrics": [
-      "aa_intelligence_index"
-    ],
-    "normalized_slug": "tencent-hy4",
-    "assigned_eval_variant_id": "tencent-hy4::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "hy4",
-    "similarity": 0.4643
-  },
-  {
-    "source_id": "artificial_analysis",
     "raw_model_name": "Tencent Hy4 Flash",
     "count": 2,
     "metrics": [
@@ -6651,32 +5108,6 @@
   },
   {
     "source_id": "design_arena",
-    "raw_model_name": "beam-1.0",
-    "count": 2,
-    "metrics": [
-      "design_arena_elo"
-    ],
-    "normalized_slug": "beam-1-0",
-    "assigned_eval_variant_id": "beam-1-0::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "muse-ember-1-0",
-    "similarity": 0.4727
-  },
-  {
-    "source_id": "design_arena",
-    "raw_model_name": "claude-opus-4-5",
-    "count": 2,
-    "metrics": [
-      "design_arena_elo"
-    ],
-    "normalized_slug": "claude-opus-4-5",
-    "assigned_eval_variant_id": "claude-opus-4-5::default",
-    "reason": "tier2_candidate_below_auto_threshold",
-    "top_candidate": "azure-claude-opus-4-5",
-    "similarity": 0.8167
-  },
-  {
-    "source_id": "design_arena",
     "raw_model_name": "claude-sonnet-4",
     "count": 2,
     "metrics": [
@@ -6696,7 +5127,7 @@
       "design_arena_elo"
     ],
     "normalized_slug": "claude-sonnet-4",
-    "assigned_eval_variant_id": "claude-sonnet-4::default",
+    "assigned_eval_variant_id": "claude-sonnet-4::high",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -6800,7 +5231,7 @@
       "design_arena_elo"
     ],
     "normalized_slug": "deepseek-v3p1",
-    "assigned_eval_variant_id": "deepseek-v3p1::default",
+    "assigned_eval_variant_id": "deepseek-v3p1::high",
     "reason": "unmatched_new_model",
     "top_candidate": "nodecode-cyber-v1",
     "similarity": 0.2333
@@ -6841,47 +5272,8 @@
     "normalized_slug": "devstral-medium-2507",
     "assigned_eval_variant_id": "devstral-medium-2507::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-devstral-small-2507",
-    "similarity": 0.5191
-  },
-  {
-    "source_id": "design_arena",
-    "raw_model_name": "devstral-small-2507",
-    "count": 2,
-    "metrics": [
-      "design_arena_elo"
-    ],
-    "normalized_slug": "devstral-small-2507",
-    "assigned_eval_variant_id": "devstral-small-2507::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "mistral-devstral-small-2507",
-    "similarity": 0.788
-  },
-  {
-    "source_id": "design_arena",
-    "raw_model_name": "gemini-2.5-flash-lite-preview-09-2025",
-    "count": 2,
-    "metrics": [
-      "design_arena_elo"
-    ],
-    "normalized_slug": "gemini-2-5-flash-lite-preview-09-2025",
-    "assigned_eval_variant_id": "gemini-2-5-flash-lite-preview-09-2025::default",
-    "reason": "tier2_candidate_below_auto_threshold",
-    "top_candidate": "302ai-gemini-2-5-flash-lite-preview-09-2025",
-    "similarity": 0.9069
-  },
-  {
-    "source_id": "design_arena",
-    "raw_model_name": "gemini-2.5-flash-preview-09-2025",
-    "count": 2,
-    "metrics": [
-      "design_arena_elo"
-    ],
-    "normalized_slug": "gemini-2-5-flash-preview-09-2025",
-    "assigned_eval_variant_id": "gemini-2-5-flash-preview-09-2025::default",
-    "reason": "tier2_candidate_below_auto_threshold",
-    "top_candidate": "302ai-gemini-2-5-flash-preview-09-2025",
-    "similarity": 0.8946
+    "top_candidate": "devstral-small-2507",
+    "similarity": 0.6346
   },
   {
     "source_id": "design_arena",
@@ -6994,11 +5386,11 @@
     "metrics": [
       "design_arena_elo"
     ],
-    "normalized_slug": "kimi-k2-preview",
-    "assigned_eval_variant_id": "kimi-k2-preview@2026-07-11::default",
-    "reason": "tier2_candidate_below_auto_threshold",
+    "normalized_slug": "kimi-k2-0711-preview",
+    "assigned_eval_variant_id": "kimi-k2-0711-preview::default",
+    "reason": "unmatched_new_model",
     "top_candidate": "kimi-k2-8-preview",
-    "similarity": 0.8438
+    "similarity": 0.7324
   },
   {
     "source_id": "design_arena",
@@ -7007,11 +5399,11 @@
     "metrics": [
       "design_arena_elo"
     ],
-    "normalized_slug": "kimi-k2-preview",
-    "assigned_eval_variant_id": "kimi-k2-preview@2026-09-05::default",
-    "reason": "tier2_candidate_below_auto_threshold",
+    "normalized_slug": "kimi-k2-0905-preview",
+    "assigned_eval_variant_id": "kimi-k2-0905-preview::default",
+    "reason": "unmatched_new_model",
     "top_candidate": "kimi-k2-8-preview",
-    "similarity": 0.8438
+    "similarity": 0.7324
   },
   {
     "source_id": "design_arena",
@@ -7049,8 +5441,8 @@
     "normalized_slug": "magistral-medium-2509",
     "assigned_eval_variant_id": "magistral-medium-2509::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-magistral-small-2509",
-    "similarity": 0.5265
+    "top_candidate": "magistral-small-2509",
+    "similarity": 0.6402
   },
   {
     "source_id": "design_arena",
@@ -7062,47 +5454,8 @@
     "normalized_slug": "magistral-small-2507",
     "assigned_eval_variant_id": "magistral-small-2507::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-voxtral-small-2507",
-    "similarity": 0.5913
-  },
-  {
-    "source_id": "design_arena",
-    "raw_model_name": "magistral-small-2509",
-    "count": 2,
-    "metrics": [
-      "design_arena_elo"
-    ],
-    "normalized_slug": "magistral-small-2509",
-    "assigned_eval_variant_id": "magistral-small-2509::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "mistral-magistral-small-2509",
-    "similarity": 0.7917
-  },
-  {
-    "source_id": "design_arena",
-    "raw_model_name": "mimo-v2-flash",
-    "count": 2,
-    "metrics": [
-      "design_arena_elo"
-    ],
-    "normalized_slug": "mimo-v2-flash",
-    "assigned_eval_variant_id": "mimo-v2-flash::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "xiaomi-mimo-v2-flash",
-    "similarity": 0.7689
-  },
-  {
-    "source_id": "design_arena",
-    "raw_model_name": "mimo-v2.5",
-    "count": 2,
-    "metrics": [
-      "design_arena_elo"
-    ],
-    "normalized_slug": "mimo-v2-5",
-    "assigned_eval_variant_id": "mimo-v2-5::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "xiaomi-mimo-v2-5",
-    "similarity": 0.735
+    "top_candidate": "devstral-small-2507",
+    "similarity": 0.6603
   },
   {
     "source_id": "design_arena",
@@ -7119,19 +5472,6 @@
   },
   {
     "source_id": "design_arena",
-    "raw_model_name": "mistral-large-2411",
-    "count": 2,
-    "metrics": [
-      "design_arena_elo"
-    ],
-    "normalized_slug": "mistral-large-2411",
-    "assigned_eval_variant_id": "mistral-large-2411::default",
-    "reason": "tier2_candidate_below_auto_threshold",
-    "top_candidate": "mistral-mistral-large-2411",
-    "similarity": 0.9091
-  },
-  {
-    "source_id": "design_arena",
     "raw_model_name": "mistral-large-4-oss",
     "count": 2,
     "metrics": [
@@ -7139,22 +5479,9 @@
     ],
     "normalized_slug": "mistral-large-4-oss",
     "assigned_eval_variant_id": "mistral-large-4-oss::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "mistral-mistral-large-4",
-    "similarity": 0.7321
-  },
-  {
-    "source_id": "design_arena",
-    "raw_model_name": "mistral-medium-2505",
-    "count": 2,
-    "metrics": [
-      "design_arena_elo"
-    ],
-    "normalized_slug": "mistral-medium-2505",
-    "assigned_eval_variant_id": "mistral-medium-2505::default",
     "reason": "tier2_candidate_below_auto_threshold",
-    "top_candidate": "mistral-mistral-medium-2505",
-    "similarity": 0.913
+    "top_candidate": "mistral-large-4",
+    "similarity": 0.8162
   },
   {
     "source_id": "design_arena",
@@ -7166,34 +5493,8 @@
     "normalized_slug": "mistral-medium-2508",
     "assigned_eval_variant_id": "mistral-medium-2508::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-codestral-2508",
-    "similarity": 0.5915
-  },
-  {
-    "source_id": "design_arena",
-    "raw_model_name": "mistral-small-2506",
-    "count": 2,
-    "metrics": [
-      "design_arena_elo"
-    ],
-    "normalized_slug": "mistral-small-2506",
-    "assigned_eval_variant_id": "mistral-small-2506::default",
-    "reason": "tier2_candidate_below_auto_threshold",
-    "top_candidate": "mistral-mistral-small-2506",
-    "similarity": 0.9091
-  },
-  {
-    "source_id": "design_arena",
-    "raw_model_name": "nova-pro-v1",
-    "count": 2,
-    "metrics": [
-      "design_arena_elo"
-    ],
-    "normalized_slug": "nova-pro-v1",
-    "assigned_eval_variant_id": "nova-pro-v1::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "amazon-nova-pro-v1",
-    "similarity": 0.7543
+    "top_candidate": "codestral-2508",
+    "similarity": 0.428
   },
   {
     "source_id": "design_arena",
@@ -7216,7 +5517,7 @@
       "design_arena_elo"
     ],
     "normalized_slug": "qwen3-30b-a3b-2507",
-    "assigned_eval_variant_id": "qwen3-30b-a3b-2507::default",
+    "assigned_eval_variant_id": "qwen3-30b-a3b-2507::high",
     "reason": "unmatched_new_model",
     "top_candidate": "qwen3-30b-a3b",
     "similarity": 0.7944
@@ -7288,32 +5589,6 @@
   },
   {
     "source_id": "design_arena",
-    "raw_model_name": "qwen3.8-max-preview",
-    "count": 2,
-    "metrics": [
-      "design_arena_elo"
-    ],
-    "normalized_slug": "qwen3-8-max-preview",
-    "assigned_eval_variant_id": "qwen3-8-max-preview::default",
-    "reason": "tier2_candidate_below_auto_threshold",
-    "top_candidate": "qwen3-max-preview",
-    "similarity": 0.8472
-  },
-  {
-    "source_id": "design_arena",
-    "raw_model_name": "solar-mini4",
-    "count": 2,
-    "metrics": [
-      "design_arena_elo"
-    ],
-    "normalized_slug": "solar-mini4",
-    "assigned_eval_variant_id": "solar-mini4::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "upstage-solar-mini4",
-    "similarity": 0.7
-  },
-  {
-    "source_id": "design_arena",
     "raw_model_name": "solar-mini4-5-preview",
     "count": 2,
     "metrics": [
@@ -7335,8 +5610,8 @@
     "normalized_slug": "solar-pro4-direct",
     "assigned_eval_variant_id": "solar-pro4-direct::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "upstage-solar-pro4",
-    "similarity": 0.5357
+    "top_candidate": "solar-pro4",
+    "similarity": 0.7037
   },
   {
     "source_id": "design_arena",
@@ -7346,7 +5621,7 @@
       "design_arena_elo"
     ],
     "normalized_slug": "trinity-large",
-    "assigned_eval_variant_id": "trinity-large::default",
+    "assigned_eval_variant_id": "trinity-large::high",
     "reason": "unmatched_new_model",
     "top_candidate": "arcee-ai-trinity-large",
     "similarity": 0.6214
@@ -7376,19 +5651,6 @@
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
-  },
-  {
-    "source_id": "epoch_ai",
-    "raw_model_name": "Amazon Ergo",
-    "count": 2,
-    "metrics": [
-      "epoch_eci"
-    ],
-    "normalized_slug": "amazon-ergo",
-    "assigned_eval_variant_id": "amazon-ergo::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "amazon-nova-micro",
-    "similarity": 0.4464
   },
   {
     "source_id": "epoch_ai",
@@ -7428,19 +5690,6 @@
     "reason": "unmatched_new_model",
     "top_candidate": "gryphe-mythomax-l2-13b",
     "similarity": 0.3
-  },
-  {
-    "source_id": "epoch_ai",
-    "raw_model_name": "Beam 1.0",
-    "count": 2,
-    "metrics": [
-      "epoch_eci"
-    ],
-    "normalized_slug": "beam-1-0",
-    "assigned_eval_variant_id": "beam-1-0::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "muse-ember-1-0",
-    "similarity": 0.4727
   },
   {
     "source_id": "epoch_ai",
@@ -7587,19 +5836,6 @@
   },
   {
     "source_id": "epoch_ai",
-    "raw_model_name": "Claude Opus 4.5",
-    "count": 2,
-    "metrics": [
-      "epoch_eci"
-    ],
-    "normalized_slug": "claude-opus-4-5",
-    "assigned_eval_variant_id": "claude-opus-4-5::default",
-    "reason": "tier2_candidate_below_auto_threshold",
-    "top_candidate": "azure-claude-opus-4-5",
-    "similarity": 0.8167
-  },
-  {
-    "source_id": "epoch_ai",
     "raw_model_name": "Claude Opus 5",
     "count": 2,
     "metrics": [
@@ -7743,19 +5979,6 @@
   },
   {
     "source_id": "epoch_ai",
-    "raw_model_name": "Doubao Seed 1.8",
-    "count": 2,
-    "metrics": [
-      "epoch_eci"
-    ],
-    "normalized_slug": "doubao-seed-1-8",
-    "assigned_eval_variant_id": "doubao-seed-1-8::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "bytedance-seed-seed-1-8",
-    "similarity": 0.5895
-  },
-  {
-    "source_id": "epoch_ai",
     "raw_model_name": "Doubao Seed 2.0 Lite (Apr 2026)",
     "count": 2,
     "metrics": [
@@ -7764,8 +5987,8 @@
     "normalized_slug": "doubao-seed-2-0-lite-apr-2026",
     "assigned_eval_variant_id": "doubao-seed-2-0-lite-apr-2026::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "bytedance-seed-seed-2-0-lite",
-    "similarity": 0.5259
+    "top_candidate": "seed-2-0-lite",
+    "similarity": 0.588
   },
   {
     "source_id": "epoch_ai",
@@ -7777,8 +6000,8 @@
     "normalized_slug": "doubao-seed-2-0-pro",
     "assigned_eval_variant_id": "doubao-seed-2-0-pro::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "bytedance-seed-seed-2-0-pro",
-    "similarity": 0.6594
+    "top_candidate": "seed-2-0-pro",
+    "similarity": 0.7871
   },
   {
     "source_id": "epoch_ai",
@@ -7842,8 +6065,8 @@
     "normalized_slug": "gemini-1-0-pro",
     "assigned_eval_variant_id": "gemini-1-0-pro::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "bytedance-seed-seedance-1-0-pro",
-    "similarity": 0.4365
+    "top_candidate": "meganova-ai-manta-pro-1-0",
+    "similarity": 0.4194
   },
   {
     "source_id": "epoch_ai",
@@ -8427,8 +6650,8 @@
     "normalized_slug": "inkling-2-mini",
     "assigned_eval_variant_id": "inkling-2-mini::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "gpt-4o-mini",
-    "similarity": 0.38
+    "top_candidate": "orcarouter-fusion-mini",
+    "similarity": 0.2944
   },
   {
     "source_id": "epoch_ai",
@@ -8440,8 +6663,8 @@
     "normalized_slug": "inkling-2-small",
     "assigned_eval_variant_id": "inkling-2-small::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "thinkingmachines-inkling-small",
-    "similarity": 0.5389
+    "top_candidate": "inkling-small",
+    "similarity": 0.7976
   },
   {
     "source_id": "epoch_ai",
@@ -8570,8 +6793,8 @@
     "normalized_slug": "llama-3-8b",
     "assigned_eval_variant_id": "llama-3-8b::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "ministral-8b",
-    "similarity": 0.3523
+    "top_candidate": "swiss-ai-apertus-8b",
+    "similarity": 0.2557
   },
   {
     "source_id": "epoch_ai",
@@ -8718,32 +6941,6 @@
   },
   {
     "source_id": "epoch_ai",
-    "raw_model_name": "Mistral 5 Flash Preview",
-    "count": 2,
-    "metrics": [
-      "epoch_eci"
-    ],
-    "normalized_slug": "mistral-5-flash-preview",
-    "assigned_eval_variant_id": "mistral-5-flash-preview::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "gemini-omni-flash-preview",
-    "similarity": 0.5208
-  },
-  {
-    "source_id": "epoch_ai",
-    "raw_model_name": "Mistral 5 Nano Preview",
-    "count": 2,
-    "metrics": [
-      "epoch_eci"
-    ],
-    "normalized_slug": "mistral-5-nano-preview",
-    "assigned_eval_variant_id": "mistral-5-nano-preview::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
-  },
-  {
-    "source_id": "epoch_ai",
     "raw_model_name": "Mistral 7B v0.1",
     "count": 2,
     "metrics": [
@@ -8765,8 +6962,8 @@
     "normalized_slug": "mistral-large",
     "assigned_eval_variant_id": "mistral-large::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-mistral-large-latest",
-    "similarity": 0.6504
+    "top_candidate": "mistral-large-latest",
+    "similarity": 0.7273
   },
   {
     "source_id": "epoch_ai",
@@ -8778,8 +6975,8 @@
     "normalized_slug": "mistral-large-2-jul-2024",
     "assigned_eval_variant_id": "mistral-large-2-jul-2024::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-mistral-large-latest",
-    "similarity": 0.4497
+    "top_candidate": "mistral-large-latest",
+    "similarity": 0.5
   },
   {
     "source_id": "epoch_ai",
@@ -8791,8 +6988,8 @@
     "normalized_slug": "mistral-large-2-nov-2024",
     "assigned_eval_variant_id": "mistral-large-2-nov-2024::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-mistral-large-latest",
-    "similarity": 0.4308
+    "top_candidate": "mistral-large-latest",
+    "similarity": 0.4778
   },
   {
     "source_id": "epoch_ai",
@@ -8804,8 +7001,8 @@
     "normalized_slug": "mistral-large-4",
     "assigned_eval_variant_id": "mistral-large-4::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-mistral-large-latest",
-    "similarity": 0.5756
+    "top_candidate": "mistral-large-latest",
+    "similarity": 0.65
   },
   {
     "source_id": "epoch_ai",
@@ -8830,8 +7027,8 @@
     "normalized_slug": "mistral-medium-3",
     "assigned_eval_variant_id": "mistral-medium-3::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-mistral-medium-latest",
-    "similarity": 0.5833
+    "top_candidate": "mistral-medium-latest",
+    "similarity": 0.6554
   },
   {
     "source_id": "epoch_ai",
@@ -8843,8 +7040,8 @@
     "normalized_slug": "mistral-small-3-1",
     "assigned_eval_variant_id": "mistral-small-3-1::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "veo-3-1",
-    "similarity": 0.3667
+    "top_candidate": null,
+    "similarity": null
   },
   {
     "source_id": "epoch_ai",
@@ -8856,8 +7053,8 @@
     "normalized_slug": "mixtral-8x22b",
     "assigned_eval_variant_id": "mixtral-8x22b::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-nemo",
-    "similarity": 0.28
+    "top_candidate": "mistral-embed",
+    "similarity": 0.3077
   },
   {
     "source_id": "epoch_ai",
@@ -8869,8 +7066,8 @@
     "normalized_slug": "mixtral-8x7b",
     "assigned_eval_variant_id": "mixtral-8x7b::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-nemo",
-    "similarity": 0.2917
+    "top_candidate": "mistral-embed",
+    "similarity": 0.32
   },
   {
     "source_id": "epoch_ai",
@@ -9012,7 +7209,7 @@
     "normalized_slug": "palm-2-m",
     "assigned_eval_variant_id": "palm-2-m::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "glm-ocr",
+    "top_candidate": "mistral-nemo",
     "similarity": 0.2
   },
   {
@@ -9160,19 +7357,6 @@
   },
   {
     "source_id": "epoch_ai",
-    "raw_model_name": "Qwen 3.6 Plus",
-    "count": 2,
-    "metrics": [
-      "epoch_eci"
-    ],
-    "normalized_slug": "qwen-3-6-plus",
-    "assigned_eval_variant_id": "qwen-3-6-plus::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "venice-qwen-3-6-plus",
-    "similarity": 0.7939
-  },
-  {
-    "source_id": "epoch_ai",
     "raw_model_name": "Qwen 3.8 27B",
     "count": 2,
     "metrics": [
@@ -9180,19 +7364,6 @@
     ],
     "normalized_slug": "qwen-3-8-27b",
     "assigned_eval_variant_id": "qwen-3-8-27b::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
-  },
-  {
-    "source_id": "epoch_ai",
-    "raw_model_name": "Qwen 3.8 Max",
-    "count": 2,
-    "metrics": [
-      "epoch_eci"
-    ],
-    "normalized_slug": "qwen-3-8-max",
-    "assigned_eval_variant_id": "qwen-3-8-max::default",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -9387,7 +7558,7 @@
       "epoch_eci"
     ],
     "normalized_slug": "qwen3-235b-a22b-jul-2025",
-    "assigned_eval_variant_id": "qwen3-235b-a22b-jul-2025::default",
+    "assigned_eval_variant_id": "qwen3-235b-a22b-jul-2025::high",
     "reason": "unmatched_new_model",
     "top_candidate": "qwen3-235b-a22b",
     "similarity": 0.675
@@ -9413,7 +7584,7 @@
       "epoch_eci"
     ],
     "normalized_slug": "qwen3-30b-a3b-jul-2025",
-    "assigned_eval_variant_id": "qwen3-30b-a3b-jul-2025::default",
+    "assigned_eval_variant_id": "qwen3-30b-a3b-jul-2025::high",
     "reason": "unmatched_new_model",
     "top_candidate": "qwen3-30b-a3b",
     "similarity": 0.6611
@@ -9511,19 +7682,6 @@
   },
   {
     "source_id": "epoch_ai",
-    "raw_model_name": "Qwen3.8 Max (0902)",
-    "count": 2,
-    "metrics": [
-      "epoch_eci"
-    ],
-    "normalized_slug": "qwen3-8-max-0902",
-    "assigned_eval_variant_id": "qwen3-8-max-0902::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "qwen3-max",
-    "similarity": 0.5962
-  },
-  {
-    "source_id": "epoch_ai",
     "raw_model_name": "RedPajama-INCITE-7B-Base",
     "count": 2,
     "metrics": [
@@ -9545,8 +7703,8 @@
     "normalized_slug": "stable-beluga-2",
     "assigned_eval_variant_id": "stable-beluga-2::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "bee-bee-comb",
-    "similarity": 0.2222
+    "top_candidate": "mistral-embed",
+    "similarity": 0.25
   },
   {
     "source_id": "epoch_ai",
@@ -9571,8 +7729,8 @@
     "normalized_slug": "starcoder-2-3b",
     "assigned_eval_variant_id": "starcoder-2-3b::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-ministral-3b",
-    "similarity": 0.3059
+    "top_candidate": "ministral-3b",
+    "similarity": 0.3558
   },
   {
     "source_id": "epoch_ai",
@@ -9586,19 +7744,6 @@
     "reason": "unmatched_new_model",
     "top_candidate": "writer-palmyra-vision-7b",
     "similarity": 0.2675
-  },
-  {
-    "source_id": "epoch_ai",
-    "raw_model_name": "Tencent Hy4",
-    "count": 2,
-    "metrics": [
-      "epoch_eci"
-    ],
-    "normalized_slug": "tencent-hy4",
-    "assigned_eval_variant_id": "tencent-hy4::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "hy4",
-    "similarity": 0.4643
   },
   {
     "source_id": "epoch_ai",
@@ -9688,8 +7833,8 @@
     "normalized_slug": "devstral-2",
     "assigned_eval_variant_id": "devstral-2::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "requesty-devstral-latest",
-    "similarity": 0.3897
+    "top_candidate": "devstral-medium-latest",
+    "similarity": 0.4062
   },
   {
     "source_id": "lmarena",
@@ -9701,8 +7846,8 @@
     "normalized_slug": "devstral-medium-2507",
     "assigned_eval_variant_id": "devstral-medium-2507::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-devstral-medium-latest",
-    "similarity": 0.5137
+    "top_candidate": "devstral-medium-latest",
+    "similarity": 0.6221
   },
   {
     "source_id": "lmarena",
@@ -9737,11 +7882,11 @@
     "metrics": [
       "lmarena_webdev"
     ],
-    "normalized_slug": "gpt-5-4-high-codex-harness",
-    "assigned_eval_variant_id": "gpt-5-4-high-codex-harness::default",
+    "normalized_slug": "gpt-5-4-codex-harness",
+    "assigned_eval_variant_id": "gpt-5-4-codex-harness::high",
     "reason": "unmatched_new_model",
     "top_candidate": "gpt-5-4",
-    "similarity": 0.45
+    "similarity": 0.55
   },
   {
     "source_id": "lmarena",
@@ -9750,11 +7895,11 @@
     "metrics": [
       "lmarena_webdev"
     ],
-    "normalized_slug": "gpt-5-4-medium-codex-harness",
-    "assigned_eval_variant_id": "gpt-5-4-medium-codex-harness::default",
+    "normalized_slug": "gpt-5-4-codex-harness",
+    "assigned_eval_variant_id": "gpt-5-4-codex-harness::medium",
     "reason": "unmatched_new_model",
     "top_candidate": "gpt-5-4",
-    "similarity": 0.4392
+    "similarity": 0.55
   },
   {
     "source_id": "lmarena",
@@ -9776,11 +7921,11 @@
     "metrics": [
       "lmarena_webdev"
     ],
-    "normalized_slug": "gpt-5-5-high-codex-harness",
-    "assigned_eval_variant_id": "gpt-5-5-high-codex-harness::default",
+    "normalized_slug": "gpt-5-5-codex-harness",
+    "assigned_eval_variant_id": "gpt-5-5-codex-harness::high",
     "reason": "unmatched_new_model",
-    "top_candidate": "gpt-5-5-instant",
-    "similarity": 0.4225
+    "top_candidate": "gpt-5-5",
+    "similarity": 0.5
   },
   {
     "source_id": "lmarena",
@@ -9789,11 +7934,11 @@
     "metrics": [
       "lmarena_webdev"
     ],
-    "normalized_slug": "gpt-5-5-xhigh-codex-harness",
-    "assigned_eval_variant_id": "gpt-5-5-xhigh-codex-harness::default",
+    "normalized_slug": "gpt-5-5-codex-harness",
+    "assigned_eval_variant_id": "gpt-5-5-codex-harness::xhigh",
     "reason": "unmatched_new_model",
-    "top_candidate": "gpt-5-5-instant",
-    "similarity": 0.4167
+    "top_candidate": "gpt-5-5",
+    "similarity": 0.5
   },
   {
     "source_id": "lmarena",
@@ -9802,11 +7947,11 @@
     "metrics": [
       "lmarena_webdev"
     ],
-    "normalized_slug": "gpt-5-6-luna-xhigh-codex-harness",
-    "assigned_eval_variant_id": "gpt-5-6-luna-xhigh-codex-harness::default",
+    "normalized_slug": "gpt-5-6-luna-codex-harness",
+    "assigned_eval_variant_id": "gpt-5-6-luna-codex-harness::xhigh",
     "reason": "unmatched_new_model",
     "top_candidate": "gpt-5-6-luna",
-    "similarity": 0.5466
+    "similarity": 0.6491
   },
   {
     "source_id": "lmarena",
@@ -9815,11 +7960,11 @@
     "metrics": [
       "lmarena_webdev"
     ],
-    "normalized_slug": "gpt-5-6-sol-xhigh-codex-harness",
-    "assigned_eval_variant_id": "gpt-5-6-sol-xhigh-codex-harness::default",
+    "normalized_slug": "gpt-5-6-sol-codex-harness",
+    "assigned_eval_variant_id": "gpt-5-6-sol-codex-harness::xhigh",
     "reason": "unmatched_new_model",
     "top_candidate": "gpt-5-6-sol",
-    "similarity": 0.5357
+    "similarity": 0.6389
   },
   {
     "source_id": "lmarena",
@@ -9828,11 +7973,11 @@
     "metrics": [
       "lmarena_webdev"
     ],
-    "normalized_slug": "gpt-5-6-terra-xhigh-codex-harness",
-    "assigned_eval_variant_id": "gpt-5-6-terra-xhigh-codex-harness::default",
+    "normalized_slug": "gpt-5-6-terra-codex-harness",
+    "assigned_eval_variant_id": "gpt-5-6-terra-codex-harness::xhigh",
     "reason": "unmatched_new_model",
     "top_candidate": "gpt-5-6-terra",
-    "similarity": 0.5565
+    "similarity": 0.6583
   },
   {
     "source_id": "lmarena",
@@ -9870,7 +8015,7 @@
     "normalized_slug": "laguna-m-1",
     "assigned_eval_variant_id": "laguna-m-1::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "gpt-luna-latest",
+    "top_candidate": "nova-micro",
     "similarity": 0.2
   },
   {
@@ -9914,19 +8059,6 @@
   },
   {
     "source_id": "lmarena",
-    "raw_model_name": "Muse Wonder Full (Max)",
-    "count": 2,
-    "metrics": [
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "muse-wonder-full",
-    "assigned_eval_variant_id": "muse-wonder-full::max",
-    "reason": "unmatched_new_model",
-    "top_candidate": "muse-wonder",
-    "similarity": 0.7407
-  },
-  {
-    "source_id": "lmarena",
     "raw_model_name": "Nemotron 3 Ultra",
     "count": 2,
     "metrics": [
@@ -9958,37 +8090,11 @@
     "metrics": [
       "lmarena_webdev"
     ],
-    "normalized_slug": "qwen3-7-max-20260517",
-    "assigned_eval_variant_id": "qwen3-7-max-20260517::default",
+    "normalized_slug": "qwen3-7-max",
+    "assigned_eval_variant_id": "qwen3-7-max@2026-05-17::default",
     "reason": "unmatched_new_model",
     "top_candidate": "qwen3-max",
-    "similarity": 0.55
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Qwen3.8-Max (0902)",
-    "count": 2,
-    "metrics": [
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "qwen3-8-max-0902",
-    "assigned_eval_variant_id": "qwen3-8-max-0902::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "qwen3-max",
-    "similarity": 0.5962
-  },
-  {
-    "source_id": "lmarena",
-    "raw_model_name": "Seed-2.2-turbo",
-    "count": 2,
-    "metrics": [
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "seed-2-2-turbo",
-    "assigned_eval_variant_id": "seed-2-2-turbo::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "bytedance-seed-seed-2-2-turbo",
-    "similarity": 0.7006
+    "similarity": 0.7833
   },
   {
     "source_id": "lmarena",
@@ -10005,19 +8111,6 @@
   },
   {
     "source_id": "lmarena",
-    "raw_model_name": "Step 5 Preview (High)",
-    "count": 2,
-    "metrics": [
-      "lmarena_webdev"
-    ],
-    "normalized_slug": "step-5-preview",
-    "assigned_eval_variant_id": "step-5-preview::high",
-    "reason": "unmatched_new_model",
-    "top_candidate": "opencode-x-preview-f-free",
-    "similarity": 0.3278
-  },
-  {
-    "source_id": "lmarena",
     "raw_model_name": "U2 Flash",
     "count": 2,
     "metrics": [
@@ -10026,47 +8119,8 @@
     "normalized_slug": "u2-flash",
     "assigned_eval_variant_id": "u2-flash::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "wan-v2-6-r2v-flash",
-    "similarity": 0.3526
-  },
-  {
-    "source_id": "opencompass",
-    "raw_model_name": "Step 5 (max)",
-    "count": 2,
-    "metrics": [
-      "opencompass_cn_overall"
-    ],
-    "normalized_slug": "step-5",
-    "assigned_eval_variant_id": "step-5::max",
-    "reason": "unmatched_new_model",
-    "top_candidate": "stealth-glyph-cluster",
-    "similarity": 0.1852
-  },
-  {
-    "source_id": "terminal_bench",
-    "raw_model_name": "anthropic/glm-5.3 (max)",
-    "count": 2,
-    "metrics": [
-      "terminal_bench_4"
-    ],
-    "normalized_slug": "glm-5-3",
-    "assigned_eval_variant_id": "glm-5-3::max",
-    "reason": "unmatched_new_model",
-    "top_candidate": "orca-orcacyber-glm-5-3",
-    "similarity": 0.5414
-  },
-  {
-    "source_id": "terminal_bench",
-    "raw_model_name": "bedrock/global.amazon.ergo-1.0 (max)",
-    "count": 2,
-    "metrics": [
-      "terminal_bench_4"
-    ],
-    "normalized_slug": "bedrock-global-amazon-ergo-1-0",
-    "assigned_eval_variant_id": "bedrock-global-amazon-ergo-1-0::max",
-    "reason": "unmatched_new_model",
-    "top_candidate": "amazon-ergo-1-0",
-    "similarity": 0.6667
+    "top_candidate": "mimo-v2-flash",
+    "similarity": 0.4583
   },
   {
     "source_id": "terminal_bench",
@@ -10122,7 +8176,7 @@
   },
   {
     "source_id": "terminal_bench",
-    "raw_model_name": "openai/inkling-small-1102-rc17 (xhigh)",
+    "raw_model_name": "inkling-small-1102-rc17 (xhigh)",
     "count": 2,
     "metrics": [
       "terminal_bench_4"
@@ -10132,19 +8186,6 @@
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
-  },
-  {
-    "source_id": "terminal_bench",
-    "raw_model_name": "qwen/qwen3.8-max-0902 (max)",
-    "count": 2,
-    "metrics": [
-      "terminal_bench_4"
-    ],
-    "normalized_slug": "qwen3-8-max",
-    "assigned_eval_variant_id": "qwen3-8-max@2026-09-02::max",
-    "reason": "unmatched_new_model",
-    "top_candidate": "qwen3-max",
-    "similarity": 0.7833
   },
   {
     "source_id": "artificial_analysis",
@@ -10198,7 +8239,7 @@
     "normalized_slug": "apodex-1-1",
     "assigned_eval_variant_id": "apodex-1-1::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "muse-ember-1-1",
+    "top_candidate": "muse-spark-1-1",
     "similarity": 0.3333
   },
   {
@@ -10231,8 +8272,8 @@
     "normalized_slug": "beam-2-0-pre-rl-checkpoint",
     "assigned_eval_variant_id": "beam-2-0-pre-rl-checkpoint::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "seedance-2-0-fast",
-    "similarity": 0.3068
+    "top_candidate": "meituan-longcat-2-0",
+    "similarity": 0.2772
   },
   {
     "source_id": "artificial_analysis",
@@ -10242,7 +8283,7 @@
     "normalized_slug": "celeris-1",
     "assigned_eval_variant_id": "celeris-1::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "particle-particle-1",
+    "top_candidate": "arlen-1",
     "similarity": 0.4167
   },
   {
@@ -10250,11 +8291,11 @@
     "raw_model_name": "Cogito v2.1 (Reasoning)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "cogito-v2-1-reasoning",
-    "assigned_eval_variant_id": "cogito-v2-1-reasoning::default",
+    "normalized_slug": "cogito-v2-1",
+    "assigned_eval_variant_id": "cogito-v2-1::high",
     "reason": "unmatched_new_model",
-    "top_candidate": "xiaomi-mimo-v2-omni",
-    "similarity": 0.3153
+    "top_candidate": "mimo-v2-5",
+    "similarity": 0.4
   },
   {
     "source_id": "artificial_analysis",
@@ -10349,8 +8390,8 @@
     "raw_model_name": "Exaone 4.0 1.2B (Reasoning)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "exaone-4-0-1-2b-reasoning",
-    "assigned_eval_variant_id": "exaone-4-0-1-2b-reasoning::default",
+    "normalized_slug": "exaone-4-0-1-2b",
+    "assigned_eval_variant_id": "exaone-4-0-1-2b::high",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -10371,8 +8412,8 @@
     "raw_model_name": "EXAONE 4.5 33B (Reasoning)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "exaone-4-5-33b-reasoning",
-    "assigned_eval_variant_id": "exaone-4-5-33b-reasoning::default",
+    "normalized_slug": "exaone-4-5-33b",
+    "assigned_eval_variant_id": "exaone-4-5-33b::high",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -10440,8 +8481,8 @@
     "normalized_slug": "gemma-3-270m",
     "assigned_eval_variant_id": "gemma-3-270m::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "amazon-nova-micro",
-    "similarity": 0.1724
+    "top_candidate": "cohere-command-a",
+    "similarity": 0.1786
   },
   {
     "source_id": "artificial_analysis",
@@ -10459,11 +8500,11 @@
     "raw_model_name": "Gemma 4 12B (Reasoning)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "gemma-4-12b-reasoning",
-    "assigned_eval_variant_id": "gemma-4-12b-reasoning::default",
+    "normalized_slug": "gemma-4-12b",
+    "assigned_eval_variant_id": "gemma-4-12b::high",
     "reason": "unmatched_new_model",
     "top_candidate": "thedrummer-unslopnemo-12b",
-    "similarity": 0.2535
+    "similarity": 0.3222
   },
   {
     "source_id": "artificial_analysis",
@@ -10481,8 +8522,8 @@
     "raw_model_name": "Gemma 4 26B A4B (Reasoning)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "gemma-4-26b-a4b-reasoning",
-    "assigned_eval_variant_id": "gemma-4-26b-a4b-reasoning::default",
+    "normalized_slug": "gemma-4-26b-a4b",
+    "assigned_eval_variant_id": "gemma-4-26b-a4b::high",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -10503,8 +8544,8 @@
     "raw_model_name": "Gemma 4 31B (Reasoning)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "gemma-4-31b-reasoning",
-    "assigned_eval_variant_id": "gemma-4-31b-reasoning::default",
+    "normalized_slug": "gemma-4-31b",
+    "assigned_eval_variant_id": "gemma-4-31b::high",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -10525,11 +8566,11 @@
     "raw_model_name": "Gemma 4 E2B (Reasoning)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "gemma-4-e2b-reasoning",
-    "assigned_eval_variant_id": "gemma-4-e2b-reasoning::default",
+    "normalized_slug": "gemma-4-e2b",
+    "assigned_eval_variant_id": "gemma-4-e2b::high",
     "reason": "unmatched_new_model",
-    "top_candidate": "helicone-sonar-reasoning",
-    "similarity": 0.2609
+    "top_candidate": "gemini-deep-research",
+    "similarity": 0.1935
   },
   {
     "source_id": "artificial_analysis",
@@ -10547,11 +8588,11 @@
     "raw_model_name": "Gemma 4 E4B (Reasoning)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "gemma-4-e4b-reasoning",
-    "assigned_eval_variant_id": "gemma-4-e4b-reasoning::default",
+    "normalized_slug": "gemma-4-e4b",
+    "assigned_eval_variant_id": "gemma-4-e4b::high",
     "reason": "unmatched_new_model",
-    "top_candidate": "helicone-sonar-reasoning",
-    "similarity": 0.2609
+    "top_candidate": "gemini-deep-research",
+    "similarity": 0.1935
   },
   {
     "source_id": "artificial_analysis",
@@ -10569,11 +8610,11 @@
     "raw_model_name": "GPT-6 Sol (Daybreak Blue, max)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "gpt-6-sol-daybreak-blue-max",
-    "assigned_eval_variant_id": "gpt-6-sol-daybreak-blue-max::default",
+    "normalized_slug": "gpt-6-sol-daybreak-blue",
+    "assigned_eval_variant_id": "gpt-6-sol-daybreak-blue::max",
     "reason": "unmatched_new_model",
     "top_candidate": "gpt-6-sol",
-    "similarity": 0.4868
+    "similarity": 0.5813
   },
   {
     "source_id": "artificial_analysis",
@@ -10583,8 +8624,8 @@
     "normalized_slug": "granite-4-0-350m",
     "assigned_eval_variant_id": "granite-4-0-350m::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "seedream-4-0",
-    "similarity": 0.4143
+    "top_candidate": "cohere-embed-v-4-0",
+    "similarity": 0.3193
   },
   {
     "source_id": "artificial_analysis",
@@ -10605,8 +8646,8 @@
     "normalized_slug": "granite-4-0-h-350m",
     "assigned_eval_variant_id": "granite-4-0-h-350m::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "seedream-4-0",
-    "similarity": 0.3667
+    "top_candidate": "cohere-embed-v-4-0",
+    "similarity": 0.3194
   },
   {
     "source_id": "artificial_analysis",
@@ -10616,8 +8657,8 @@
     "normalized_slug": "granite-4-0-h-small",
     "assigned_eval_variant_id": "granite-4-0-h-small::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "seedream-4-0",
-    "similarity": 0.3602
+    "top_candidate": "cohere-embed-v-4-0",
+    "similarity": 0.2872
   },
   {
     "source_id": "artificial_analysis",
@@ -10627,8 +8668,8 @@
     "normalized_slug": "granite-4-0-micro",
     "assigned_eval_variant_id": "granite-4-0-micro::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "seedream-4-0",
-    "similarity": 0.4069
+    "top_candidate": "cohere-embed-v-4-0",
+    "similarity": 0.3143
   },
   {
     "source_id": "artificial_analysis",
@@ -10654,17 +8695,6 @@
   },
   {
     "source_id": "artificial_analysis",
-    "raw_model_name": "Granite 4.2 8B",
-    "count": 1,
-    "metrics": [],
-    "normalized_slug": "granite-4-2-8b",
-    "assigned_eval_variant_id": "granite-4-2-8b::default",
-    "reason": "tier2_candidate_below_auto_threshold",
-    "top_candidate": "ibm-granite-4-2-8b",
-    "similarity": 0.8375
-  },
-  {
-    "source_id": "artificial_analysis",
     "raw_model_name": "Hermes 4 - Llama-3.1 405B (Non-reasoning)",
     "count": 1,
     "metrics": [],
@@ -10679,8 +8709,8 @@
     "raw_model_name": "Hermes 4 - Llama-3.1 405B (Reasoning)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "hermes-4-llama-3-1-405b-reasoning",
-    "assigned_eval_variant_id": "hermes-4-llama-3-1-405b-reasoning::default",
+    "normalized_slug": "hermes-4-llama-3-1-405b",
+    "assigned_eval_variant_id": "hermes-4-llama-3-1-405b::high",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -10701,8 +8731,8 @@
     "raw_model_name": "Hermes 4 - Llama-3.1 70B (Reasoning)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "hermes-4-llama-3-1-70b-reasoning",
-    "assigned_eval_variant_id": "hermes-4-llama-3-1-70b-reasoning::default",
+    "normalized_slug": "hermes-4-llama-3-1-70b",
+    "assigned_eval_variant_id": "hermes-4-llama-3-1-70b::high",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -10715,16 +8745,16 @@
     "normalized_slug": "hyperclova-x-seed-think-32b",
     "assigned_eval_variant_id": "hyperclova-x-seed-think-32b::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "bytedance-seed-seed-translation",
-    "similarity": 0.2918
+    "top_candidate": "seed-translation",
+    "similarity": 0.2652
   },
   {
     "source_id": "artificial_analysis",
     "raw_model_name": "HyperNova 60B 2605 (High, Based on gpt-oss-120b)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "hypernova-60b-2605-high-based-on-gpt-oss-120b",
-    "assigned_eval_variant_id": "hypernova-60b-2605-high-based-on-gpt-oss-120b::default",
+    "normalized_slug": "hypernova-60b-2605",
+    "assigned_eval_variant_id": "hypernova-60b-2605::high",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -10737,19 +8767,19 @@
     "normalized_slug": "inkling-interaction",
     "assigned_eval_variant_id": "inkling-interaction::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "thinkingmachines-inkling",
-    "similarity": 0.4225
+    "top_candidate": "inkling",
+    "similarity": 0.5192
   },
   {
     "source_id": "artificial_analysis",
     "raw_model_name": "INTELLECT-3 (Based on GLM-4.5-Air)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "intellect-3-based-on-glm-4-5-air",
-    "assigned_eval_variant_id": "intellect-3-based-on-glm-4-5-air::default",
+    "normalized_slug": "intellect-3",
+    "assigned_eval_variant_id": "intellect-3::default",
     "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
+    "top_candidate": "dall-e-3",
+    "similarity": 0.3882
   },
   {
     "source_id": "artificial_analysis",
@@ -10781,8 +8811,8 @@
     "normalized_slug": "jamba-reasoning-3b",
     "assigned_eval_variant_id": "jamba-reasoning-3b::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-ministral-3b",
-    "similarity": 0.3105
+    "top_candidate": "ministral-3b",
+    "similarity": 0.325
   },
   {
     "source_id": "artificial_analysis",
@@ -10792,8 +8822,8 @@
     "normalized_slug": "joyai-vl-preview",
     "assigned_eval_variant_id": "joyai-vl-preview::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "arcee-ai-trinity-large-preview",
-    "similarity": 0.3323
+    "top_candidate": "deep-research-preview@2026-04",
+    "similarity": 0.3432
   },
   {
     "source_id": "artificial_analysis",
@@ -10836,8 +8866,8 @@
     "normalized_slug": "k-exaone-2-0",
     "assigned_eval_variant_id": "k-exaone-2-0::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "seedance-2-0-fast",
-    "similarity": 0.4425
+    "top_candidate": "seedance-2-0",
+    "similarity": 0.5333
   },
   {
     "source_id": "artificial_analysis",
@@ -10955,7 +8985,7 @@
     "count": 1,
     "metrics": [],
     "normalized_slug": "lfm2-5-1-2b",
-    "assigned_eval_variant_id": "lfm2-5-1-2b::default",
+    "assigned_eval_variant_id": "lfm2-5-1-2b::high",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -11042,8 +9072,8 @@
     "raw_model_name": "Llama 3.1 Nemotron Ultra 253B v1 (Reasoning)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "llama-3-1-nemotron-ultra-253b-v1-reasoning",
-    "assigned_eval_variant_id": "llama-3-1-nemotron-ultra-253b-v1-reasoning::default",
+    "normalized_slug": "llama-3-1-nemotron-ultra-253b-v1",
+    "assigned_eval_variant_id": "llama-3-1-nemotron-ultra-253b-v1::high",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -11122,8 +9152,8 @@
     "normalized_slug": "magistral-medium-1-2",
     "assigned_eval_variant_id": "magistral-medium-1-2::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "venice-venice-uncensored-1-2",
-    "similarity": 0.3542
+    "top_candidate": "venice-uncensored-1-2",
+    "similarity": 0.3862
   },
   {
     "source_id": "artificial_analysis",
@@ -11133,8 +9163,8 @@
     "normalized_slug": "magistral-small-1-2",
     "assigned_eval_variant_id": "magistral-small-1-2::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "venice-venice-uncensored-1-2",
-    "similarity": 0.3156
+    "top_candidate": "venice-uncensored-1-2",
+    "similarity": 0.3417
   },
   {
     "source_id": "artificial_analysis",
@@ -11196,8 +9226,8 @@
     "raw_model_name": "MiniCPM5-1B (Reasoning)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "minicpm5-1b-reasoning",
-    "assigned_eval_variant_id": "minicpm5-1b-reasoning::default",
+    "normalized_slug": "minicpm5-1b",
+    "assigned_eval_variant_id": "minicpm5-1b::high",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -11210,8 +9240,8 @@
     "normalized_slug": "ministral-3-14b",
     "assigned_eval_variant_id": "ministral-3-14b::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "ministral-14b-2512",
-    "similarity": 0.6439
+    "top_candidate": "ministral-14b",
+    "similarity": 0.7976
   },
   {
     "source_id": "artificial_analysis",
@@ -11221,8 +9251,8 @@
     "normalized_slug": "ministral-3-3b",
     "assigned_eval_variant_id": "ministral-3-3b::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "ministral-3b-2512",
-    "similarity": 0.6371
+    "top_candidate": "ministral-3b",
+    "similarity": 0.7949
   },
   {
     "source_id": "artificial_analysis",
@@ -11243,8 +9273,8 @@
     "normalized_slug": "mistral-large-4",
     "assigned_eval_variant_id": "mistral-large-4::medium",
     "reason": "unmatched_new_model",
-    "top_candidate": "mistral-mistral-large-latest",
-    "similarity": 0.5756
+    "top_candidate": "mistral-large-latest",
+    "similarity": 0.65
   },
   {
     "source_id": "artificial_analysis",
@@ -11262,11 +9292,11 @@
     "raw_model_name": "Mistral Small 4 (Reasoning)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "mistral-small-4-reasoning",
-    "assigned_eval_variant_id": "mistral-small-4-reasoning::default",
+    "normalized_slug": "mistral-small-4",
+    "assigned_eval_variant_id": "mistral-small-4::high",
     "reason": "unmatched_new_model",
     "top_candidate": "mistral-small",
-    "similarity": 0.5833
+    "similarity": 0.7976
   },
   {
     "source_id": "artificial_analysis",
@@ -11350,8 +9380,8 @@
     "raw_model_name": "Nemotron 3 Ultra 550B A55B (Reasoning)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "nemotron-3-ultra-550b-a55b-reasoning",
-    "assigned_eval_variant_id": "nemotron-3-ultra-550b-a55b-reasoning::default",
+    "normalized_slug": "nemotron-3-ultra-550b-a55b",
+    "assigned_eval_variant_id": "nemotron-3-ultra-550b-a55b::high",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -11383,11 +9413,11 @@
     "raw_model_name": "Nemotron 3.5 Bolt E4B 4GB (Reasoning)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "nemotron-3-5-bolt-e4b-4gb-reasoning",
-    "assigned_eval_variant_id": "nemotron-3-5-bolt-e4b-4gb-reasoning::default",
-    "reason": "unmatched_new_model",
+    "normalized_slug": "nemotron-3-5-bolt-e4b-4gb",
+    "assigned_eval_variant_id": "nemotron-3-5-bolt-e4b-4gb::high",
+    "reason": "tier2_candidate_below_auto_threshold",
     "top_candidate": "nemotron-3-5-bolt-e4b",
-    "similarity": 0.7256
+    "similarity": 0.8732
   },
   {
     "source_id": "artificial_analysis",
@@ -11413,25 +9443,14 @@
   },
   {
     "source_id": "artificial_analysis",
-    "raw_model_name": "Nex-N2-Pro (Based on Qwen3.5-397B-A17B)",
-    "count": 1,
-    "metrics": [],
-    "normalized_slug": "nex-n2-pro-based-on-qwen3-5-397b-a17b",
-    "assigned_eval_variant_id": "nex-n2-pro-based-on-qwen3-5-397b-a17b::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
-  },
-  {
-    "source_id": "artificial_analysis",
     "raw_model_name": "Nova 2.0 Lite (High)",
     "count": 1,
     "metrics": [],
     "normalized_slug": "nova-2-0-lite",
     "assigned_eval_variant_id": "nova-2-0-lite::high",
     "reason": "unmatched_new_model",
-    "top_candidate": "bytedance-seed-seed-2-0-lite",
-    "similarity": 0.4939
+    "top_candidate": null,
+    "similarity": null
   },
   {
     "source_id": "artificial_analysis",
@@ -11441,8 +9460,8 @@
     "normalized_slug": "nova-2-0-lite",
     "assigned_eval_variant_id": "nova-2-0-lite::low",
     "reason": "unmatched_new_model",
-    "top_candidate": "bytedance-seed-seed-2-0-lite",
-    "similarity": 0.4939
+    "top_candidate": null,
+    "similarity": null
   },
   {
     "source_id": "artificial_analysis",
@@ -11452,8 +9471,8 @@
     "normalized_slug": "nova-2-0-lite",
     "assigned_eval_variant_id": "nova-2-0-lite::medium",
     "reason": "unmatched_new_model",
-    "top_candidate": "bytedance-seed-seed-2-0-lite",
-    "similarity": 0.4939
+    "top_candidate": null,
+    "similarity": null
   },
   {
     "source_id": "artificial_analysis",
@@ -11463,8 +9482,8 @@
     "normalized_slug": "nova-2-0-lite",
     "assigned_eval_variant_id": "nova-2-0-lite::non-thinking",
     "reason": "unmatched_new_model",
-    "top_candidate": "bytedance-seed-seed-2-0-lite",
-    "similarity": 0.4939
+    "top_candidate": null,
+    "similarity": null
   },
   {
     "source_id": "artificial_analysis",
@@ -11534,25 +9553,14 @@
   },
   {
     "source_id": "artificial_analysis",
-    "raw_model_name": "Nova Micro",
-    "count": 1,
-    "metrics": [],
-    "normalized_slug": "nova-micro",
-    "assigned_eval_variant_id": "nova-micro::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "amazon-nova-micro",
-    "similarity": 0.7037
-  },
-  {
-    "source_id": "artificial_analysis",
     "raw_model_name": "Nova Premier",
     "count": 1,
     "metrics": [],
     "normalized_slug": "nova-premier",
     "assigned_eval_variant_id": "nova-premier::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "amazon-nova-micro",
-    "similarity": 0.4009
+    "top_candidate": "nova-micro",
+    "similarity": 0.5303
   },
   {
     "source_id": "artificial_analysis",
@@ -11570,8 +9578,8 @@
     "raw_model_name": "NVIDIA Nemotron 3 Nano 30B A3B (Reasoning)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "nvidia-nemotron-3-nano-30b-a3b-reasoning",
-    "assigned_eval_variant_id": "nvidia-nemotron-3-nano-30b-a3b-reasoning::default",
+    "normalized_slug": "nvidia-nemotron-3-nano-30b-a3b",
+    "assigned_eval_variant_id": "nvidia-nemotron-3-nano-30b-a3b::high",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -11586,50 +9594,6 @@
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
-  },
-  {
-    "source_id": "artificial_analysis",
-    "raw_model_name": "NVIDIA Nemotron Nano 12B v2 VL (Non-reasoning)",
-    "count": 1,
-    "metrics": [],
-    "normalized_slug": "nvidia-nemotron-nano-12b-v2-vl",
-    "assigned_eval_variant_id": "nvidia-nemotron-nano-12b-v2-vl::non-thinking",
-    "reason": "tier2_candidate_below_auto_threshold",
-    "top_candidate": "nemotron-nano-12b-v2-vl",
-    "similarity": 0.8506
-  },
-  {
-    "source_id": "artificial_analysis",
-    "raw_model_name": "NVIDIA Nemotron Nano 12B v2 VL (Reasoning)",
-    "count": 1,
-    "metrics": [],
-    "normalized_slug": "nvidia-nemotron-nano-12b-v2-vl-reasoning",
-    "assigned_eval_variant_id": "nvidia-nemotron-nano-12b-v2-vl-reasoning::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "nemotron-nano-12b-v2-vl",
-    "similarity": 0.7165
-  },
-  {
-    "source_id": "artificial_analysis",
-    "raw_model_name": "NVIDIA Nemotron Nano 9B V2 (Non-reasoning)",
-    "count": 1,
-    "metrics": [],
-    "normalized_slug": "nvidia-nemotron-nano-9b-v2",
-    "assigned_eval_variant_id": "nvidia-nemotron-nano-9b-v2::non-thinking",
-    "reason": "tier2_candidate_below_auto_threshold",
-    "top_candidate": "nemotron-nano-9b-v2",
-    "similarity": 0.8222
-  },
-  {
-    "source_id": "artificial_analysis",
-    "raw_model_name": "NVIDIA Nemotron Nano 9B V2 (Reasoning)",
-    "count": 1,
-    "metrics": [],
-    "normalized_slug": "nvidia-nemotron-nano-9b-v2-reasoning",
-    "assigned_eval_variant_id": "nvidia-nemotron-nano-9b-v2-reasoning::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "nemotron-nano-9b-v2",
-    "similarity": 0.6726
   },
   {
     "source_id": "artificial_analysis",
@@ -11691,8 +9655,8 @@
     "raw_model_name": "Quasar 1.2 358B (Max, Based on GLM-5.3)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "quasar-1-2-358b-max-based-on-glm-5-3",
-    "assigned_eval_variant_id": "quasar-1-2-358b-max-based-on-glm-5-3::default",
+    "normalized_slug": "quasar-1-2-358b",
+    "assigned_eval_variant_id": "quasar-1-2-358b::max",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -11702,8 +9666,8 @@
     "raw_model_name": "Quasar 438B (Max, Based on GLM-5.2)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "quasar-438b-max-based-on-glm-5-2",
-    "assigned_eval_variant_id": "quasar-438b-max-based-on-glm-5-2::default",
+    "normalized_slug": "quasar-438b",
+    "assigned_eval_variant_id": "quasar-438b::max",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -11713,8 +9677,8 @@
     "raw_model_name": "Qwen3 Next 80B A3B (Reasoning)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "qwen3-next-80b-a3b-reasoning",
-    "assigned_eval_variant_id": "qwen3-next-80b-a3b-reasoning::default",
+    "normalized_slug": "qwen3-next-80b-a3b",
+    "assigned_eval_variant_id": "qwen3-next-80b-a3b::high",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -11735,8 +9699,8 @@
     "raw_model_name": "Qwen3 Omni 30B A3B (Reasoning)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "qwen3-omni-30b-a3b-reasoning",
-    "assigned_eval_variant_id": "qwen3-omni-30b-a3b-reasoning::default",
+    "normalized_slug": "qwen3-omni-30b-a3b",
+    "assigned_eval_variant_id": "qwen3-omni-30b-a3b::high",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -11768,8 +9732,8 @@
     "raw_model_name": "Qwen3.5 0.8B (Reasoning)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "qwen3-5-0-8b-reasoning",
-    "assigned_eval_variant_id": "qwen3-5-0-8b-reasoning::default",
+    "normalized_slug": "qwen3-5-0-8b",
+    "assigned_eval_variant_id": "qwen3-5-0-8b::high",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -11790,8 +9754,8 @@
     "raw_model_name": "Qwen3.5 122B A10B (Reasoning)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "qwen3-5-122b-a10b-reasoning",
-    "assigned_eval_variant_id": "qwen3-5-122b-a10b-reasoning::default",
+    "normalized_slug": "qwen3-5-122b-a10b",
+    "assigned_eval_variant_id": "qwen3-5-122b-a10b::high",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -11812,8 +9776,8 @@
     "raw_model_name": "Qwen3.5 2B (Reasoning)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "qwen3-5-2b-reasoning",
-    "assigned_eval_variant_id": "qwen3-5-2b-reasoning::default",
+    "normalized_slug": "qwen3-5-2b",
+    "assigned_eval_variant_id": "qwen3-5-2b::high",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -11834,8 +9798,8 @@
     "raw_model_name": "Qwen3.5 397B A17B (Reasoning)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "qwen3-5-397b-a17b-reasoning",
-    "assigned_eval_variant_id": "qwen3-5-397b-a17b-reasoning::default",
+    "normalized_slug": "qwen3-5-397b-a17b",
+    "assigned_eval_variant_id": "qwen3-5-397b-a17b::high",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -11856,11 +9820,11 @@
     "raw_model_name": "Qwen3.5 4B (Reasoning)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "qwen3-5-4b-reasoning",
-    "assigned_eval_variant_id": "qwen3-5-4b-reasoning::default",
+    "normalized_slug": "qwen3-5-4b",
+    "assigned_eval_variant_id": "qwen3-5-4b::high",
     "reason": "unmatched_new_model",
-    "top_candidate": "qwen3-embedding-4b",
-    "similarity": 0.4821
+    "top_candidate": "qwen3-reranker-4b",
+    "similarity": 0.5833
   },
   {
     "source_id": "artificial_analysis",
@@ -11878,8 +9842,8 @@
     "raw_model_name": "Qwen3.5 9B (Reasoning)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "qwen3-5-9b-reasoning",
-    "assigned_eval_variant_id": "qwen3-5-9b-reasoning::default",
+    "normalized_slug": "qwen3-5-9b",
+    "assigned_eval_variant_id": "qwen3-5-9b::high",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -12007,17 +9971,6 @@
   },
   {
     "source_id": "artificial_analysis",
-    "raw_model_name": "Sarvam 105B (High)",
-    "count": 1,
-    "metrics": [],
-    "normalized_slug": "sarvam-105b",
-    "assigned_eval_variant_id": "sarvam-105b::high",
-    "reason": "tier2_candidate_below_auto_threshold",
-    "top_candidate": "sarvam-sarvam-105b",
-    "similarity": 0.8793
-  },
-  {
-    "source_id": "artificial_analysis",
     "raw_model_name": "Sarvam 30B (High)",
     "count": 1,
     "metrics": [],
@@ -12032,8 +9985,8 @@
     "raw_model_name": "Solar Open 100B (Reasoning)",
     "count": 1,
     "metrics": [],
-    "normalized_slug": "solar-open-100b-reasoning",
-    "assigned_eval_variant_id": "solar-open-100b-reasoning::default",
+    "normalized_slug": "solar-open-100b",
+    "assigned_eval_variant_id": "solar-open-100b::high",
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
@@ -12083,17 +10036,6 @@
     "similarity": null
   },
   {
-    "source_id": "artificial_analysis",
-    "raw_model_name": "Trinity Large Thinking",
-    "count": 1,
-    "metrics": [],
-    "normalized_slug": "trinity-large-thinking",
-    "assigned_eval_variant_id": "trinity-large-thinking::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "arcee-ai-trinity-large",
-    "similarity": 0.4955
-  },
-  {
     "source_id": "design_arena",
     "raw_model_name": "arrow-1.1",
     "count": 1,
@@ -12114,28 +10056,6 @@
     "reason": "unmatched_new_model",
     "top_candidate": "muse-spark-1-1",
     "similarity": 0.3859
-  },
-  {
-    "source_id": "design_arena",
-    "raw_model_name": "arrow-2",
-    "count": 1,
-    "metrics": [],
-    "normalized_slug": "arrow-2",
-    "assigned_eval_variant_id": "arrow-2::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "quiverai-arrow-2",
-    "similarity": 0.6377
-  },
-  {
-    "source_id": "design_arena",
-    "raw_model_name": "arrow-2-telos",
-    "count": 1,
-    "metrics": [],
-    "normalized_slug": "arrow-2-telos",
-    "assigned_eval_variant_id": "arrow-2-telos::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "quiverai-arrow-2-telos",
-    "similarity": 0.7464
   },
   {
     "source_id": "design_arena",
@@ -12189,8 +10109,8 @@
     "normalized_slug": "recraftv4-1-pro-vector",
     "assigned_eval_variant_id": "recraftv4-1-pro-vector::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "upstage-solar-pro-4-contributor",
-    "similarity": 0.27
+    "top_candidate": "solar-pro-4-contributor",
+    "similarity": 0.2937
   },
   {
     "source_id": "design_arena",
@@ -12200,8 +10120,8 @@
     "normalized_slug": "recraftv4-pro-vector",
     "assigned_eval_variant_id": "recraftv4-pro-vector::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "upstage-solar-pro-4-contributor",
-    "similarity": 0.2871
+    "top_candidate": "solar-pro-4-contributor",
+    "similarity": 0.3159
   },
   {
     "source_id": "design_arena",
@@ -12211,21 +10131,8 @@
     "normalized_slug": "recraftv4-vector",
     "assigned_eval_variant_id": "recraftv4-vector::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "gemma-4-e2b-it",
-    "similarity": 0.2
-  },
-  {
-    "source_id": "epoch_ai",
-    "raw_model_name": "Ergo",
-    "count": 1,
-    "metrics": [
-      "frontiermath"
-    ],
-    "normalized_slug": "ergo",
-    "assigned_eval_variant_id": "ergo::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "lyber-ergo-abliterated",
-    "similarity": 0.3205
+    "top_candidate": "granite-4-h-micro",
+    "similarity": 0.2121
   },
   {
     "source_id": "epoch_ai",
@@ -12265,45 +10172,6 @@
     "reason": "unmatched_new_model",
     "top_candidate": "gpt-audio",
     "similarity": 0.5417
-  },
-  {
-    "source_id": "epoch_ai",
-    "raw_model_name": "hy4-fp8-modal_high",
-    "count": 1,
-    "metrics": [
-      "frontiermath"
-    ],
-    "normalized_slug": "hy4-fp8-modal",
-    "assigned_eval_variant_id": "hy4-fp8-modal::high",
-    "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
-  },
-  {
-    "source_id": "epoch_ai",
-    "raw_model_name": "mistral-5-0-flash_max",
-    "count": 1,
-    "metrics": [
-      "frontiermath"
-    ],
-    "normalized_slug": "mistral-5-0-flash",
-    "assigned_eval_variant_id": "mistral-5-0-flash::max",
-    "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
-  },
-  {
-    "source_id": "epoch_ai",
-    "raw_model_name": "mistral-5-0-nano_max",
-    "count": 1,
-    "metrics": [
-      "frontiermath"
-    ],
-    "normalized_slug": "mistral-5-0-nano",
-    "assigned_eval_variant_id": "mistral-5-0-nano::max",
-    "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
   },
   {
     "source_id": "epoch_ai",
@@ -12551,31 +10419,5 @@
     "reason": "unmatched_new_model",
     "top_candidate": "qwen3-vl-plus",
     "similarity": 0.69
-  },
-  {
-    "source_id": "epoch_ai",
-    "raw_model_name": "qwen3.8-max-0902_xhigh",
-    "count": 1,
-    "metrics": [
-      "frontiermath"
-    ],
-    "normalized_slug": "qwen3-8-max",
-    "assigned_eval_variant_id": "qwen3-8-max@2026-09-02::xhigh",
-    "reason": "unmatched_new_model",
-    "top_candidate": "qwen3-max",
-    "similarity": 0.7833
-  },
-  {
-    "source_id": "epoch_ai",
-    "raw_model_name": "qwen3.8-max_xhigh",
-    "count": 1,
-    "metrics": [
-      "frontiermath"
-    ],
-    "normalized_slug": "qwen3-8-max",
-    "assigned_eval_variant_id": "qwen3-8-max::xhigh",
-    "reason": "unmatched_new_model",
-    "top_candidate": "qwen3-max",
-    "similarity": 0.7833
   }
 ]

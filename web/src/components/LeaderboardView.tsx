@@ -16,6 +16,7 @@ import type {
   AdmissionTier,
   BucketId,
   BucketMeta,
+  CostMode,
   DynamicSortKey,
   ModelEntry,
   RecomputedModelResult,
@@ -25,15 +26,20 @@ import type {
 import {
   BUCKET_COLORS,
   BUCKET_SHORT_LABELS,
+  COST_MODE_LABELS,
   EFFORT_LABELS,
+  buildPricingTooltip,
   formatContext,
   formatPct,
   formatPrice,
   formatScore,
   formatShortPrice,
   formatSpeed,
+  formatTaskCost,
+  formatTaskTokens,
   formatTtft,
   getScoreBandClass,
+  getVerbosityColorClass,
 } from "../lib/formatters";
 
 interface LeaderboardViewProps {
@@ -41,6 +47,8 @@ interface LeaderboardViewProps {
   recomputedMap: Map<string, RecomputedModelResult>;
   scoring: ScoringConfig;
   buckets: BucketMeta[];
+  costMode: CostMode;
+  onCostModeChange: (mode: CostMode) => void;
   tierTab: AdmissionTier;
   onTierTabChange: (tier: AdmissionTier) => void;
   sortKey: DynamicSortKey;
@@ -74,13 +82,29 @@ interface LeaderboardViewProps {
   onResetFilters: () => void;
 }
 
-const PRICE_OPTIONS: { label: string; value: number | null }[] = [
-  { label: "价格不限", value: null },
-  { label: "≤ $0.5/M", value: 0.5 },
-  { label: "≤ $2/M", value: 2 },
-  { label: "≤ $5/M", value: 5 },
-  { label: "≤ $15/M", value: 15 },
-];
+const PRICE_OPTIONS_BY_MODE: Record<CostMode, { label: string; value: number | null }[]> = {
+  task_cost: [
+    { label: "成本不限", value: null },
+    { label: "≤ $0.5/任务", value: 0.5 },
+    { label: "≤ $1/任务", value: 1 },
+    { label: "≤ $2/任务", value: 2 },
+    { label: "≤ $5/任务", value: 5 },
+    { label: "≤ $10/任务", value: 10 },
+  ],
+  unit_price: [
+    { label: "单价不限", value: null },
+    { label: "≤ $0.5/M", value: 0.5 },
+    { label: "≤ $2/M", value: 2 },
+    { label: "≤ $5/M", value: 5 },
+    { label: "≤ $15/M", value: 15 },
+  ],
+  task_tokens: [
+    { label: "Token 不限", value: null },
+    { label: "≤ 50K/任务", value: 50 },
+    { label: "≤ 100K/任务", value: 100 },
+    { label: "≤ 150K/任务", value: 150 },
+  ],
+};
 
 const CTX_OPTIONS: { label: string; value: number | null }[] = [
   { label: "上下文不限", value: null },
@@ -99,6 +123,10 @@ function getSortValue(
       return res.composite_score;
     case "value_utility":
       return res.value_utility;
+    case "task_cost_usd":
+      return model.pricing.task_cost_usd ?? null;
+    case "out_tokens_k":
+      return model.pricing.out_tokens_k ?? null;
     case "blended_3to1_per_1m_usd":
       return model.pricing.blended_3to1;
     case "output_tok_per_s":
@@ -125,6 +153,8 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
   recomputedMap,
   scoring,
   buckets,
+  costMode,
+  onCostModeChange,
   tierTab,
   onTierTabChange,
   sortKey,
@@ -247,8 +277,16 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
       if (onlyPareto && !r.is_pareto) return false;
       if (selectedProviders.length > 0 && !selectedProviders.includes(m.provider)) return false;
       if (maxPrice !== null) {
-        const p = m.pricing.blended_3to1;
-        if (p === null || p > maxPrice) return false;
+        if (costMode === "task_cost") {
+          const c = m.pricing.task_cost_usd;
+          if (c === null || c === undefined || c > maxPrice) return false;
+        } else if (costMode === "task_tokens") {
+          const t = m.pricing.out_tokens_k;
+          if (t === null || t === undefined || t > maxPrice) return false;
+        } else {
+          const p = m.pricing.blended_3to1;
+          if (p === null || p > maxPrice) return false;
+        }
       }
       if (minCtx !== null) {
         if (m.context_k === null || m.context_k < minCtx) return false;
@@ -327,6 +365,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
     reasoningFilter,
     onlyPareto,
     selectedProviders,
+    costMode,
     maxPrice,
     minCtx,
     searchQuery,
@@ -569,24 +608,121 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
           </td>
 
           {/* Pricing */}
-          <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">
-            {model.pricing.is_free_tier || model.pricing.blended_3to1 === 0 ? (
-              <span className="inline-block text-[11px] font-sans font-medium px-1.5 py-0.5 rounded bg-emerald-500/14 text-emerald-700 dark:text-emerald-400">
-                免费
-              </span>
-            ) : model.pricing.blended_3to1 !== null ? (
-              <div className="flex flex-col items-end">
-                <span className="text-xs font-medium text-zinc-900 dark:text-zinc-100">
-                  {formatPrice(model.pricing.blended_3to1)}
-                  <span className="text-[10px] text-zinc-400 dark:text-zinc-500">/M</span>
-                </span>
-                <span className="text-[10px] text-zinc-400 dark:text-zinc-500">
-                  入${formatShortPrice(model.pricing.input)}/出${formatShortPrice(model.pricing.output)}
-                </span>
-              </div>
-            ) : (
-              <span className="text-xs text-zinc-400 dark:text-zinc-600">—</span>
-            )}
+          <td
+            className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap"
+            title={buildPricingTooltip(model.pricing) || undefined}
+          >
+            {(() => {
+              const p = model.pricing;
+              const isFree = p.is_free_tier || p.blended_3to1 === 0;
+              const hasTaskCost = p.task_cost_usd !== null && p.task_cost_usd !== undefined;
+              const hasTokens = p.out_tokens_k !== null && p.out_tokens_k !== undefined;
+              const hasUnit = p.blended_3to1 !== null && p.blended_3to1 !== undefined;
+
+              if (isFree) {
+                return (
+                  <div className="flex flex-col items-end">
+                    <span className="inline-block text-[11px] font-sans font-medium px-1.5 py-0.5 rounded bg-emerald-500/14 text-emerald-700 dark:text-emerald-400">
+                      免费
+                    </span>
+                    {hasTokens && (
+                      <span className={`mt-0.5 text-[10px] ${getVerbosityColorClass(p.verbosity_rel)}`}>
+                        {formatTaskTokens(p.out_tokens_k)} tok
+                      </span>
+                    )}
+                  </div>
+                );
+              }
+
+              if (costMode === "unit_price") {
+                if (!hasUnit) {
+                  return <span className="text-xs text-zinc-400 dark:text-zinc-600">—</span>;
+                }
+                return (
+                  <div className="flex flex-col items-end">
+                    <span className="text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                      {formatPrice(p.blended_3to1)}
+                      <span className="text-[10px] font-normal text-zinc-400 dark:text-zinc-500">/M</span>
+                      {p.input !== null && p.output !== null && (
+                        <span className="ml-1 text-[10px] font-normal text-zinc-400 dark:text-zinc-500">
+                          入${formatShortPrice(p.input)}/出${formatShortPrice(p.output)}
+                        </span>
+                      )}
+                    </span>
+                    {(hasTaskCost || hasTokens) && (
+                      <span className="text-[10px] text-zinc-400 dark:text-zinc-500">
+                        {hasTaskCost && <span>{formatTaskCost(p.task_cost_usd)}/任务</span>}
+                        {hasTaskCost && hasTokens && <span className="mx-1">·</span>}
+                        {hasTokens && (
+                          <span className={getVerbosityColorClass(p.verbosity_rel)}>
+                            {formatTaskTokens(p.out_tokens_k)} tok
+                          </span>
+                        )}
+                      </span>
+                    )}
+                  </div>
+                );
+              }
+
+              // task_cost (default) or task_tokens mode
+              if (hasTaskCost) {
+                return (
+                  <div className="flex flex-col items-end">
+                    <span className="text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                      {formatTaskCost(p.task_cost_usd)}
+                      <span className="text-[10px] font-normal text-zinc-400 dark:text-zinc-500">
+                        /任务
+                      </span>
+                    </span>
+                    <span className="text-[10px] text-zinc-400 dark:text-zinc-500">
+                      {hasTokens && (
+                        <span
+                          className={`${getVerbosityColorClass(p.verbosity_rel)} ${
+                            costMode === "task_tokens" ? "font-semibold" : ""
+                          }`}
+                        >
+                          {formatTaskTokens(p.out_tokens_k)} tok
+                        </span>
+                      )}
+                      {hasTokens && hasUnit && <span className="mx-1">·</span>}
+                      {hasUnit && <span>${formatShortPrice(p.blended_3to1)}/M</span>}
+                    </span>
+                  </div>
+                );
+              }
+
+              // Graceful fallback when task_cost_usd is null (older preview / archive models)
+              if (hasUnit) {
+                return (
+                  <div className="flex flex-col items-end">
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-800 dark:text-zinc-200">
+                      <span>
+                        {formatPrice(p.blended_3to1)}
+                        <span className="text-[10px] font-normal text-zinc-400 dark:text-zinc-500">
+                          /M
+                        </span>
+                      </span>
+                      <span className="text-[9px] font-sans font-normal px-1 py-0.2 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">
+                        单价
+                      </span>
+                    </span>
+                    <span className="text-[10px] text-zinc-400 dark:text-zinc-500">
+                      {hasTokens ? (
+                        <span className={getVerbosityColorClass(p.verbosity_rel)}>
+                          {formatTaskTokens(p.out_tokens_k)} tok
+                        </span>
+                      ) : (
+                        <>
+                          入${formatShortPrice(p.input)}/出${formatShortPrice(p.output)}
+                        </>
+                      )}
+                    </span>
+                  </div>
+                );
+              }
+
+              return <span className="text-xs text-zinc-400 dark:text-zinc-600">—</span>;
+            })()}
           </td>
 
           {/* Speed & TTFT */}
@@ -866,14 +1002,20 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
             )}
           </div>
 
-          {/* Max Price Select */}
+          {/* Max Price / Cost / Token Select (adaptive to costMode) */}
           <select
-            aria-label="最高混合单价筛选"
+            aria-label={
+              costMode === "task_cost"
+                ? "最高每任务成本筛选"
+                : costMode === "task_tokens"
+                  ? "最高输出 Token 筛选"
+                  : "最高混合单价筛选"
+            }
             value={maxPrice === null ? "" : String(maxPrice)}
             onChange={(e) => onMaxPriceChange(e.target.value ? Number(e.target.value) : null)}
             className="h-7 px-2 text-xs rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111114] text-zinc-700 dark:text-zinc-300 focus:outline-none focus:border-sky-500 cursor-pointer"
           >
-            {PRICE_OPTIONS.map((o) => (
+            {PRICE_OPTIONS_BY_MODE[costMode].map((o) => (
               <option key={o.label} value={o.value === null ? "" : String(o.value)}>
                 {o.label}
               </option>
@@ -903,6 +1045,32 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
               重置筛选 ({activeFilterCount})
             </button>
           )}
+
+          {/* 3-Way Cost Mode Segmented Toggle (synced with Pareto & U_m) */}
+          <div
+            className="sm:ml-auto inline-flex items-center p-0.5 rounded-md bg-zinc-100 dark:bg-[#18181B] border border-zinc-200/80 dark:border-zinc-800"
+            role="group"
+            aria-label="成本口径切换"
+            title="切换定价列展示、性价比 U_m 与帕累托前沿的成本口径（综合分始终为纯能力排名）"
+          >
+            {(["task_cost", "task_tokens", "unit_price"] as const).map((mode) => {
+              const active = costMode === mode;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => onCostModeChange(mode)}
+                  className={`px-2 py-0.5 text-[11px] font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
+                    active
+                      ? "bg-white dark:bg-[#27272A] text-sky-600 dark:text-sky-400 shadow-xs"
+                      : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-100"
+                  }`}
+                >
+                  {COST_MODE_LABELS[mode].short}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
@@ -978,15 +1146,37 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                     </th>
 
                     <th className="px-3 py-2.5 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        title="3:1 读写混合单价 (0.75×入 + 0.25×出, USD / 1M tokens)"
-                        onClick={() => onSortChange("blended_3to1_per_1m_usd")}
-                        className="inline-flex items-center justify-end gap-1 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer ml-auto"
-                      >
-                        <span>价格</span>
-                        {renderSortIcon("blended_3to1_per_1m_usd")}
-                      </button>
+                      {(() => {
+                        const pricingSortKey: DynamicSortKey =
+                          costMode === "task_cost"
+                            ? "task_cost_usd"
+                            : costMode === "task_tokens"
+                              ? "out_tokens_k"
+                              : "blended_3to1_per_1m_usd";
+                        const headerLabel =
+                          costMode === "task_cost"
+                            ? "每任务成本"
+                            : costMode === "task_tokens"
+                              ? "输出 Token"
+                              : "3:1 单价";
+                        const headerTitle =
+                          costMode === "task_cost"
+                            ? "跨基准几何锚定每任务实测美元与输出 Token（悬停单元格查看分基准拆解）"
+                            : costMode === "task_tokens"
+                              ? "跨基准几何锚定每任务输出 Token 量（点击按输出量升序，越少越精炼）"
+                              : "3:1 读写混合标称单价 (0.75×入 + 0.25×出, USD / 1M tokens)";
+                        return (
+                          <button
+                            type="button"
+                            title={headerTitle}
+                            onClick={() => onSortChange(pricingSortKey)}
+                            className="inline-flex items-center justify-end gap-1 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer ml-auto"
+                          >
+                            <span>{headerLabel}</span>
+                            {renderSortIcon(pricingSortKey)}
+                          </button>
+                        );
+                      })()}
                     </th>
 
                     <th className="px-3 py-2.5 text-right whitespace-nowrap">
@@ -1004,11 +1194,17 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                     <th className="px-3 py-2.5 text-right whitespace-nowrap">
                       <button
                         type="button"
-                        title="对数性价比效用分 U_m = 综合分 − 10·log10(价格)"
+                        title={
+                          costMode === "task_cost"
+                            ? `对数性价比效用分 U_m = 综合分 − ${scoring.value_utility.beta}·log₁₀(每任务成本 / $${scoring.value_utility.task_cost_ref_usd ?? 2.0})（当前按每任务实测美元计算）`
+                            : costMode === "task_tokens"
+                              ? `对数精炼度效用分 U_m = 综合分 − ${scoring.value_utility.beta}·log₁₀(输出 Token / ${scoring.value_utility.task_tokens_ref_k ?? 80}K)（当前按输出 Token 计算）`
+                              : `对数性价比效用分 U_m = 综合分 − ${scoring.value_utility.beta}·log₁₀(3:1 标称单价 / $${scoring.value_utility.price_ref_usd})（当前按 $/1M 单价计算）`
+                        }
                         onClick={() => onSortChange("value_utility")}
                         className="inline-flex items-center justify-end gap-1 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer ml-auto"
                       >
-                        <span>性价比 U_m</span>
+                        <span>U_m · {COST_MODE_LABELS[costMode].uHint}</span>
                         {renderSortIcon("value_utility")}
                       </button>
                     </th>
@@ -1122,20 +1318,59 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                     </div>
                   </div>
 
-                  {/* Bottom Line: Price + Speed + U_m + Mini 5-Bucket Bars + Compare */}
+                  {/* Bottom Line: Cost/Token/Price + Speed + U_m + Mini 5-Bucket Bars + Compare */}
                   <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5 text-[11px] font-mono tabular-nums text-zinc-600 dark:text-zinc-400">
-                      <span>
-                        {model.pricing.is_free_tier || model.pricing.blended_3to1 === 0 ? (
-                          <span className="text-emerald-600 dark:text-emerald-400 font-sans font-medium">
-                            免费
-                          </span>
-                        ) : model.pricing.blended_3to1 !== null ? (
-                          `${formatPrice(model.pricing.blended_3to1)}/M`
-                        ) : (
-                          "—"
-                        )}
-                      </span>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-mono tabular-nums text-zinc-600 dark:text-zinc-400">
+                      {(() => {
+                        const p = model.pricing;
+                        const isFree = p.is_free_tier || p.blended_3to1 === 0;
+                        const hasTaskCost = p.task_cost_usd !== null && p.task_cost_usd !== undefined;
+                        const hasTokens = p.out_tokens_k !== null && p.out_tokens_k !== undefined;
+                        const hasUnit = p.blended_3to1 !== null && p.blended_3to1 !== undefined;
+
+                        if (isFree) {
+                          return (
+                            <span className="text-emerald-600 dark:text-emerald-400 font-sans font-medium">
+                              免费
+                            </span>
+                          );
+                        }
+                        if (costMode === "unit_price") {
+                          return (
+                            <span>
+                              {hasUnit ? `${formatPrice(p.blended_3to1)}/M` : "—"}
+                              {hasTaskCost && (
+                                <span className="text-zinc-400 dark:text-zinc-500 ml-1">
+                                  · {formatTaskCost(p.task_cost_usd)}/任
+                                </span>
+                              )}
+                            </span>
+                          );
+                        }
+                        if (hasTaskCost) {
+                          return (
+                            <span>
+                              <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                                {formatTaskCost(p.task_cost_usd)}/任
+                              </span>
+                              {hasTokens && (
+                                <span className={`ml-1 ${getVerbosityColorClass(p.verbosity_rel)}`}>
+                                  · {formatTaskTokens(p.out_tokens_k)}
+                                </span>
+                              )}
+                            </span>
+                          );
+                        }
+                        if (hasUnit) {
+                          return (
+                            <span>
+                              {formatPrice(p.blended_3to1)}/M
+                              <span className="ml-0.5 text-[9px] font-sans text-zinc-400">单价</span>
+                            </span>
+                          );
+                        }
+                        return <span>—</span>;
+                      })()}
                       <span>{model.perf.tok_s !== null ? `${Math.round(model.perf.tok_s)} t/s` : "—"}</span>
                       <span className="inline-flex items-center gap-0.5">
                         {res.is_pareto && (

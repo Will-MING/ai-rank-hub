@@ -4,6 +4,7 @@ import type {
   AdmissionTier,
   ArchivePayload,
   BucketId,
+  CostMode,
   DynamicSortKey,
   LatestRankingsPayload,
   ModelEntry,
@@ -14,6 +15,7 @@ import { FALLBACK_PAYLOAD } from "./data/fallbackData";
 import {
   buildUrlSearch,
   detectMatchingPreset,
+  isAscendingDefaultSort,
   parseUrlState,
   syncUrlSafely,
   weightsToSliderValues,
@@ -215,14 +217,14 @@ export default function App() {
 
   // Single isomorphic scoring engine driving ALL views (<1ms)
   const recomputedMap = useMemo(
-    () => recomputeAll(allModels, recipe.rawWeights, payload.scoring),
-    [allModels, recipe.rawWeights, payload.scoring]
+    () => recomputeAll(allModels, recipe.rawWeights, payload.scoring, recipe.costMode),
+    [allModels, recipe.rawWeights, payload.scoring, recipe.costMode]
   );
 
   // Baseline default weights recomputation to compute preview-shifted count
   const defaultRecomputedMap = useMemo(
-    () => recomputeAll(allModels, payload.scoring.default_weights, payload.scoring),
-    [allModels, payload.scoring]
+    () => recomputeAll(allModels, payload.scoring.default_weights, payload.scoring, recipe.costMode),
+    [allModels, payload.scoring, recipe.costMode]
   );
 
   const shiftedCount = useMemo(() => {
@@ -273,13 +275,33 @@ export default function App() {
   }, [recipe, payload.scoring, showToast]);
 
   // Handlers
+  const handleCostModeChange = useCallback((mode: CostMode) => {
+    setRecipe((prev) => {
+      if (prev.costMode === mode) return prev;
+      const isCostSort =
+        prev.sortKey === "task_cost_usd" ||
+        prev.sortKey === "out_tokens_k" ||
+        prev.sortKey === "blended_3to1_per_1m_usd";
+      const nextSortKey: DynamicSortKey = isCostSort
+        ? mode === "task_cost"
+          ? "task_cost_usd"
+          : mode === "task_tokens"
+            ? "out_tokens_k"
+            : "blended_3to1_per_1m_usd"
+        : prev.sortKey;
+      return {
+        ...prev,
+        costMode: mode,
+        maxPrice: null,
+        sortKey: nextSortKey,
+      };
+    });
+  }, []);
+
   const handleSelectPreset = useCallback(
     (preset: WeightPreset) => {
       const sliders = weightsToSliderValues(preset.weights, payload.scoring.bucket_order);
-      const nextDir =
-        preset.default_sort === "blended_3to1_per_1m_usd" || preset.default_sort === "ttft_s"
-          ? "asc"
-          : "desc";
+      const nextDir = isAscendingDefaultSort(preset.default_sort) ? "asc" : "desc";
       setRecipe((prev) => ({
         ...prev,
         presetId: preset.id,
@@ -329,8 +351,7 @@ export default function App() {
       if (prev.sortKey === key) {
         return { ...prev, sortDir: prev.sortDir === "desc" ? "asc" : "desc" };
       }
-      const defaultDir =
-        key === "blended_3to1_per_1m_usd" || key === "ttft_s" ? "asc" : "desc";
+      const defaultDir = isAscendingDefaultSort(key) ? "asc" : "desc";
       return { ...prev, sortKey: key, sortDir: defaultDir };
     });
   }, []);
@@ -467,6 +488,8 @@ export default function App() {
             recomputedMap={recomputedMap}
             scoring={payload.scoring}
             buckets={payload.catalog.buckets}
+            costMode={recipe.costMode}
+            onCostModeChange={handleCostModeChange}
             tierTab={recipe.tierTab}
             onTierTabChange={(tierTab: AdmissionTier) =>
               setRecipe((prev) => ({ ...prev, tierTab }))
@@ -531,6 +554,9 @@ export default function App() {
             <ParetoView
               models={allModels}
               recomputedMap={recomputedMap}
+              scoring={payload.scoring}
+              costMode={recipe.costMode}
+              onCostModeChange={handleCostModeChange}
               theme={theme}
               onSelectDetail={(id) => setRecipe((prev) => ({ ...prev, detailId: id }))}
             />
@@ -552,6 +578,8 @@ export default function App() {
               recomputedMap={recomputedMap}
               catalog={payload.catalog}
               scoring={payload.scoring}
+              costMode={recipe.costMode}
+              onCostModeChange={handleCostModeChange}
               theme={theme}
               onAddCompare={handleAddCompare}
               onRemoveCompare={handleRemoveCompare}
@@ -614,6 +642,8 @@ export default function App() {
         catalog={payload.catalog}
         sources={payload.sources}
         scoring={payload.scoring}
+        costMode={recipe.costMode}
+        onCostModeChange={handleCostModeChange}
         isCompared={detailModel ? recipe.compareIds.includes(detailModel.eval_variant_id) : false}
         canCompareMore={recipe.compareIds.length < 4}
         onToggleCompare={handleToggleCompare}

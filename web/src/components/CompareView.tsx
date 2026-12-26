@@ -12,19 +12,24 @@ import {
 import { Plus, Trash2, X } from "lucide-react";
 import type {
   CatalogMeta,
+  CostMode,
   ModelEntry,
   RecomputedModelResult,
   ScoringConfig,
 } from "../types/rankings";
 import {
   BUCKET_SHORT_LABELS,
+  COST_MODE_LABELS,
   EFFORT_LABELS,
   formatContext,
   formatMetricRaw,
   formatPct,
   formatPrice,
+  formatRelMult,
   formatScore,
   formatSpeed,
+  formatTaskCost,
+  formatTaskTokens,
   formatTtft,
 } from "../lib/formatters";
 
@@ -34,6 +39,8 @@ interface CompareViewProps {
   recomputedMap: Map<string, RecomputedModelResult>;
   catalog: CatalogMeta;
   scoring: ScoringConfig;
+  costMode: CostMode;
+  onCostModeChange: (mode: CostMode) => void;
   theme: "dark" | "light";
   onAddCompare: (id: string) => void;
   onRemoveCompare: (id: string) => void;
@@ -49,6 +56,8 @@ export const CompareView: React.FC<CompareViewProps> = ({
   recomputedMap,
   catalog,
   scoring,
+  costMode,
+  onCostModeChange,
   theme,
   onAddCompare,
   onRemoveCompare,
@@ -163,10 +172,32 @@ export const CompareView: React.FC<CompareViewProps> = ({
           x.res.shrinkage_delta < -1e-6 ? x.res.shrinkage_delta.toFixed(2) : "0.00",
       },
       {
-        label: "性价比效用分 (U_m)",
+        label: `性价比效用分 (U_m · ${COST_MODE_LABELS[costMode].uHint})`,
         higherIsBetter: true,
         rawVal: (x) => x.res.value_utility,
         format: (x) => formatScore(x.res.value_utility, 2),
+      },
+      {
+        label: "每任务实测成本 (越低越优)",
+        higherIsBetter: false,
+        rawVal: (x) => x.model.pricing.task_cost_usd ?? null,
+        format: (x) => {
+          const c = x.model.pricing.task_cost_usd;
+          if (c === null || c === undefined) return "—";
+          const rel = x.model.pricing.task_cost_rel;
+          return `${formatTaskCost(c)}/任务${rel !== null && rel !== undefined ? ` (${formatRelMult(rel)})` : ""}`;
+        },
+      },
+      {
+        label: "每任务输出 Token (越低越精炼)",
+        higherIsBetter: false,
+        rawVal: (x) => x.model.pricing.out_tokens_k ?? null,
+        format: (x) => {
+          const t = x.model.pricing.out_tokens_k;
+          if (t === null || t === undefined) return "—";
+          const rel = x.model.pricing.verbosity_rel;
+          return `${formatTaskTokens(t)} tok${rel !== null && rel !== undefined ? ` (${formatRelMult(rel)})` : ""}`;
+        },
       },
       {
         label: "3:1 混合单价 (越低越优)",
@@ -216,7 +247,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
         })),
       };
     });
-  }, [selectedItems]);
+  }, [selectedItems, costMode]);
 
   const handleAdd = () => {
     if (!selectedToAdd || compareIds.length >= 4) return;
@@ -394,10 +425,30 @@ export const CompareView: React.FC<CompareViewProps> = ({
 
             {/* Key Metrics Table */}
             <div className="lg:col-span-7 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111114] overflow-hidden flex flex-col">
-              <div className="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800">
+              <div className="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                   核心指标对比（绿色高亮每行最优）
                 </h3>
+                <div
+                  className="inline-flex items-center p-0.5 rounded bg-zinc-100 dark:bg-[#18181B] border border-zinc-200/80 dark:border-zinc-800"
+                  role="group"
+                  aria-label="性价比成本口径"
+                >
+                  {(["task_cost", "task_tokens", "unit_price"] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => onCostModeChange(m)}
+                      className={`px-2 py-0.5 text-[10px] font-medium rounded transition-colors cursor-pointer ${
+                        costMode === m
+                          ? "bg-white dark:bg-[#27272A] text-sky-600 dark:text-sky-400 shadow-xs"
+                          : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
+                      }`}
+                    >
+                      {COST_MODE_LABELS[m].short}
+                    </button>
+                  ))}
+                </div>
               </div>
               <div className="overflow-x-auto flex-1">
                 <table className="w-full text-xs border-collapse">

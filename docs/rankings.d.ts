@@ -31,12 +31,15 @@ export type BucketId = BucketOrder[number];
 /** Reasoning / thinking effort tier. Variants with different tiers are NEVER merged. */
 export type EffortTier =
   | "non-thinking"
+  | "minimal"
   | "low"
   | "medium"
   | "high"
   | "xhigh"
   | "max"
   | "default";
+
+export type CostMode = "task_cost" | "unit_price" | "task_tokens";
 
 /** All 10 configured data source IDs (7 core benchmark + 1 optional benchmark + 2 metadata). */
 export type SourceId =
@@ -109,6 +112,8 @@ export type PresetId =
 export type SortField =
   | "composite_score"
   | "value_utility"
+  | "task_cost_usd"
+  | "out_tokens_k"
   | "blended_3to1_per_1m_usd"
   | "output_tok_per_s"
   | "ttft_s"
@@ -126,12 +131,26 @@ export type WeightVector = Record<BucketId, number>;
 // ============================================================================
 
 export interface ValueUtilityConfig {
-  /** Elasticity penalty per 10x price increase (default: 10.0 pts/decade). */
+  /** Elasticity penalty per 10x cost increase (default: 10.0 pts/decade). */
   beta: number;
+  /** Default cost metric for value_utility and Pareto frontier (default: "task_cost"). */
+  default_cost_mode?: CostMode;
   /** Reference blended price in USD / 1M tokens (default: 1.0). */
   price_ref_usd: number;
   /** Effective price floor in USD / 1M tokens to guard log10(0) (default: 0.05). */
   price_floor_usd: number;
+  /** Reference standardized per-task USD cost (Main-cohort geometric anchor). */
+  task_cost_ref_usd?: number;
+  /** Floor for per-task USD cost in log10(cost / ref). */
+  task_cost_floor_usd?: number;
+  /** Reference standardized output tokens per task in K tokens. */
+  task_tokens_ref_k?: number;
+  /** Floor for output tokens per task in K tokens. */
+  task_tokens_floor_k?: number;
+  /** Per-benchmark Main-cohort median task USD costs used for geometric anchoring. */
+  task_cost_medians?: Record<string, number>;
+  /** Per-benchmark Main-cohort median output tokens (K) used for geometric anchoring. */
+  task_tokens_medians_k?: Record<string, number>;
   /** When true, zero-price promotional/free tiers do not dominate commercial API Pareto curve. */
   exclude_zero_price_from_pareto: boolean;
 }
@@ -143,10 +162,14 @@ export interface ScoringConfig {
   default_prior_p35: number;
   /** Quantile used for conservative shrinkage prior (default: 0.35). */
   prior_quantile: number;
-  /** Lower bound of adaptive shrinkage alpha (default: 0.15). */
+  /** Lower bound of adaptive shrinkage alpha (default: 0.0). */
   alpha_min: number;
   /** Upper bound of adaptive shrinkage alpha (default: 0.75). */
   alpha_max: number;
+  /** Adaptive shrinkage curve: "quadratic" (v2) or "linear" (v1). */
+  shrinkage_curve?: "linear" | "quadratic";
+  /** Denominator stabilization bias for quadratic shrinkage curve (default: 0.15). */
+  shrinkage_denom_bias?: number;
   /** Minimum effective weight coverage for main leaderboard (default: 0.60). */
   main_min_coverage: number;
   /** Minimum effective weight coverage for preview zone (default: 0.25). */
@@ -241,6 +264,23 @@ export interface DatasetStats {
 // 3. Model Entities & Observations
 // ============================================================================
 
+export interface TaskCostBreakdown {
+  aa?: number;
+  lb?: number;
+  tb?: number;
+  lma_agent?: number;
+  arc2?: number;
+  da?: number;
+}
+
+export interface TaskTokenBreakdown {
+  lb?: number;
+  tb?: number;
+  lma_agent?: number;
+  oc?: number;
+  aa_est?: number;
+}
+
 export interface PricingInfo {
   /** Input token price in USD / 1M tokens. */
   input: number | null;
@@ -253,10 +293,28 @@ export interface PricingInfo {
   /** True only when blended_3to1 === 0 represents an explicitly free official API tier. */
   is_free_tier: boolean;
   source: PricingSourceId | null;
-  /** Optional LiveBench average benchmark run cost (USD per run, NOT per 1M tokens). */
+  /** LiveBench official per-question average cost (USD / question). */
   lb_avg_cost: number | null;
-  /** Optional Terminal-Bench average benchmark run cost (USD per run, NOT per 1M tokens). */
+  /** Terminal-Bench average per-trial cost (USD / trial). */
   tb_avg_cost: number | null;
+  /** Cross-benchmark standardized real per-task USD cost (anchored to Main geometric median). */
+  task_cost_usd?: number | null;
+  /** Relative per-task cost multiplier vs Main median (1.0 = median). */
+  task_cost_rel?: number | null;
+  /** Number of independent benchmarks contributing to task_cost_usd. */
+  task_cost_n?: number;
+  /** Whether task_cost_usd used primary multi-domain sources or secondary fallback. */
+  task_cost_basis?: "primary" | "secondary" | null;
+  /** Cross-benchmark standardized output tokens per task (in K tokens). */
+  out_tokens_k?: number | null;
+  /** Relative output verbosity multiplier vs Main median (1.0 = median). */
+  verbosity_rel?: number | null;
+  /** Number of independent benchmarks contributing to out_tokens_k. */
+  out_tokens_n?: number;
+  /** Per-benchmark measured USD costs per task. */
+  task_costs?: TaskCostBreakdown;
+  /** Per-benchmark measured output tokens per task (in K tokens). */
+  task_tokens_k?: TaskTokenBreakdown;
 }
 
 export interface PerfInfo {
@@ -343,9 +401,11 @@ export interface ModelEntry {
   rank_delta_7d: number | null;
   /** Main-rank change vs 30 days ago (+N means climbed N spots). null if unavailable/non-main. */
   rank_delta_30d: number | null;
-  /** Log-price value utility U_m; null if score or valid price missing. */
+  /** Log-cost value utility U_m (default: per-task USD cost); null if score or cost missing. */
   value_utility: number | null;
-  /** True if on commercial API Pareto frontier under default weights. */
+  /** Log-unit-price value utility U_unit (USD / 1M tokens) for side-by-side reference. */
+  value_utility_unit?: number | null;
+  /** True if on Pareto frontier under default weights and default cost mode. */
   is_pareto: boolean;
 
   // --- Cost, speed & cross-generation ruler ---

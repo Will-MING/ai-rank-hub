@@ -12,6 +12,7 @@ import {
 import type {
   BucketId,
   CatalogMeta,
+  CostMode,
   MetricMeta,
   ModelEntry,
   RecomputedModelResult,
@@ -21,15 +22,24 @@ import type {
 import {
   BUCKET_COLORS,
   BUCKET_SHORT_LABELS,
+  COST_MODE_LABELS,
   EFFORT_LABELS,
+  TASK_COST_SOURCE_LABELS,
+  TASK_COST_SOURCE_ORDER,
+  TASK_TOKEN_SOURCE_LABELS,
+  TASK_TOKEN_SOURCE_ORDER,
   formatContext,
   formatMetricCI,
   formatMetricRaw,
   formatPct,
   formatPrice,
+  formatRelMult,
   formatScore,
-  formatSpeed,
+  formatShortPrice,
+  formatTaskCost,
+  formatTaskTokens,
   formatTtft,
+  getVerbosityColorClass,
   resolveSafeMetricUrl,
 } from "../lib/formatters";
 
@@ -41,6 +51,8 @@ interface DetailDrawerProps {
   catalog: CatalogMeta;
   sources: SourceHealth[];
   scoring: ScoringConfig;
+  costMode: CostMode;
+  onCostModeChange?: (mode: CostMode) => void;
   isCompared: boolean;
   canCompareMore: boolean;
   onToggleCompare: (id: string) => void;
@@ -56,6 +68,7 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
   catalog,
   sources,
   scoring,
+  costMode,
   isCompared,
   canCompareMore,
   onToggleCompare,
@@ -307,30 +320,87 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
               </div>
             </div>
 
-            {/* KPI 3: Pricing Breakdown */}
+            {/* KPI 3: Per-Task Real Cost & Output Tokens (with unit price fallback) */}
             <div className="p-3 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-[#111114]">
-              <div className="text-[11px] text-zinc-500 dark:text-zinc-400">3:1 混合单价</div>
-              <div className="mt-1 font-mono tabular-nums text-xl font-bold text-zinc-950 dark:text-zinc-50">
-                {model.pricing.is_free_tier || model.pricing.blended_3to1 === 0 ? (
-                  <span className="text-emerald-600 dark:text-emerald-400 font-sans text-lg">免费</span>
-                ) : (
-                  formatPrice(model.pricing.blended_3to1)
-                )}
+              <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                每任务实测成本 &amp; Token
               </div>
-              <div className="mt-1 text-[10px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400 space-y-0.5">
-                {model.pricing.input !== null && (
-                  <div>
-                    入 {formatPrice(model.pricing.input)} · 出 {formatPrice(model.pricing.output)}
-                  </div>
-                )}
-                {(model.pricing.lb_avg_cost !== null || model.pricing.tb_avg_cost !== null) && (
-                  <div className="text-zinc-400 dark:text-zinc-500">
-                    {model.pricing.lb_avg_cost !== null && `LB $${model.pricing.lb_avg_cost.toFixed(1)}`}
-                    {model.pricing.lb_avg_cost !== null && model.pricing.tb_avg_cost !== null && " · "}
-                    {model.pricing.tb_avg_cost !== null && `TB $${model.pricing.tb_avg_cost.toFixed(2)}`}
-                  </div>
-                )}
-              </div>
+              {(() => {
+                const p = model.pricing;
+                const isFree = p.is_free_tier || p.blended_3to1 === 0;
+                const hasTaskCost = p.task_cost_usd !== null && p.task_cost_usd !== undefined;
+                const hasTokens = p.out_tokens_k !== null && p.out_tokens_k !== undefined;
+                const hasUnit = p.blended_3to1 !== null && p.blended_3to1 !== undefined;
+
+                if (hasTaskCost) {
+                  return (
+                    <>
+                      <div className="mt-1 font-mono tabular-nums text-xl font-bold text-zinc-950 dark:text-zinc-50">
+                        {formatTaskCost(p.task_cost_usd)}
+                        <span className="text-[11px] font-normal text-zinc-400 ml-0.5">/任务</span>
+                      </div>
+                      <div className="mt-1 text-[10px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400 space-y-0.5">
+                        {hasTokens ? (
+                          <div className={getVerbosityColorClass(p.verbosity_rel)}>
+                            {formatTaskTokens(p.out_tokens_k)} tok
+                            {p.verbosity_rel !== null && p.verbosity_rel !== undefined && (
+                              <span className="ml-1 opacity-85">
+                                ({formatRelMult(p.verbosity_rel)} 中位)
+                              </span>
+                            )}
+                          </div>
+                        ) : p.task_cost_rel !== null && p.task_cost_rel !== undefined ? (
+                          <div>相对中位 {formatRelMult(p.task_cost_rel)}</div>
+                        ) : null}
+                        {isFree ? (
+                          <div className="text-emerald-600 dark:text-emerald-400">3:1 单价 免费</div>
+                        ) : hasUnit ? (
+                          <div className="text-zinc-400 dark:text-zinc-500">
+                            3:1 单价 ${formatShortPrice(p.blended_3to1)}/M
+                            {p.input !== null && p.output !== null && (
+                              <> (入${formatShortPrice(p.input)}/出${formatShortPrice(p.output)})</>
+                            )}
+                          </div>
+                        ) : null}
+                      </div>
+                    </>
+                  );
+                }
+
+                // Fallback when task_cost_usd is null
+                return (
+                  <>
+                    <div className="mt-1 font-mono tabular-nums text-xl font-bold text-zinc-950 dark:text-zinc-50">
+                      {isFree ? (
+                        <span className="text-emerald-600 dark:text-emerald-400 font-sans text-lg">
+                          免费
+                        </span>
+                      ) : hasUnit ? (
+                        <>
+                          {formatPrice(p.blended_3to1)}
+                          <span className="text-[11px] font-normal text-zinc-400 ml-0.5">/M</span>
+                        </>
+                      ) : (
+                        "—"
+                      )}
+                    </div>
+                    <div className="mt-1 text-[10px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400 space-y-0.5">
+                      {p.input !== null && p.output !== null && (
+                        <div>
+                          入 {formatPrice(p.input)} · 出 {formatPrice(p.output)}
+                        </div>
+                      )}
+                      {hasTokens ? (
+                        <div className={getVerbosityColorClass(p.verbosity_rel)}>
+                          {formatTaskTokens(p.out_tokens_k)} tok
+                        </div>
+                      ) : (
+                        <div className="text-zinc-400 dark:text-zinc-500">暂无实测任务成本</div>
+                      )}
+                    </div>
+                  </>
+                );
+              })()}
             </div>
 
             {/* KPI 4: Speed & TTFT */}
@@ -342,7 +412,10 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
                   <span className="text-[11px] font-normal text-zinc-400 ml-1">tok/s</span>
                 )}
               </div>
-              <div className="mt-1 text-[11px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
+              <div
+                className="mt-1 text-[11px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400"
+                title={`当前性价比口径：${COST_MODE_LABELS[costMode].label}`}
+              >
                 TTFT {formatTtft(model.perf.ttft_s)}
                 {result.value_utility !== null && ` · U ${result.value_utility.toFixed(1)}`}
               </div>
@@ -498,6 +571,166 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
               </div>
             </div>
           </section>
+
+          {/* Real Per-Task Cost & Output Token Breakdown */}
+          {(() => {
+            const p = model.pricing;
+            const costEntries = TASK_COST_SOURCE_ORDER.map((k) => {
+              const val = p.task_costs?.[k];
+              if (typeof val !== "number" || !Number.isFinite(val)) return null;
+              const med = scoring.value_utility.task_cost_medians?.[k];
+              const rel = med && med > 0 ? val / med : null;
+              return { key: k, label: TASK_COST_SOURCE_LABELS[k], val, rel };
+            }).filter(
+              (x): x is { key: (typeof TASK_COST_SOURCE_ORDER)[number]; label: string; val: number; rel: number | null } =>
+                x !== null
+            );
+
+            const tokenEntries = TASK_TOKEN_SOURCE_ORDER.map((k) => {
+              const val = p.task_tokens_k?.[k];
+              if (typeof val !== "number" || !Number.isFinite(val)) return null;
+              const med = scoring.value_utility.task_tokens_medians_k?.[k];
+              const rel = med && med > 0 ? val / med : null;
+              return { key: k, label: TASK_TOKEN_SOURCE_LABELS[k], val, rel };
+            }).filter(
+              (x): x is { key: (typeof TASK_TOKEN_SOURCE_ORDER)[number]; label: string; val: number; rel: number | null } =>
+                x !== null
+            );
+
+            if (costEntries.length === 0 && tokenEntries.length === 0) return null;
+
+            return (
+              <section className="p-4 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/40 dark:bg-[#111114] space-y-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                      真实任务成本与 Token 消耗拆解
+                    </h3>
+                    <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                      各公开基准实测单题/单任务花费与输出量，右侧倍率相对主榜中位数计算
+                    </p>
+                  </div>
+                  {p.task_cost_basis === "secondary" && (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/12 text-amber-700 dark:text-amber-300 font-medium">
+                      次级基准估算
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {/* Column 1: Per-Task USD */}
+                  <div className="p-3 rounded-md border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-[#18181B] space-y-2">
+                    <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-zinc-200/70 dark:border-zinc-800/80">
+                      <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                        分基准实测美元成本
+                      </span>
+                      {p.task_cost_usd !== null && p.task_cost_usd !== undefined && (
+                        <span className="font-mono tabular-nums text-xs font-semibold text-sky-600 dark:text-sky-400">
+                          {formatTaskCost(p.task_cost_usd)}/任务
+                          {p.task_cost_rel !== null && p.task_cost_rel !== undefined && (
+                            <span className="ml-1 text-[10px] font-normal text-zinc-400">
+                              ({formatRelMult(p.task_cost_rel)})
+                            </span>
+                          )}
+                        </span>
+                      )}
+                    </div>
+                    {costEntries.length > 0 ? (
+                      <div className="space-y-1.5">
+                        {costEntries.map((item) => {
+                          const relClass =
+                            item.rel !== null && item.rel <= 0.65
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : item.rel !== null && item.rel >= 2.0
+                                ? "text-amber-600 dark:text-amber-400"
+                                : "text-zinc-400 dark:text-zinc-500";
+                          return (
+                            <div
+                              key={item.key}
+                              className="flex items-center justify-between gap-2 text-[11px]"
+                            >
+                              <span className="text-zinc-600 dark:text-zinc-400 truncate">
+                                {item.label}
+                              </span>
+                              <span className="font-mono tabular-nums shrink-0 flex items-baseline gap-2">
+                                <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                                  {formatTaskCost(item.val)}
+                                </span>
+                                {item.rel !== null && (
+                                  <span className={`text-[10px] w-10 text-right ${relClass}`}>
+                                    {formatRelMult(item.rel)}
+                                  </span>
+                                )}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="text-[11px] text-zinc-400 dark:text-zinc-500 py-1">
+                        暂无分基准实测美元记录
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Column 2: Output Tokens */}
+                  <div className="p-3 rounded-md border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-[#18181B] space-y-2">
+                    <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-zinc-200/70 dark:border-zinc-800/80">
+                      <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                        分基准输出 Token 消耗
+                      </span>
+                      {p.out_tokens_k !== null && p.out_tokens_k !== undefined && (
+                        <span
+                          className={`font-mono tabular-nums text-xs font-semibold ${getVerbosityColorClass(
+                            p.verbosity_rel
+                          )}`}
+                        >
+                          {formatTaskTokens(p.out_tokens_k)} tok
+                          {p.verbosity_rel !== null && p.verbosity_rel !== undefined && (
+                            <span className="ml-1 text-[10px] font-normal opacity-85">
+                              ({formatRelMult(p.verbosity_rel)})
+                            </span>
+                          )}
+                        </span>
+                      )}
+                    </div>
+                    {tokenEntries.length > 0 ? (
+                      <div className="space-y-1.5">
+                        {tokenEntries.map((item) => (
+                          <div
+                            key={item.key}
+                            className="flex items-center justify-between gap-2 text-[11px]"
+                          >
+                            <span className="text-zinc-600 dark:text-zinc-400 truncate">
+                              {item.label}
+                            </span>
+                            <span className="font-mono tabular-nums shrink-0 flex items-baseline gap-2">
+                              <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                                {formatTaskTokens(item.val)}
+                              </span>
+                              {item.rel !== null && (
+                                <span
+                                  className={`text-[10px] w-10 text-right ${getVerbosityColorClass(
+                                    item.rel
+                                  )}`}
+                                >
+                                  {formatRelMult(item.rel)}
+                                </span>
+                              )}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-[11px] text-zinc-400 dark:text-zinc-500 py-1">
+                        暂无分基准实测 Token 记录
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </section>
+            );
+          })()}
 
           {/* 21 Atomic Metrics Provenance Accordion */}
           <section className="space-y-2.5">

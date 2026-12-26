@@ -1,8 +1,8 @@
 # AI 智榜 · PrismRank（`ai-rank-hub`）评分算法与实体清洗规范
 
-- **文档版本**：`1.0.0`
-- **评分规范版本**：`scoring_version: "2026-Q4-v1"`
-- **锚点版本**：`anchors_version: "2026-12-v1"`
+- **文档版本**：`1.1.0`
+- **评分规范版本**：`scoring_version: "2026-Q4-v2"`
+- **锚点版本**：`anchors_version: "2026-12-v2"`
 - **对应契约**：[`SCHEMA.md`](./SCHEMA.md) | [`rankings.d.ts`](./rankings.d.ts) | [`PRD.md`](./PRD.md)
 
 本文档定义可直接逐行翻译为 **Python（构建引擎）** 与 **TypeScript（前端实时重算纯函数）** 的完整数学公式、伪代码、防刷榜机制、实体清洗规则与自动化单测验收标准。
@@ -14,8 +14,8 @@
 | 铁律 | 工程落点 | 本文对应章节 |
 | --- | --- | --- |
 | 1. 防嵌套重复计票 | 5 能力桶架构（20/25/25/15/15）+ 原子/复合源隔离 + 桶内 Spearman 相关性 Kish 软折扣 + `group_cap` 上限 | §4 |
-| 2. 禁止动态 Min-Max | 版本冻结的 40/85 双锚点线性缩放（顶部不封顶，底部硬截断 $\ge 0$）+ 冷启动 Robust Z-score 兜底 | §3 |
-| 3. 防刷榜 & 防弱模型沾光 | 三层准入（`main` / `preview` / `library`）+ 双向保守收缩 $\mu_0(m)=\min(P_{35},\bar{S}_m^{\text{obs}})$ + $\alpha(C_m)=\text{clip}(1-C_m,0.15,0.75)$ | §5 |
+| 2. 禁止动态 Min-Max | 多源共享队列线性等值校准（Shared-Cohort Linear Equating）后冻结的 40/85 双锚点线性缩放（含物理下界 $\ge 0$、顶部不封顶）+ 冷启动 Robust Z-score 兜底 | §3 |
+| 3. 防刷榜 & 防弱模型沾光 | 三层准入（`main` / `preview` / `library`）+ 双向保守收缩 $\mu_0(m)=\min(P_{35},\bar{S}_m^{\text{obs}})$ + 平滑二次收缩 $\alpha(C_m)=\text{clip}((1-C_m)^2/(C_m+0.15),0.0,0.75)$ | §5 |
 | 4. 三层 ID & 前后端零漂移 | `family_id` / `checkpoint_id` / `eval_variant_id` + 同构纯函数 `recomputeAll()`，默认权重误差 $< 0.01$（目标 $< 0.001$） | §6, §8 |
 
 ---
@@ -298,25 +298,25 @@ $$
 
 ---
 
-## 6. 性价比效用分 $U_m$ 与帕累托前沿（Stage 6）
+## 6. 性价比效用分 $U_m$ 与帕累托前沿（Stage 6 · v2 升级）
 
-### 6.1 混合单价与价格下界
+### 6.1 跨榜几何锚定每任务成本与输出 Token 消耗（默认 `"task_cost"`）
 
-$$
-P_m = \text{pricing.blended\_3to1} = \frac{3 \cdot P_{\text{in}} + 1 \cdot P_{\text{out}}}{4} \quad (\text{USD / 1M tokens})
-$$
-- 当 `P_m === null`（如仅开源权重无商业 API 报价）：$U_m = \text{null}$，不参与商业 API 帕累托前沿。
-- 有效价格下界保护：$P_m^{\text{eff}} = \max(P_m,\; P_{\text{floor}})$，其中 $P_{\text{floor}} = 0.05$ USD/1M（杜绝 $\log_{10}(0)$ 异常）。
+为避免思考模型“低标称单价但高 Token 消耗”造成的性价比扭曲，`2026-Q4-v2` 支持三种成本口径（`CostMode = "task_cost" | "task_tokens" | "unit_price"`），默认使用 **`"task_cost"`**：
+- **核心多域每任务实测成本源（4 源）**：AA Intelligence Index (`aa`)、LiveBench 2.0 每题成本 (`lb`)、Terminal-Bench 4.1 每任务成本 (`tb`)、LMArena Agent P50 (`lma_agent`)；若均缺失则回退至次级源 ARC-AGI-2 (`arc2`) / DesignArena (`da`)。
+- 对各源取主榜队列中位数 $M_k$，取核心源几何均值为基准任务成本 $C_{\text{ref}}$，模型相对成本倍率为 $R_m = \exp\big(\frac{1}{|K_m|}\sum_{k\in K_m}\ln(c_{m,k}/M_k)\big)$，标准化每任务成本为 $\text{task\_cost\_usd}_m = R_m \cdot C_{\text{ref}}$。
+- 同理对直接实测输出 Token 源（`lb`、`tb`、`lma_agent`、`oc`，回退 `aa_est`）计算相对话痨度 `verbosity_rel` 与标准每任务输出 Token 量 `out_tokens_k`。
+- 传统 3:1 混合单价 $P_m = (3 P_{\text{in}} + P_{\text{out}})/4$ 保留作为辅助显示与一键切换口径（`"unit_price"`）。
 
 ### 6.2 对数性价比效用分 $U_m$
 
-默认参数：$\beta = 10.0$（分/数量级），$P_{\text{ref}} = 1.00$ USD/1M：
+对激活口径的成本量 $C_m$ 与参照基线 $C_{\text{ref}}$、下界 $C_{\text{floor}}$（默认 $\beta = 10.0$ 分/数量级）：
 
 $$
-U_m = \hat{S}_m - \beta \cdot \log_{10}\!\left(\frac{P_m^{\text{eff}}}{P_{\text{ref}}}\right)
+U_m = \hat{S}_m - \beta \cdot \log_{10}\!\left(\frac{\max(C_m,\; C_{\text{floor}})}{C_{\text{ref}}}\right)
 $$
 
-**直观含义**：价格每贵 **10 倍**，模型能力分必须高出 **+10 分** 才能维持同等性价比效用 $U_m$（例：$\$1$ 得 80 分 $\equiv$ $\$10$ 得 90 分 $\equiv$ $\$0.1$ 得 70 分，均为 $U_m = 80.0$）。
+**直观含义**：每任务实际开销（或选定口径成本）每贵 **10 倍**，模型能力分必须高出 **+10 分** 才能维持同等性价比效用 $U_m$。默认综合能力榜（`composite_score`）保持纯能力评估，仅在性价比排序与帕累托前沿引入成本维度。
 
 ### 6.3 商业 API 帕累托前沿判定
 

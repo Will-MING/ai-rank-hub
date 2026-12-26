@@ -1,5 +1,5 @@
 schema_version: "1.0.0"
-scoring_version: "2026-Q4-v1"
+scoring_version: "2026-Q4-v2"
 
 defaults:
   timeout_seconds: 25
@@ -22,8 +22,10 @@ scoring:
     chinese: 0.15
     composite_scale: 0.15
   prior_quantile: 0.35
-  alpha_min: 0.15
+  alpha_min: 0.0
   alpha_max: 0.75
+  shrinkage_curve: "quadratic"
+  shrinkage_denom_bias: 0.15
   main_min_coverage: 0.60
   preview_min_coverage: 0.25
   main_min_buckets: 3
@@ -31,8 +33,13 @@ scoring:
   corr_lambda: 1.0
   value_utility:
     beta: 10.0
+    default_cost_mode: "task_cost"
     price_ref_usd: 1.0
     price_floor_usd: 0.05
+    task_cost_ref_usd: 2.0
+    task_cost_floor_usd: 0.05
+    task_tokens_ref_k: 80.0
+    task_tokens_floor_k: 2.0
     exclude_zero_price_from_pareto: true
   drift_tolerance: 0.01
   payload_warn_bytes: 250000
@@ -112,7 +119,7 @@ presets:
     suggested_max_price: null
   - id: value_pick
     label_zh: "极致性价比"
-    description_zh: "维持均衡能力口径，默认按对数性价比效用分 U_m 排序"
+    description_zh: "维持均衡能力口径，默认按每任务实测成本的对数性价比效用分 U_m 排序"
     weights:
       human_pref: 0.20
       reasoning_math: 0.25
@@ -120,7 +127,7 @@ presets:
       chinese: 0.15
       composite_scale: 0.15
     default_sort: value_utility
-    suggested_max_price: 5.0
+    suggested_max_price: null
 
 metrics:
   # --- human_pref (2 core + 2 optional; core sum = 1.00) ---
@@ -135,9 +142,9 @@ metrics:
     raw_scale: "elo"
     guess_floor: false
     initial_quality: 1.00
-    base_weight: 0.75
+    base_weight: 0.70
     correlation_group: arena_text
-    group_cap: 0.85
+    group_cap: 0.80
     transform: identity
     higher_is_better: true
     is_composite_source: false
@@ -152,9 +159,9 @@ metrics:
     raw_scale: "0-100"
     guess_floor: false
     initial_quality: 0.95
-    base_weight: 0.25
+    base_weight: 0.30
     correlation_group: lb_design
-    group_cap: 0.35
+    group_cap: 0.40
     transform: identity
     higher_is_better: true
     is_composite_source: false
@@ -401,7 +408,7 @@ metrics:
     higher_is_better: true
     is_composite_source: false
 
-  # --- chinese (3 core; core sum = 1.00) ---
+  # --- chinese (2 core + 1 optional; core sum = 1.00) ---
   opencompass_cn_overall:
     bucket_id: chinese
     source_id: opencompass
@@ -413,27 +420,27 @@ metrics:
     raw_scale: "0-100"
     guess_floor: false
     initial_quality: 1.00
-    base_weight: 0.45
+    base_weight: 0.60
     correlation_group: oc_cn
-    group_cap: 0.65
+    group_cap: 0.70
     transform: identity
     higher_is_better: true
     is_composite_source: true
-    overlap_note: "司南综合均分，与司南推理分项同属 oc_cn 相关组并受 group_cap=0.65 约束"
+    overlap_note: "司南 V3.0 综合均分，与可选的司南推理分项同属 oc_cn 相关组并受 group_cap=0.70 约束"
   opencompass_cn_reasoning:
     bucket_id: chinese
     source_id: opencompass
     label_zh: "司南中文推理"
     label_en: "OpenCompass Reasoning"
-    role: core
-    counts_toward_coverage: true
+    role: optional
+    counts_toward_coverage: false
     unit: pct
     raw_scale: "0-100"
     guess_floor: false
-    initial_quality: 0.95
-    base_weight: 0.20
+    initial_quality: 0.85
+    base_weight: 0.15
     correlation_group: oc_cn
-    group_cap: 0.65
+    group_cap: 0.70
     transform: identity
     higher_is_better: true
     is_composite_source: false
@@ -448,9 +455,9 @@ metrics:
     raw_scale: "elo"
     guess_floor: false
     initial_quality: 0.95
-    base_weight: 0.35
+    base_weight: 0.40
     correlation_group: arena_zh
-    group_cap: 0.50
+    group_cap: 0.55
     transform: identity
     higher_is_better: true
     is_composite_source: false

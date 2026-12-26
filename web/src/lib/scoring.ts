@@ -1,16 +1,25 @@
 import type {
   AdmissionTier,
   BucketId,
+  CostMode,
   ModelEntry,
   RecomputedBucketContribution,
   RecomputedModelResult,
   ScoringConfig,
+  ValueUtilityConfig,
   WeightVector,
 } from "../types/rankings";
+
 const EPS = 1e-9;
+
 function clip(x: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, x));
 }
+
+function isFiniteNum(v: unknown): v is number {
+  return typeof v === "number" && Number.isFinite(v);
+}
+
 /** Exact Type-7 linear interpolation percentile (matches numpy.percentile default). */
 export function percentileType7(values: number[], q: number): number {
   if (values.length === 0) return 0;
@@ -21,6 +30,7 @@ export function percentileType7(values: number[], q: number): number {
   const next = Math.min(i + 1, sorted.length - 1);
   return sorted[i] + frac * (sorted[next] - sorted[i]);
 }
+
 export function normalizeWeights(
   raw: WeightVector,
   cfg: ScoringConfig
@@ -35,14 +45,55 @@ export function normalizeWeights(
   }
   return out;
 }
+
+function computeShrinkageAlpha(coverage: number, cfg: ScoringConfig): number {
+  const alphaMin = cfg.alpha_min ?? 0.0;
+  const alphaMax = cfg.alpha_max ?? 0.75;
+  if (cfg.shrinkage_curve === "quadratic") {
+    const denomBias = Math.max(1e-6, cfg.shrinkage_denom_bias ?? 0.15);
+    const rawAlpha = ((1 - coverage) * (1 - coverage)) / (coverage + denomBias);
+    return clip(rawAlpha, alphaMin, alphaMax);
+  }
+  return clip(1 - coverage, alphaMin, alphaMax);
+}
+
+export function extractCostMetric(
+  model: ModelEntry,
+  costMode: CostMode,
+  vuCfg: ValueUtilityConfig
+): { value: number | null; ref: number; floor: number } {
+  const p = model.pricing;
+  if (costMode === "task_cost") {
+    return {
+      value: isFiniteNum(p?.task_cost_usd) ? p.task_cost_usd : null,
+      ref: vuCfg.task_cost_ref_usd ?? 2.0,
+      floor: vuCfg.task_cost_floor_usd ?? 0.05,
+    };
+  }
+  if (costMode === "task_tokens") {
+    return {
+      value: isFiniteNum(p?.out_tokens_k) ? p.out_tokens_k : null,
+      ref: vuCfg.task_tokens_ref_k ?? 80.0,
+      floor: vuCfg.task_tokens_floor_k ?? 2.0,
+    };
+  }
+  return {
+    value: isFiniteNum(p?.blended_3to1) ? p.blended_3to1 : null,
+    ref: vuCfg.price_ref_usd ?? 1.0,
+    floor: vuCfg.price_floor_usd ?? 0.05,
+  };
+}
+
 export function recomputeAll(
   models: ModelEntry[],
   rawWeights: WeightVector,
-  cfg: ScoringConfig
+  cfg: ScoringConfig,
+  costMode?: CostMode
 ): Map<string, RecomputedModelResult> {
   const W = normalizeWeights(rawWeights, cfg);
   const activeBuckets = cfg.bucket_order.filter((b) => W[b] > EPS);
   const requiredBuckets = Math.min(cfg.main_min_buckets, activeBuckets.length);
+
   // Pass 1: Coverage, observed weighted mean, and tier admission
   interface Draft {
     model: ModelEntry;
@@ -83,6 +134,7 @@ export function recomputeAll(
     }
     return { model: m, coverage, coveredBuckets, obsMean, tier, effByBucket };
   });
+
   // Pass 2: Dynamic P35 prior over main cohort (fallback -> preview+main -> default_prior_p35)
   const mainObs = drafts.filter((d) => d.tier === "main" && d.obsMean !== null).map((d) => d.obsMean!);
   const previewPlusObs = drafts
@@ -94,11 +146,23 @@ export function recomputeAll(
       : previewPlusObs.length >= 5
         ? percentileType7(previewPlusObs, cfg.prior_quantile)
         : cfg.default_prior_p35;
+
   // Pass 3: Adaptive two-sided conservative shrinkage, waterfall & value utility
   const results = new Map<string, RecomputedModelResult>();
-  const { beta, price_ref_usd, price_floor_usd, exclude_zero_price_from_pareto } = cfg.value_utility;
+  const vuCfg = cfg.value_utility;
+  const beta = vuCfg.beta;
+  const excludeZero = vuCfg.exclude_zero_price_from_pareto;
+
+  let activeCostMode: CostMode = costMode ?? vuCfg.default_cost_mode ?? "unit_price";
+  if (
+    activeCostMode === "task_cost" &&
+    !models.some((m) => isFiniteNum(m.pricing?.task_cost_usd))
+  ) {
+    activeCostMode = "unit_price";
+  }
+
   for (const d of drafts) {
-    const alpha = clip(1 - d.coverage, cfg.alpha_min, cfg.alpha_max);
+    const alpha = computeShrinkageAlpha(d.coverage, cfg);
     let composite: number | null = null;
     let shrinkageDelta = 0;
     if (d.obsMean !== null) {
@@ -122,12 +186,22 @@ export function recomputeAll(
         is_covered: W[b] > EPS && bs.coverage + EPS >= cfg.bucket_covered_min,
       };
     });
-    const p = d.model.pricing.blended_3to1;
+
+    const { value: cVal, ref: cRef, floor: cFloor } = extractCostMetric(d.model, activeCostMode, vuCfg);
     let valueUtility: number | null = null;
-    if (composite !== null && p !== null) {
-      const pEff = Math.max(p, price_floor_usd);
-      valueUtility = composite - beta * Math.log10(pEff / price_ref_usd);
+    if (composite !== null && cVal !== null && cRef > 0) {
+      if (!(excludeZero && cVal <= 0 && activeCostMode !== "unit_price")) {
+        const cEff = Math.max(cVal, cFloor);
+        valueUtility = composite - beta * Math.log10(cEff / cRef);
+      }
     }
+
+    const { value: pUnit, ref: pRef, floor: pFloor } = extractCostMetric(d.model, "unit_price", vuCfg);
+    let valueUtilityUnit: number | null = null;
+    if (composite !== null && pUnit !== null && pRef > 0) {
+      valueUtilityUnit = composite - beta * Math.log10(Math.max(pUnit, pFloor) / pRef);
+    }
+
     results.set(d.model.eval_variant_id, {
       eval_variant_id: d.model.eval_variant_id,
       tier: d.tier,
@@ -141,10 +215,13 @@ export function recomputeAll(
       prior_p35: priorP35,
       shrinkage_delta: shrinkageDelta,
       value_utility: valueUtility,
+      value_utility_unit: valueUtilityUnit,
+      cost_mode: activeCostMode,
       is_pareto: false,
       waterfall,
     });
   }
+
   // Pass 4: Main ranks (deterministic tie-break)
   const mainList = [...results.values()]
     .filter((r) => r.tier === "main" && r.composite_score !== null)
@@ -161,6 +238,7 @@ export function recomputeAll(
   mainList.forEach((r, idx) => {
     r.rank = idx + 1;
   });
+
   // Pass 5: Family-best folding marker (priority: main > preview > library, then score)
   const tierRank: Record<AdmissionTier, number> = { main: 3, preview: 2, library: 1 };
   const bestByFamily = new Map<string, RecomputedModelResult>();
@@ -171,12 +249,16 @@ export function recomputeAll(
       bestByFamily.set(m.family_id, cur);
       continue;
     }
+    const curS = cur.composite_score ?? -Infinity;
+    const prevS = prev.composite_score ?? -Infinity;
     const better =
       tierRank[cur.tier] > tierRank[prev.tier] ||
       (tierRank[cur.tier] === tierRank[prev.tier] &&
-        ((cur.composite_score ?? -Infinity) > (prev.composite_score ?? -Infinity) + EPS ||
-          (Math.abs((cur.composite_score ?? -Infinity) - (prev.composite_score ?? -Infinity)) <= EPS &&
-            cur.coverage > prev.coverage + EPS)));
+        (curS > prevS + EPS ||
+          (Math.abs(curS - prevS) <= EPS && cur.coverage > prev.coverage + EPS) ||
+          (Math.abs(curS - prevS) <= EPS &&
+            Math.abs(cur.coverage - prev.coverage) <= EPS &&
+            cur.eval_variant_id.localeCompare(prev.eval_variant_id) < 0)));
     if (better) {
       bestByFamily.set(m.family_id, cur);
     }
@@ -184,18 +266,26 @@ export function recomputeAll(
   bestByFamily.forEach((r) => {
     r.is_family_best = true;
   });
-  // Pass 6: Commercial API Pareto frontier O(N log N)
+
+  // Pass 6: Pareto frontier O(N log N) on active costMode
   const modelById = new Map(models.map((m) => [m.eval_variant_id, m]));
   const paretoPool = mainList
     .map((r) => {
       const m = modelById.get(r.eval_variant_id)!;
-      const p = m.pricing.blended_3to1;
-      if (p === null) return null;
-      if (exclude_zero_price_from_pareto && p <= 0) return null;
-      return { r, pEff: Math.max(p, price_floor_usd), s: r.composite_score! };
+      const { value: cVal, floor: cFloor } = extractCostMetric(m, activeCostMode, vuCfg);
+      if (cVal === null) return null;
+      if (excludeZero && cVal <= 0) return null;
+      return { r, pEff: Math.max(cVal, cFloor), s: r.composite_score! };
     })
     .filter((x): x is { r: RecomputedModelResult; pEff: number; s: number } => x !== null)
-    .sort((a, b) => (Math.abs(a.pEff - b.pEff) > EPS ? a.pEff - b.pEff : b.s - a.s));
+    .sort((a, b) => {
+      const da = Math.round(a.pEff * 1e12);
+      const db = Math.round(b.pEff * 1e12);
+      if (da !== db) return da - db;
+      if (Math.abs(b.s - a.s) > EPS) return b.s - a.s;
+      return a.r.eval_variant_id.localeCompare(b.r.eval_variant_id);
+    });
+
   let bestScore = -Infinity;
   let lastFrontierPrice = -Infinity;
   let lastFrontierScore = -Infinity;

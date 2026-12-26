@@ -1,8 +1,8 @@
 # AI 智榜 · PrismRank（`ai-rank-hub`）数据契约与 Schema 规范
 
-- **文档版本**：`1.0.0`
+- **文档版本**：`1.1.0`
 - **对应 Schema 版本**：`schema_version: "1.0.0"`
-- **对应评分规范版本**：`scoring_version: "2026-Q4-v1"`
+- **对应评分规范版本**：`scoring_version: "2026-Q4-v2"`
 - **对应类型定义**：[`rankings.d.ts`](./rankings.d.ts)（严格 1:1 映射，任何字段变更必须同步修改两份文件并触发校验）
 - **对应算法规范**：[`ALGORITHM.md`](./ALGORITHM.md)
 - **对应产品文档**：[`PRD.md`](./PRD.md)
@@ -46,7 +46,7 @@ ai-rank-hub/
 | 3. 评测变体层（主键） | `eval_variant_id` | `<checkpoint_id>::<effort>` | `latest.json` 全局唯一主键；不同推理档位绝不合并 | `gpt-5-2@2025-12-11::xhigh` |
 
 > `effort` 允许枚举值（`EffortTier`）：
-> `"non-thinking" | "low" | "medium" | "high" | "xhigh" | "max" | "default"`
+> `"non-thinking" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max" | "default"`
 > - `non-thinking`：明确关闭思考/推理模式（如混合推理模型的非思考模式）。
 > - `default`：上游未区分或未披露推理档位时的占位档；绝不得把已知 `low`/`high` 改写为 `default` 与之合并。
 
@@ -82,11 +82,11 @@ ai-rank-hub/
   - `preview`：`0.25 <= coverage < 0.60`，或 `coverage >= 0.60` 但覆盖桶数不足；不占主榜名次。
   - `library`：`coverage < 0.25`；仅在资料库/搜索对比中展示。
 
-- **`MetricId`**（共 21 项活跃原子/受限复合指标：17 项 `core` + 4 项 `optional`）：
+- **`MetricId`**（共 21 项活跃原子/受限复合指标：16 项 `core` + 5 项 `optional`）：
   - `human_pref`（2 core + 2 optional）：`lmarena_overall`、`livebench_design`、`lmarena_webdev`*(optional)*、`design_arena_elo`*(optional)*
   - `reasoning_math`（5 core + 1 optional）：`livebench_reasoning`、`livebench_research`、`frontiermath`、`arc_agi_2`、`lmarena_math`、`arc_agi_3`*(optional)*
   - `coding_agent`（5 core + 1 optional）：`terminal_bench_4`、`livebench_coding`、`livebench_agentic_coding`、`livebench_data_analysis`、`lmarena_coding`、`lmarena_agent`*(optional)*
-  - `chinese`（3 core）：`opencompass_cn_overall`、`opencompass_cn_reasoning`、`lmarena_chinese`
+  - `chinese`（2 core + 1 optional）：`opencompass_cn_overall`、`lmarena_chinese`、`opencompass_cn_reasoning`*(optional)*
   - `composite_scale`（2 core）：`aa_intelligence_index`、`epoch_eci`
 
 - **`MetricRole`**：`"core" | "optional"`
@@ -97,7 +97,8 @@ ai-rank-hub/
   - `PricingSourceId`：`"models_dev" | "openrouter" | "artificial_analysis"`
   - `PerfSourceId`：`"artificial_analysis" | "opencompass"`
 - **`PresetId`**：`"balanced" | "coding_agent" | "reasoning_math" | "chinese_daily" | "value_pick"`
-- **`SortField`**：`"composite_score" | "value_utility" | "blended_3to1_per_1m_usd" | "output_tok_per_s" | "ttft_s" | "epoch_eci" | "release_date"`（前端亦允许按任意 `MetricId` 或 `BucketId` 动态排序）
+- **`CostMode`**：`"task_cost" | "unit_price" | "task_tokens"`（默认 `"task_cost"`，按跨榜几何锚定的每任务实测美元计算 `value_utility` 与帕累托前沿）
+- **`SortField`**：`"composite_score" | "value_utility" | "task_cost_usd" | "out_tokens_k" | "blended_3to1_per_1m_usd" | "output_tok_per_s" | "ttft_s" | "epoch_eci" | "release_date"`（前端亦允许按任意 `MetricId` 或 `BucketId` 动态排序）
 
 ---
 

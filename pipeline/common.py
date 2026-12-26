@@ -39,7 +39,7 @@ CORRELATION_AUDIT_JSON: Path = REPORTS_DIR / "correlation_audit.json"
 ALIAS_MATCHES_JSON: Path = REPORTS_DIR / "alias_matches.json"
 
 SCHEMA_VERSION: str = "1.0.0"
-SCORING_VERSION: str = "2026-Q4-v1"
+SCORING_VERSION: str = "2026-Q4-v2"
 
 BUCKET_ORDER: tuple[str, ...] = (
     "human_pref",
@@ -64,6 +64,7 @@ SOURCE_IDS: tuple[str, ...] = (
 
 EFFORT_TIERS: tuple[str, ...] = (
     "non-thinking",
+    "minimal",
     "low",
     "medium",
     "high",

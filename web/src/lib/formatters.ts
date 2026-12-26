@@ -1,10 +1,14 @@
 import type {
   BucketId,
+  CostMode,
   EffortTier,
   MetricUnit,
+  PricingInfo,
   SourceHealth,
   SourceStatus,
   SourceTier,
+  TaskCostBreakdown,
+  TaskTokenBreakdown,
 } from "../types/rankings";
 
 export const BUCKET_SHORT_LABELS: Record<BucketId, string> = {
@@ -25,12 +29,73 @@ export const BUCKET_COLORS: Record<BucketId, string> = {
 
 export const EFFORT_LABELS: Record<EffortTier, string> = {
   "non-thinking": "非推理",
+  minimal: "Minimal",
   low: "Low",
   medium: "Med",
   high: "High",
   xhigh: "xHigh",
   max: "Max",
   default: "Default",
+};
+
+export const COST_MODE_LABELS: Record<
+  CostMode,
+  { short: string; label: string; uHint: string }
+> = {
+  task_cost: { short: "每任务成本", label: "每任务实测成本", uHint: "任务成本" },
+  task_tokens: { short: "输出 Token", label: "每任务输出 Token", uHint: "Token" },
+  unit_price: { short: "$/1M 单价", label: "$/1M 标称单价", uHint: "单价" },
+};
+
+export const TASK_COST_SOURCE_ORDER: readonly (keyof TaskCostBreakdown)[] = [
+  "aa",
+  "lb",
+  "tb",
+  "lma_agent",
+  "arc2",
+  "da",
+];
+
+export const TASK_COST_SOURCE_LABELS: Record<keyof TaskCostBreakdown, string> = {
+  aa: "AA",
+  lb: "LiveBench/题",
+  tb: "TB 4.1",
+  lma_agent: "LMArena Agent P50",
+  arc2: "ARC-AGI-2",
+  da: "DesignArena",
+};
+
+const TASK_COST_TOOLTIP_LABELS: Record<keyof TaskCostBreakdown, { prefix: string; suffix?: string }> = {
+  aa: { prefix: "AA" },
+  lb: { prefix: "LB", suffix: "/题" },
+  tb: { prefix: "TB" },
+  lma_agent: { prefix: "Agent" },
+  arc2: { prefix: "ARC2" },
+  da: { prefix: "DA" },
+};
+
+export const TASK_TOKEN_SOURCE_ORDER: readonly (keyof TaskTokenBreakdown)[] = [
+  "lb",
+  "tb",
+  "lma_agent",
+  "oc",
+  "aa_est",
+];
+
+export const TASK_TOKEN_SOURCE_LABELS: Record<keyof TaskTokenBreakdown, string> = {
+  lb: "LiveBench",
+  tb: "TB 4.1",
+  lma_agent: "LMArena Agent",
+  oc: "OpenCompass",
+  aa_est: "AA 估算",
+};
+
+const TASK_TOKEN_TOOLTIP_LABELS: Record<keyof TaskTokenBreakdown, string> = {
+  lb: "LB",
+  tb: "TB",
+  lma_agent: "Agent",
+  oc: "OC",
+  aa_est: "AA估",
 };
 
 export const PROVIDER_COLORS: Record<string, string> = {
@@ -85,6 +150,80 @@ export function formatShortPrice(val: number | null | undefined): string {
   if (val < 1) return val.toFixed(2);
   if (Number.isInteger(val)) return val.toString();
   return val.toFixed(val < 10 ? 2 : 1);
+}
+
+export function formatTaskCost(val: number | null | undefined): string {
+  if (val === null || val === undefined || Number.isNaN(val)) return "—";
+  if (val === 0) return "$0";
+  if (val < 0.1) return `$${val.toFixed(3)}`;
+  return `$${val.toFixed(2)}`;
+}
+
+export function formatTaskTokens(k: number | null | undefined): string {
+  if (k === null || k === undefined || Number.isNaN(k)) return "—";
+  if (k >= 1000) {
+    return `${(k / 1000).toFixed(1)}M`;
+  }
+  return `${k.toFixed(1)}K`;
+}
+
+export function formatRelMult(rel: number | null | undefined): string {
+  if (rel === null || rel === undefined || Number.isNaN(rel)) return "—";
+  if (rel < 1) return `${rel.toFixed(2)}×`;
+  return `${rel.toFixed(1)}×`;
+}
+
+export function getVerbosityColorClass(rel: number | null | undefined): string {
+  if (rel === null || rel === undefined || Number.isNaN(rel)) {
+    return "text-zinc-500 dark:text-zinc-400";
+  }
+  if (rel <= 0.65) return "text-emerald-600 dark:text-emerald-400";
+  if (rel >= 1.6) return "text-amber-600 dark:text-amber-400";
+  return "text-zinc-500 dark:text-zinc-400";
+}
+
+export function buildPricingTooltip(pricing: PricingInfo): string {
+  const parts: string[] = [];
+
+  if (pricing.task_costs) {
+    const costItems: string[] = [];
+    for (const k of TASK_COST_SOURCE_ORDER) {
+      const v = pricing.task_costs[k];
+      if (typeof v === "number" && Number.isFinite(v)) {
+        const meta = TASK_COST_TOOLTIP_LABELS[k];
+        costItems.push(`${meta.prefix} ${formatTaskCost(v)}${meta.suffix ?? ""}`);
+      }
+    }
+    if (costItems.length > 0) {
+      const basisNote = pricing.task_cost_basis === "secondary" ? " [次级估算]" : "";
+      parts.push(`${costItems.join(" · ")}${basisNote}`);
+    }
+  }
+
+  if (pricing.task_tokens_k) {
+    const tokItems: string[] = [];
+    for (const k of TASK_TOKEN_SOURCE_ORDER) {
+      const v = pricing.task_tokens_k[k];
+      if (typeof v === "number" && Number.isFinite(v)) {
+        tokItems.push(`${TASK_TOKEN_TOOLTIP_LABELS[k]} ${formatTaskTokens(v)}`);
+      }
+    }
+    if (tokItems.length > 0) {
+      parts.push(`输出 Token: ${tokItems.join(" · ")}`);
+    }
+  }
+
+  if (pricing.is_free_tier || pricing.blended_3to1 === 0) {
+    parts.push("3:1 单价 免费");
+  } else if (pricing.blended_3to1 !== null && pricing.blended_3to1 !== undefined) {
+    const ioPart =
+      pricing.input !== null && pricing.output !== null
+        ? ` (入$${formatShortPrice(pricing.input)}/出$${formatShortPrice(pricing.output)})`
+        : "";
+    parts.push(`3:1 单价 $${formatShortPrice(pricing.blended_3to1)}/M${ioPart}`);
+  }
+
+  return parts.join(" | ");
 }
 
 export function formatSpeed(val: number | null | undefined): string {

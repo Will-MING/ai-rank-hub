@@ -94,6 +94,7 @@ def _empty_model_entry(ent: ResolvedEntity) -> dict[str, Any]:
         "rank_delta_7d": None,
         "rank_delta_30d": None,
         "value_utility": None,
+        "value_utility_unit": None,
         "is_pareto": False,
         "pricing": {
             "input": None,
@@ -104,6 +105,15 @@ def _empty_model_entry(ent: ResolvedEntity) -> dict[str, Any]:
             "source": None,
             "lb_avg_cost": None,
             "tb_avg_cost": None,
+            "task_cost_usd": None,
+            "task_cost_rel": None,
+            "task_cost_n": 0,
+            "task_cost_basis": None,
+            "out_tokens_k": None,
+            "verbosity_rel": None,
+            "out_tokens_n": 0,
+            "task_costs": {},
+            "task_tokens_k": {},
         },
         "perf": {
             "tok_s": None,
@@ -113,7 +123,7 @@ def _empty_model_entry(ent: ResolvedEntity) -> dict[str, Any]:
         "epoch_eci": None,
         "buckets": {},
         "metrics": {},
-        "_pricing_prio": 0,
+        "_pricing_prio": (0, 0, 0),
         "_perf_prio": 0,
         "_has_explicit_open_weight": ent.is_open_weights is not None,
         "_external_ids": dict(ent.external_ids),
@@ -122,7 +132,78 @@ def _empty_model_entry(ent: ResolvedEntity) -> dict[str, Any]:
     }
 
 
-def _merge_meta_into_model(model: dict[str, Any], rec: ModelMetaRecord, ent: ResolvedEntity) -> None:
+def _record_task_telemetry(
+    model: dict[str, Any],
+    source_id: str,
+    extra: dict[str, Any] | None,
+    *,
+    output_speed_tps: float | None = None,
+    n_trials: int | None = None,
+    metric_id: str | None = None,
+) -> None:
+    """Attach exact-variant benchmark per-task USD cost and output tokens (in K tokens)."""
+    if not extra:
+        return
+    pricing = model["pricing"]
+    tc = pricing.setdefault("task_costs", {})
+    tt = pricing.setdefault("task_tokens_k", {})
+
+    def _set_pos(d: dict[str, float], key: str, val: Any, decimals: int = 4, div: float = 1.0) -> None:
+        if key in d or not is_finite_number(val):
+            return
+        num = float(val) / div
+        if num > 0.0:
+            d[key] = round(num, decimals)
+
+    if source_id == "artificial_analysis":
+        _set_pos(tc, "aa", extra.get("aa_cost_per_task_usd"), 4)
+        t_s = extra.get("aa_time_per_task_s")
+        spd = output_speed_tps or (model.get("perf") or {}).get("tok_s")
+        if is_finite_number(t_s) and float(t_s) > 0.0 and is_finite_number(spd) and float(spd) > 0.0:
+            _set_pos(tt, "aa_est", float(t_s) * float(spd), 1, div=1000.0)
+    elif source_id == "livebench":
+        lb_c = extra.get("lb_cost_per_q")
+        if lb_c is None:
+            lb_c = extra.get("lb_avg_cost")
+        _set_pos(tc, "lb", lb_c, 4)
+        if pricing["lb_avg_cost"] is None and is_finite_number(lb_c) and float(lb_c) >= 0.0:
+            pricing["lb_avg_cost"] = round(float(lb_c), 4)
+        lb_tok = extra.get("lb_out_tok_per_q")
+        if lb_tok is None:
+            lb_tok = extra.get("avg_output_tokens")
+        _set_pos(tt, "lb", lb_tok, 1, div=1000.0)
+    elif source_id == "terminal_bench":
+        tb_c = extra.get("tb_avg_cost")
+        _set_pos(tc, "tb", tb_c, 4)
+        if pricing["tb_avg_cost"] is None and is_finite_number(tb_c) and float(tb_c) >= 0.0:
+            pricing["tb_avg_cost"] = round(float(tb_c), 4)
+        tb_tok = extra.get("tb_out_tok_per_trial")
+        if tb_tok is None and is_finite_number(extra.get("output_tokens")) and n_trials and n_trials > 0:
+            tb_tok = float(extra["output_tokens"]) / float(n_trials)
+        _set_pos(tt, "tb", tb_tok, 1, div=1000.0)
+    elif source_id == "lmarena":
+        _set_pos(tc, "lma_agent", extra.get("agent_cost_per_task_p50_usd"), 4)
+        _set_pos(tt, "lma_agent", extra.get("agent_output_tokens_per_task_p50"), 1, div=1000.0)
+    elif source_id == "arc_prize":
+        if metric_id in (None, "arc_agi_2"):
+            _set_pos(tc, "arc2", extra.get("cost_per_task_usd"), 4)
+    elif source_id == "opencompass":
+        if extra.get("edition") in (None, "benchmark_v3"):
+            _set_pos(tt, "oc", extra.get("oc_response_tokens"), 1, div=1000.0)
+    elif source_id == "design_arena":
+        if metric_id in (None, "design_arena_elo") or extra.get("category") in (None, "website"):
+            _set_pos(tc, "da", extra.get("da_avg_cost_usd"), 4)
+
+
+def _merge_meta_into_model(
+    model: dict[str, Any],
+    rec: ModelMetaRecord,
+    ent: ResolvedEntity,
+    *,
+    match_specificity: int = 3,
+    allow_task_telemetry: bool = True,
+    allow_perf: bool = True,
+) -> None:
     if model.get("release_date") is None and rec.release_date:
         model["release_date"] = str(rec.release_date)[:10]
 
@@ -159,14 +240,19 @@ def _merge_meta_into_model(model: dict[str, Any], rec: ModelMetaRecord, ent: Res
                 model["_reasoning_options"].append(str(opt))
                 existing_opts.add(str(opt))
 
-    # Pricing (models_dev > openrouter > artificial_analysis)
+    # Pricing (specificity: exact variant 3 > checkpoint 2 > family 1; commercial > $0; models_dev > OR > AA)
     p_prio = PRICING_PRIORITY.get(rec.source_id, 0)
     if p_prio > 0 and is_finite_number(rec.price_input_per_m) and is_finite_number(rec.price_output_per_m):
         p_in = max(0.0, float(rec.price_input_per_m))
         p_out = max(0.0, float(rec.price_output_per_m))
         blended = (3.0 * p_in + p_out) / 4.0
-        if p_prio >= model["_pricing_prio"]:
-            model["_pricing_prio"] = p_prio
+        has_nonzero = 1 if (p_in > 0.0 or p_out > 0.0) else 0
+        cand_prio = (match_specificity, has_nonzero, p_prio)
+        prev_prio = model["_pricing_prio"]
+        # Use strict > on non-exact fallbacks so sibling checkpoints NEVER clobber exact checkpoint prices
+        should_update = (cand_prio > prev_prio) or (match_specificity == 3 and cand_prio == prev_prio)
+        if should_update:
+            model["_pricing_prio"] = cand_prio
             model["pricing"]["input"] = round(p_in, 4)
             model["pricing"]["output"] = round(p_out, 4)
             model["pricing"]["cached"] = (
@@ -178,16 +264,8 @@ def _merge_meta_into_model(model: dict[str, Any], rec: ModelMetaRecord, ent: Res
             model["pricing"]["is_free_tier"] = blended == 0.0
             model["pricing"]["source"] = rec.source_id
 
-    # Benchmark per-run costs if provided in extra
-    lb_cost = (rec.extra or {}).get("lb_avg_cost")
-    if model["pricing"]["lb_avg_cost"] is None and is_finite_number(lb_cost) and float(lb_cost) >= 0:
-        model["pricing"]["lb_avg_cost"] = round(float(lb_cost), 4)
-    tb_cost = (rec.extra or {}).get("tb_avg_cost")
-    if model["pricing"]["tb_avg_cost"] is None and is_finite_number(tb_cost) and float(tb_cost) >= 0:
-        model["pricing"]["tb_avg_cost"] = round(float(tb_cost), 4)
-
-    # Perf (artificial_analysis > opencompass)
-    perf_prio = PERF_PRIORITY.get(rec.source_id, 0)
+    # Perf (artificial_analysis > opencompass) — only on exact variant match!
+    perf_prio = PERF_PRIORITY.get(rec.source_id, 0) if allow_perf else 0
     if perf_prio > 0 and (
         is_finite_number(rec.output_speed_tps) or is_finite_number(rec.ttft_seconds)
     ):
@@ -198,6 +276,15 @@ def _merge_meta_into_model(model: dict[str, Any], rec: ModelMetaRecord, ent: Res
             if is_finite_number(rec.ttft_seconds) and float(rec.ttft_seconds) >= 0:
                 model["perf"]["ttft_s"] = round(float(rec.ttft_seconds), 2)
             model["perf"]["source"] = rec.source_id
+
+    # Exact-variant benchmark per-task cost & output token telemetry (never broadcast across efforts)
+    if allow_task_telemetry:
+        _record_task_telemetry(
+            model,
+            rec.source_id,
+            rec.extra,
+            output_speed_tps=rec.output_speed_tps,
+        )
 
 
 def _finalize_model_optional_fields(model: dict[str, Any]) -> dict[str, Any]:
@@ -215,6 +302,12 @@ def _finalize_model_optional_fields(model: dict[str, Any]) -> dict[str, Any]:
         model["reasoning_options"] = reasoning_opts
     if notes:
         model["notes"] = str(notes)
+    # Keep pricing payload compact by omitting empty sub-dicts
+    pricing = model.get("pricing") or {}
+    if not pricing.get("task_costs"):
+        pricing.pop("task_costs", None)
+    if not pricing.get("task_tokens_k"):
+        pricing.pop("task_tokens_k", None)
     return model
 
 
@@ -426,6 +519,9 @@ def run_pipeline(
         )
 
     shadow_defaults_to_drop: set[str] = set()
+    # Track exact relocated target variant for effort-agnostic benchmark metadata (e.g. LiveBench cost/tokens)
+    agnostic_target_by_src_cp: dict[tuple[str, str], str] = {}
+
     for cp_id, eids in cp_variants.items():
         default_eid = f"{cp_id}::default"
         if default_eid not in obs_by_variant:
@@ -438,11 +534,6 @@ def run_pipeline(
             continue
 
         preferred_effort = explicit_primary_effort.get(cp_id)
-        # Pick primary explicit flagship tier:
-        # 1) explicit aliases.yaml primary_effort override,
-        # 2) most distinct native benchmark sources (prevents 1 source with 4 tracks outranking 4 sources),
-        # 3) highest reasoning effort tier (max > xhigh > high > medium > low),
-        # 4) native metric count.
         primary_eid = max(
             explicit_eids,
             key=lambda e: (
@@ -454,19 +545,30 @@ def run_pipeline(
             ),
         )
         default_obs_map = obs_by_variant[default_eid]
+
+        # Conditional LMArena effort-agnostic attribution:
+        # If NO explicit effort variant of this checkpoint has ANY native LMArena observation
+        # (meaning LMArena never split effort tiers for this checkpoint, e.g. GLM-5.3-Flash,
+        # MiniMax-M4, DeepSeek V4 Pro), treat lmarena::default as effort-agnostic too!
+        # Conversely, if LMArena explicitly tagged effort (e.g. Claude Opus 5.6 Medium/High),
+        # NEVER merge across effort tiers.
+        any_explicit_has_lmarena = any(
+            obs.source_id == "lmarena" and not (obs.extra or {}).get("is_mirror")
+            for eid in explicit_eids
+            for _, obs in obs_by_variant.get(eid, {}).values()
+        )
+        cp_agnostic_sources = set(effort_agnostic_sources)
+        if not any_explicit_has_lmarena:
+            cp_agnostic_sources.add("lmarena")
+
         default_non_agnostic_native = [
             (mid, obs)
             for mid, (_, obs) in default_obs_map.items()
-            if obs.source_id not in effort_agnostic_sources and not (obs.extra or {}).get("is_mirror")
+            if obs.source_id not in cp_agnostic_sources and not (obs.extra or {}).get("is_mirror")
         ]
         default_non_agnostic_sources = {obs.source_id for _, obs in default_non_agnostic_native}
         all_agnostic_or_mirror = len(default_non_agnostic_native) == 0
 
-        # Move agnostic observations to primary_eid when ::default has no non-agnostic native runs,
-        # OR when primary_eid is strictly broader (more distinct native sources and at least as many
-        # native metrics) than ::default's non-agnostic native runs (e.g. GPT-6.3 Astra Persistent
-        # 1-metric AA row vs ::max's 13 metrics across 7 sources, while 2-metric minimax-m4::max
-        # does not steal LiveBench from 6-metric minimax-m4::default).
         should_move_agnostic = all_agnostic_or_mirror or (
             _native_source_count(primary_eid) > len(default_non_agnostic_sources)
             and _native_source_count(primary_eid) >= 2
@@ -477,12 +579,13 @@ def run_pipeline(
 
         for mid in list(default_obs_map.keys()):
             rk, obs = default_obs_map[mid]
-            is_agnostic = obs.source_id in effort_agnostic_sources
+            is_agnostic = obs.source_id in cp_agnostic_sources
             is_mirror = bool((obs.extra or {}).get("is_mirror"))
             if is_agnostic:
                 if (primary_eid, mid) not in best_obs:
                     best_obs[(primary_eid, mid)] = (rk, obs)
                     obs_by_variant.setdefault(primary_eid, {})[mid] = (rk, obs)
+                    agnostic_target_by_src_cp[(obs.source_id, cp_id)] = primary_eid
                 # Remove from ::default so effort-agnostic runs are never double-counted
                 best_obs.pop((default_eid, mid), None)
                 default_obs_map.pop(mid, None)
@@ -498,14 +601,30 @@ def run_pipeline(
         for mid in list(obs_by_variant.get(drop_eid, {}).keys()):
             best_obs.pop((drop_eid, mid), None)
 
+    # Extract per-task cost & token telemetry directly from surviving benchmark observations
+    for (eval_id, mid), (_, obs) in best_obs.items():
+        if eval_id in model_records and not (obs.extra or {}).get("is_mirror"):
+            _record_task_telemetry(
+                model_records[eval_id],
+                obs.source_id,
+                obs.extra,
+                n_trials=obs.votes_or_trials,
+                metric_id=mid,
+            )
+
     # Align metadata onto observed models only (avoid dumping 10k unused models.dev rows)
-    # Cascade catalog metadata: exact eval_variant_id -> checkpoint_id -> family_id (pricing/context/flags only)
+    # 1) Static catalog metadata (models_dev / openrouter) cascades to exact variant (3),
+    #    ALL checkpoint siblings (2), and family fallback (1) — never blocked by surviving ::default!
+    # 2) Benchmark metadata (AA, LB, TB, LMArena, OpenCompass, DesignArena) attaches ONLY to its
+    #    exact variant (or the exact relocated agnostic target variant that received its scores) —
+    #    preventing both ::default stealing and cross-effort cost leakage!
     cp_to_variants: dict[str, list[str]] = {}
     fam_to_variants: dict[str, list[str]] = {}
     for eid, mrec in model_records.items():
         cp_to_variants.setdefault(mrec["checkpoint_id"], []).append(eid)
         fam_to_variants.setdefault(mrec["family_id"], []).append(eid)
 
+    static_catalog_sources = {"models_dev", "openrouter"}
     for res in effective_results:
         for mmeta in res.metadata:
             ent = resolver.resolve(
@@ -516,16 +635,77 @@ def run_pipeline(
             )
             if ent.excluded:
                 continue
-            if ent.eval_variant_id in model_records:
-                _merge_meta_into_model(model_records[ent.eval_variant_id], mmeta, ent)
-            elif ent.effort == "default" and ent.checkpoint_id in cp_to_variants:
-                # Propagate checkpoint-level catalog metadata (pricing/context/release_date) to its effort variants
-                for vid in cp_to_variants[ent.checkpoint_id]:
-                    _merge_meta_into_model(model_records[vid], mmeta, ent)
-            elif ent.effort == "default" and ent.family_id in fam_to_variants and mmeta.source_id in {"models_dev", "openrouter"}:
-                # Fallback family-level static catalog metadata (never propagate effort-specific speed)
-                for vid in fam_to_variants[ent.family_id]:
-                    _merge_meta_into_model(model_records[vid], mmeta, ent)
+
+            if mmeta.source_id in static_catalog_sources:
+                if ent.eval_variant_id in model_records:
+                    _merge_meta_into_model(
+                        model_records[ent.eval_variant_id],
+                        mmeta,
+                        ent,
+                        match_specificity=3,
+                        allow_task_telemetry=False,
+                        allow_perf=False,
+                    )
+                if ent.effort == "default" and ent.checkpoint_id in cp_to_variants:
+                    for vid in cp_to_variants[ent.checkpoint_id]:
+                        if vid == ent.eval_variant_id:
+                            continue
+                        _merge_meta_into_model(
+                            model_records[vid],
+                            mmeta,
+                            ent,
+                            match_specificity=2,
+                            allow_task_telemetry=False,
+                            allow_perf=False,
+                        )
+                if ent.effort == "default" and ent.family_id in fam_to_variants:
+                    for vid in fam_to_variants[ent.family_id]:
+                        if model_records[vid]["checkpoint_id"] == ent.checkpoint_id:
+                            continue
+                        _merge_meta_into_model(
+                            model_records[vid],
+                            mmeta,
+                            ent,
+                            match_specificity=1,
+                            allow_task_telemetry=False,
+                            allow_perf=False,
+                        )
+            else:
+                # Benchmark-specific metadata: check relocated agnostic target first!
+                target_eid = agnostic_target_by_src_cp.get((mmeta.source_id, ent.checkpoint_id))
+                if target_eid and target_eid in model_records and ent.effort == "default":
+                    _merge_meta_into_model(
+                        model_records[target_eid],
+                        mmeta,
+                        ent,
+                        match_specificity=3,
+                        allow_task_telemetry=True,
+                        allow_perf=(mmeta.source_id in PERF_PRIORITY),
+                    )
+                elif ent.eval_variant_id in model_records:
+                    _merge_meta_into_model(
+                        model_records[ent.eval_variant_id],
+                        mmeta,
+                        ent,
+                        match_specificity=3,
+                        allow_task_telemetry=True,
+                        allow_perf=True,
+                    )
+                elif (
+                    mmeta.source_id == "artificial_analysis"
+                    and ent.effort == "default"
+                    and ent.checkpoint_id in cp_to_variants
+                ):
+                    # Allow AA unit-price fallback to checkpoint siblings WITHOUT leaking AA task cost/perf
+                    for vid in cp_to_variants[ent.checkpoint_id]:
+                        _merge_meta_into_model(
+                            model_records[vid],
+                            mmeta,
+                            ent,
+                            match_specificity=2,
+                            allow_task_telemetry=False,
+                            allow_perf=False,
+                        )
 
     # Build raw_metric_values & extra CI/ref lookup
     raw_metric_values: dict[str, dict[str, float]] = {}
@@ -544,9 +724,15 @@ def run_pipeline(
         if extra_info:
             extra_by_model_metric[(eval_id, mid)] = extra_info
 
-    # Optional anchor calibration before scoring
+    # Optional anchor calibration before scoring (always pass sources_cfg so metadata stays synced)
     if do_calibrate:
-        anchors_cfg = calibrate_anchors(raw_metric_values, anchors_cfg, frozen_date=sdate)
+        anchors_cfg = calibrate_anchors(
+            raw_metric_values,
+            anchors_cfg,
+            sources_cfg=sources_cfg,
+            scale_version=f"{sdate[:7]}-v2",
+            frozen_date=sdate,
+        )
         atomic_write_json(anchors_path, anchors_cfg, compact=False)
 
     # Finalize optional fields on model records before scoring

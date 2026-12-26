@@ -10,7 +10,8 @@ export type BucketOrder = readonly [
   "composite_scale",
 ];
 export type BucketId = BucketOrder[number];
-export type EffortTier = "non-thinking" | "low" | "medium" | "high" | "xhigh" | "max" | "default";
+export type EffortTier = "non-thinking" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max" | "default";
+export type CostMode = "task_cost" | "unit_price" | "task_tokens";
 export type SourceId =
   | "lmarena" | "artificial_analysis" | "livebench" | "terminal_bench" | "epoch_ai"
   | "arc_prize" | "opencompass" | "design_arena" | "models_dev" | "openrouter";
@@ -32,15 +33,22 @@ export type ScalingMode = "dual_anchor" | "robust_z_fallback";
 export type TransformType = "identity" | "unit_to_pct" | "logit_pct" | "log1p_inv";
 export type PresetId = "balanced" | "coding_agent" | "reasoning_math" | "chinese_daily" | "value_pick";
 export type SortField =
-  | "composite_score" | "value_utility" | "blended_3to1_per_1m_usd"
+  | "composite_score" | "value_utility" | "task_cost_usd" | "out_tokens_k" | "blended_3to1_per_1m_usd"
   | "output_tok_per_s" | "ttft_s" | "epoch_eci" | "release_date";
 export type DynamicSortKey = SortField | BucketId | MetricId;
 export type SortDirection = "asc" | "desc";
 export type WeightVector = Record<BucketId, number>;
 export interface ValueUtilityConfig {
   beta: number;
+  default_cost_mode?: CostMode;
   price_ref_usd: number;
   price_floor_usd: number;
+  task_cost_ref_usd?: number;
+  task_cost_floor_usd?: number;
+  task_tokens_ref_k?: number;
+  task_tokens_floor_k?: number;
+  task_cost_medians?: Record<string, number>;
+  task_tokens_medians_k?: Record<string, number>;
   exclude_zero_price_from_pareto: boolean;
 }
 export interface ScoringConfig {
@@ -50,6 +58,8 @@ export interface ScoringConfig {
   prior_quantile: number;
   alpha_min: number;
   alpha_max: number;
+  shrinkage_curve?: "linear" | "quadratic";
+  shrinkage_denom_bias?: number;
   main_min_coverage: number;
   preview_min_coverage: number;
   main_min_buckets: number;
@@ -123,6 +133,21 @@ export interface DatasetStats {
   payload_bytes: number;
   drift_max_abs: number;
 }
+export interface TaskCostBreakdown {
+  aa?: number;
+  lb?: number;
+  tb?: number;
+  lma_agent?: number;
+  arc2?: number;
+  da?: number;
+}
+export interface TaskTokenBreakdown {
+  lb?: number;
+  tb?: number;
+  lma_agent?: number;
+  oc?: number;
+  aa_est?: number;
+}
 export interface PricingInfo {
   input: number | null;
   output: number | null;
@@ -132,6 +157,15 @@ export interface PricingInfo {
   source: PricingSourceId | null;
   lb_avg_cost: number | null;
   tb_avg_cost: number | null;
+  task_cost_usd?: number | null;
+  task_cost_rel?: number | null;
+  task_cost_n?: number;
+  task_cost_basis?: "primary" | "secondary" | null;
+  out_tokens_k?: number | null;
+  verbosity_rel?: number | null;
+  out_tokens_n?: number;
+  task_costs?: TaskCostBreakdown;
+  task_tokens_k?: TaskTokenBreakdown;
 }
 export interface PerfInfo {
   tok_s: number | null;
@@ -182,6 +216,7 @@ export interface ModelEntry {
   rank_delta_7d: number | null;
   rank_delta_30d: number | null;
   value_utility: number | null;
+  value_utility_unit?: number | null;
   is_pareto: boolean;
   pricing: PricingInfo;
   perf: PerfInfo;
@@ -300,6 +335,8 @@ export interface RecomputedModelResult {
   prior_p35: number;
   shrinkage_delta: number;
   value_utility: number | null;
+  value_utility_unit?: number | null;
+  cost_mode?: CostMode;
   is_pareto: boolean;
   waterfall: RecomputedBucketContribution[];
 }

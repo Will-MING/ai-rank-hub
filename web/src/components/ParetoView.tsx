@@ -11,18 +11,32 @@ import {
   ZAxis,
 } from "recharts";
 import { Diamond } from "lucide-react";
-import type { ModelEntry, RecomputedModelResult } from "../types/rankings";
+import type {
+  CostMode,
+  ModelEntry,
+  RecomputedModelResult,
+  ScoringConfig,
+} from "../types/rankings";
 import {
+  COST_MODE_LABELS,
   EFFORT_LABELS,
   formatPct,
   formatPrice,
+  formatRelMult,
   formatScore,
+  formatTaskCost,
+  formatTaskTokens,
   getProviderColor,
+  getVerbosityColorClass,
 } from "../lib/formatters";
+import { extractCostMetric } from "../lib/scoring";
 
 interface ParetoViewProps {
   models: ModelEntry[];
   recomputedMap: Map<string, RecomputedModelResult>;
+  scoring: ScoringConfig;
+  costMode: CostMode;
+  onCostModeChange: (mode: CostMode) => void;
   theme: "dark" | "light";
   onSelectDetail: (id: string) => void;
 }
@@ -36,8 +50,13 @@ interface ScatterPoint {
   providerLabel: string;
   effort: string;
   tier: "main" | "preview" | "library";
-  xPrice: number;
-  rawPrice: number;
+  xValue: number;
+  rawX: number;
+  taskCostUsd: number | null;
+  taskCostRel: number | null;
+  outTokensK: number | null;
+  verbosityRel: number | null;
+  unitPrice: number | null;
   yScore: number;
   coverage: number;
   valueUtility: number | null;
@@ -141,13 +160,24 @@ const DotShape: React.FC<{
 export const ParetoView: React.FC<ParetoViewProps> = ({
   models,
   recomputedMap,
+  scoring,
+  costMode,
+  onCostModeChange,
   theme,
   onSelectDetail,
 }) => {
   const [colorMode, setColorMode] = useState<ColorMode>("category");
   const [showPreview, setShowPreview] = useState(false);
 
-  const { commercialPoints, freePoints, paretoLine, unpricedCount, yDomain, providers } = useMemo(() => {
+  const {
+    commercialPoints,
+    freePoints,
+    paretoLine,
+    unpricedCount,
+    yDomain,
+    xDomain,
+    providers,
+  } = useMemo(() => {
     const commercial: ScatterPoint[] = [];
     const free: ScatterPoint[] = [];
     let unpriced = 0;
@@ -158,13 +188,15 @@ export const ParetoView: React.FC<ParetoViewProps> = ({
       if (res.tier === "library") continue;
       if (res.tier === "preview" && !showPreview) continue;
 
-      const p = m.pricing.blended_3to1;
-      if (p === null) {
+      const { value: rawX, floor } = extractCostMetric(m, costMode, scoring.value_utility);
+      if (rawX === null) {
         unpriced += 1;
         continue;
       }
 
-      const isFree = m.pricing.is_free_tier || p <= 0;
+      const isFree =
+        costMode !== "task_tokens" &&
+        (m.pricing.is_free_tier || rawX <= 0);
       const point: ScatterPoint = {
         id: m.eval_variant_id,
         name: m.display_name,
@@ -172,8 +204,13 @@ export const ParetoView: React.FC<ParetoViewProps> = ({
         providerLabel: m.provider_label,
         effort: EFFORT_LABELS[m.effort] ?? m.effort,
         tier: res.tier,
-        xPrice: isFree ? 0.05 : Math.max(0.05, p),
-        rawPrice: p,
+        xValue: isFree ? floor : Math.max(floor, rawX),
+        rawX,
+        taskCostUsd: m.pricing.task_cost_usd ?? null,
+        taskCostRel: m.pricing.task_cost_rel ?? null,
+        outTokensK: m.pricing.out_tokens_k ?? null,
+        verbosityRel: m.pricing.verbosity_rel ?? null,
+        unitPrice: m.pricing.blended_3to1 ?? null,
         yScore: Number(res.composite_score.toFixed(2)),
         coverage: res.coverage,
         valueUtility: res.value_utility,
@@ -190,16 +227,28 @@ export const ParetoView: React.FC<ParetoViewProps> = ({
 
     const frontier = commercial
       .filter((p) => p.isPareto && p.tier === "main")
-      .sort((a, b) => a.xPrice - b.xPrice);
+      .sort((a, b) => a.xValue - b.xValue);
 
-    const allScores = [...commercial, ...free].map((p) => p.yScore);
+    const allPts = [...commercial, ...free];
+    const allScores = allPts.map((p) => p.yScore);
     const minS = allScores.length > 0 ? Math.min(...allScores) : 50;
     const maxS = allScores.length > 0 ? Math.max(...allScores) : 95;
-    const domain: [number, number] = [Math.max(0, Math.floor(minS - 3)), Math.ceil(maxS + 2)];
+    const domainY: [number, number] = [Math.max(0, Math.floor(minS - 3)), Math.ceil(maxS + 2)];
+
+    const allX = allPts.map((p) => p.xValue);
+    const minX = allX.length > 0 ? Math.min(...allX) : 0.1;
+    let domainX: [number, "auto"];
+    if (costMode === "task_tokens") {
+      domainX = [Math.max(2, Math.min(15, Math.floor(minX * 0.85))), "auto"];
+    } else if (costMode === "task_cost") {
+      domainX = [minX < 0.09 || free.length > 0 ? 0.04 : 0.08, "auto"];
+    } else {
+      domainX = [0.04, "auto"];
+    }
 
     const providerLegend = Array.from(
       new Map(
-        [...commercial, ...free].map((p) => [
+        allPts.map((p) => [
           p.provider,
           { id: p.provider, label: p.providerLabel, color: getProviderColor(p.provider) },
         ])
@@ -211,13 +260,54 @@ export const ParetoView: React.FC<ParetoViewProps> = ({
       freePoints: free,
       paretoLine: frontier,
       unpricedCount: unpriced,
-      yDomain: domain,
+      yDomain: domainY,
+      xDomain: domainX,
       providers: providerLegend,
     };
-  }, [models, recomputedMap, colorMode, showPreview]);
+  }, [models, recomputedMap, scoring.value_utility, costMode, colorMode, showPreview]);
 
   const gridColor = theme === "dark" ? "#27272A" : "#E4E4E7";
   const axisTextColor = theme === "dark" ? "#A1A1AA" : "#71717A";
+
+  const xAxisMeta = useMemo(() => {
+    if (costMode === "task_cost") {
+      return {
+        title: "综合分 vs 每任务实测成本（对数坐标 · 真实任务帕累托前沿）",
+        axisName: "每任务实测成本",
+        axisLabel: "每任务实测成本 (USD / task · Log10)",
+        ticks: [0.1, 0.25, 0.5, 1, 2, 5, 10, 20],
+        tickFormatter: (v: number) => `$${v}`,
+        unpricedSuffix: "暂无实测任务成本未计入",
+        refVal: scoring.value_utility.task_cost_ref_usd ?? 2.0,
+        refLabel: `主榜中位 ($${(scoring.value_utility.task_cost_ref_usd ?? 2.0).toFixed(2)})`,
+        formatChip: (v: number) => `${formatTaskCost(v)}/任`,
+      };
+    }
+    if (costMode === "task_tokens") {
+      return {
+        title: "综合分 vs 每任务输出 Token（对数坐标 · 思维精炼度帕累托前沿）",
+        axisName: "每任务输出 Token",
+        axisLabel: "每任务输出 Token 量 (K tokens / task · Log10)",
+        ticks: [20, 40, 60, 100, 150, 250],
+        tickFormatter: (v: number) => `${v}K`,
+        unpricedSuffix: "暂无实测输出 Token 未计入",
+        refVal: scoring.value_utility.task_tokens_ref_k ?? 80,
+        refLabel: `主榜中位 (${(scoring.value_utility.task_tokens_ref_k ?? 80).toFixed(0)}K)`,
+        formatChip: (v: number) => formatTaskTokens(v),
+      };
+    }
+    return {
+      title: "综合分 vs 3:1 标称混合单价（对数坐标 · 商业 API 帕累托前沿）",
+      axisName: "3:1 混合单价",
+      axisLabel: "3:1 标称混合单价 (USD / 1M tokens · Log10)",
+      ticks: [0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20],
+      tickFormatter: (v: number) => `$${v}`,
+      unpricedSuffix: "暂无公开定价未计入",
+      refVal: scoring.value_utility.price_ref_usd ?? 1.0,
+      refLabel: `参考单价 ($${scoring.value_utility.price_ref_usd ?? 1})`,
+      formatChip: (v: number) => `${formatPrice(v)}/M`,
+    };
+  }, [costMode, scoring.value_utility]);
 
   return (
     <div className="space-y-4">
@@ -225,7 +315,7 @@ export const ParetoView: React.FC<ParetoViewProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
-            综合分 vs 混合单价（对数坐标 · 商业 API 帕累托前沿）
+            {xAxisMeta.title}
           </h2>
           <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
             拖动上方权重滑块实时重算帕累托前沿折线；点击任意散点打开得分瀑布抽屉
@@ -233,6 +323,48 @@ export const ParetoView: React.FC<ParetoViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {/* 3-Way Cost Mode Segmented Switch */}
+          <div
+            className="inline-flex items-center p-0.5 rounded-md bg-zinc-100 dark:bg-[#18181B] border border-zinc-200 dark:border-zinc-800"
+            role="group"
+            aria-label="帕累托横轴成本口径"
+          >
+            {(
+              [
+                { id: "task_cost", label: "每任务实测成本", badge: "推荐" },
+                { id: "task_tokens", label: "每任务输出 Token" },
+                { id: "unit_price", label: "$/1M 标称单价" },
+              ] as const
+            ).map((opt) => {
+              const active = costMode === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => onCostModeChange(opt.id)}
+                  className={`px-2.5 py-1 text-xs font-medium rounded transition-colors inline-flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+                    active
+                      ? "bg-white dark:bg-[#27272A] text-sky-600 dark:text-sky-400 shadow-xs"
+                      : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
+                  }`}
+                >
+                  <span>{opt.label}</span>
+                  {"badge" in opt && (
+                    <span
+                      className={`text-[9px] px-1 py-0.2 rounded ${
+                        active
+                          ? "bg-sky-500/15 text-sky-600 dark:text-sky-300"
+                          : "bg-zinc-200/80 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400"
+                      }`}
+                    >
+                      {opt.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
           {/* Color Toggle */}
           <div className="inline-flex items-center p-0.5 rounded-md bg-zinc-100 dark:bg-[#18181B] border border-zinc-200 dark:border-zinc-800">
             <button
@@ -314,28 +446,28 @@ export const ParetoView: React.FC<ParetoViewProps> = ({
           </div>
 
           <span className="font-mono tabular-nums text-[11px] text-zinc-400 dark:text-zinc-500">
-            已绘 {commercialPoints.length + freePoints.length} 个有价模型
-            {unpricedCount > 0 ? ` · ${unpricedCount} 个暂无公开定价未计入` : ""}
+            已绘 {commercialPoints.length + freePoints.length} 个模型
+            {unpricedCount > 0 ? ` · ${unpricedCount} 个${xAxisMeta.unpricedSuffix}` : ""}
           </span>
         </div>
 
         {/* Scatter Plot */}
         <div className="w-full h-[420px] sm:h-[480px]">
           <ResponsiveContainer width="100%" height="100%">
-            <ScatterChart margin={{ top: 16, right: 24, bottom: 28, left: 4 }}>
+            <ScatterChart key={costMode} margin={{ top: 16, right: 24, bottom: 28, left: 4 }}>
               <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
               <XAxis
                 type="number"
-                dataKey="xPrice"
-                name="3:1 混合单价"
+                dataKey="xValue"
+                name={xAxisMeta.axisName}
                 scale="log"
-                domain={[0.04, "auto"]}
-                ticks={[0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20]}
-                tickFormatter={(v) => (v < 1 ? `$${v}` : `$${v}`)}
+                domain={xDomain}
+                ticks={xAxisMeta.ticks}
+                tickFormatter={xAxisMeta.tickFormatter}
                 tick={{ fill: axisTextColor, fontSize: 11, fontFamily: "JetBrains Mono, monospace" }}
                 stroke={gridColor}
                 label={{
-                  value: "3:1 混合单价 (USD / 1M tokens · Log10)",
+                  value: xAxisMeta.axisLabel,
                   position: "insideBottom",
                   offset: -16,
                   fill: axisTextColor,
@@ -360,19 +492,38 @@ export const ParetoView: React.FC<ParetoViewProps> = ({
               />
               <ZAxis range={[60, 60]} />
 
-              {/* Left $0.05 dashed reference line for free-tier pin */}
-              <ReferenceLine
-                x={0.05}
-                stroke="#10B981"
-                strokeDasharray="4 4"
-                strokeOpacity={0.65}
-                label={{
-                  value: "免费层参考线 ($0.05)",
-                  position: "insideTopRight",
-                  fill: "#10B981",
-                  fontSize: 10,
-                }}
-              />
+              {/* Left $0.05 dashed reference line for free-tier pin (unit_price or when free points exist) */}
+              {(costMode === "unit_price" || freePoints.length > 0) &&
+                costMode !== "task_tokens" && (
+                  <ReferenceLine
+                    x={0.05}
+                    stroke="#10B981"
+                    strokeDasharray="4 4"
+                    strokeOpacity={0.6}
+                    label={{
+                      value: "免费层参考线 ($0.05)",
+                      position: "insideTopRight",
+                      fill: "#10B981",
+                      fontSize: 10,
+                    }}
+                  />
+                )}
+
+              {/* Subtle median / reference line for task_cost & task_tokens */}
+              {(costMode === "task_cost" || costMode === "task_tokens") && (
+                <ReferenceLine
+                  x={xAxisMeta.refVal}
+                  stroke={theme === "dark" ? "#52525B" : "#A1A1AA"}
+                  strokeDasharray="4 4"
+                  strokeOpacity={0.75}
+                  label={{
+                    value: xAxisMeta.refLabel,
+                    position: "insideTopRight",
+                    fill: axisTextColor,
+                    fontSize: 10,
+                  }}
+                />
+              )}
 
               <Tooltip
                 cursor={{ strokeDasharray: "3 3", stroke: "#0EA5E9" }}
@@ -381,7 +532,7 @@ export const ParetoView: React.FC<ParetoViewProps> = ({
                   const pt = payload[0].payload as ScatterPoint | undefined;
                   if (!pt || !pt.id) return null;
                   return (
-                    <div className="p-3 rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#18181B] shadow-lg text-xs space-y-1.5 min-w-[210px]">
+                    <div className="p-3 rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#18181B] shadow-lg text-xs space-y-1.5 min-w-[236px]">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-zinc-950 dark:text-zinc-50">
                           {pt.name}
@@ -401,11 +552,49 @@ export const ParetoView: React.FC<ParetoViewProps> = ({
                         <span className="text-right font-semibold text-zinc-900 dark:text-zinc-100">
                           {formatScore(pt.yScore, 2)}
                         </span>
-                        <span className="text-zinc-400">3:1 单价</span>
+                        <span className="text-zinc-400">每任务成本</span>
                         <span className="text-right text-zinc-900 dark:text-zinc-100">
-                          {pt.isFreeTier ? "免费层" : `${formatPrice(pt.rawPrice)}/M`}
+                          {pt.taskCostUsd !== null ? (
+                            <>
+                              {formatTaskCost(pt.taskCostUsd)}
+                              {pt.taskCostRel !== null && (
+                                <span className="text-zinc-400 ml-1">
+                                  ({formatRelMult(pt.taskCostRel)})
+                                </span>
+                              )}
+                            </>
+                          ) : (
+                            "—"
+                          )}
                         </span>
-                        <span className="text-zinc-400">性价比 U_m</span>
+                        <span className="text-zinc-400">输出 Token</span>
+                        <span
+                          className={`text-right ${getVerbosityColorClass(pt.verbosityRel)}`}
+                        >
+                          {pt.outTokensK !== null ? (
+                            <>
+                              {formatTaskTokens(pt.outTokensK)}
+                              {pt.verbosityRel !== null && (
+                                <span className="ml-1 opacity-80">
+                                  ({formatRelMult(pt.verbosityRel)})
+                                </span>
+                              )}
+                            </>
+                          ) : (
+                            "—"
+                          )}
+                        </span>
+                        <span className="text-zinc-400">3:1 单价</span>
+                        <span className="text-right text-zinc-700 dark:text-zinc-300">
+                          {pt.isFreeTier
+                            ? "免费层"
+                            : pt.unitPrice !== null
+                              ? `${formatPrice(pt.unitPrice)}/M`
+                              : "—"}
+                        </span>
+                        <span className="text-zinc-400">
+                          U_m ({COST_MODE_LABELS[costMode].uHint})
+                        </span>
                         <span className="text-right text-emerald-600 dark:text-emerald-400 font-medium">
                           {formatScore(pt.valueUtility, 2)}
                         </span>
@@ -415,7 +604,7 @@ export const ParetoView: React.FC<ParetoViewProps> = ({
                         </span>
                       </div>
                       <div className="text-[10px] text-sky-600 dark:text-sky-400 pt-0.5">
-                        点击散点查看完整瀑布归因 →
+                        点击散点查看完整瀑布归因与成本拆解 →
                       </div>
                     </div>
                   );
@@ -482,12 +671,14 @@ export const ParetoView: React.FC<ParetoViewProps> = ({
                 onClick={() => onSelectDetail(pt.id)}
                 className="font-mono text-[11px] text-zinc-700 dark:text-zinc-300 hover:text-sky-600 dark:hover:text-sky-400 underline decoration-zinc-300 dark:decoration-zinc-700 underline-offset-2 cursor-pointer"
               >
-                {pt.name} ({formatPrice(pt.rawPrice)})
+                {pt.name} ({xAxisMeta.formatChip(pt.rawX)})
               </button>
             ))}
           </div>
           <span>
-            注：免费层模型（$0）以空心星标固定于 $0.05 参考线，不计入商业 API 帕累托折线。
+            {costMode === "task_tokens"
+              ? "注：按跨基准几何锚定输出 Token 排序，越靠左上角代表思维越精炼且能力越强。"
+              : "注：免费层模型（$0）以空心星标单独标注，不计入商业 API 帕累托前沿折线。"}
           </span>
         </div>
       </div>

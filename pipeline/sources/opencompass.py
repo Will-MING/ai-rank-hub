@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import gzip
+import json
 import re
 from pathlib import Path
 from typing import Any
@@ -79,16 +81,215 @@ def _build_meta_record(key: str, mb: dict[str, Any], release_date: str | None, e
     )
 
 
+def _parse_opencompass(
+    bench: Any,
+    off: Any,
+    *,
+    fetched_at: str,
+    last_modified: str | None = None,
+    errors: list[str] | None = None,
+) -> SourceFetchResult:
+    observations: list[RawObservation] = []
+    meta_by_key: dict[str, ModelMetaRecord] = {}
+    raw_count = 0
+    updated_at: str | None = None
+    errs = list(errors or [])
+
+    # 1. Primary V3.0 benchmark JSON (37 models)
+    if isinstance(bench, dict):
+        gdata = bench.get("globalData") or {}
+        desc = (gdata.get("tableDesc") or {}).get("zh-CN") if isinstance(gdata, dict) else None
+        updated_at = _normalize_date(desc)
+
+        model_base = bench.get("modelBase") or {}
+        overall_rows = bench.get("OverallTable") or []
+        raw_count += len(overall_rows)
+
+        for row in overall_rows:
+            if not isinstance(row, dict):
+                continue
+            key = str(row.get("key") or "").strip()
+            if not key:
+                continue
+            mb = model_base.get(key) if isinstance(model_base, dict) else {}
+            mb = mb if isinstance(mb, dict) else {}
+            model_name = str(mb.get("model") or key).strip()
+            org = str(mb.get("org") or "").strip() or None
+            rel_date = _normalize_date(row.get("release_date"))
+            row_updated = _normalize_date(mb.get("update_date")) or updated_at or rel_date
+            if row_updated and (updated_at is None or row_updated > updated_at):
+                updated_at = row_updated
+
+            oc_response_tokens = safe_float(row.get("responseTokenCost"))
+            oc_thinking_tokens = safe_float(row.get("thinkingTokenCost"))
+
+            meta_rec = _build_meta_record(key, mb, rel_date, edition="benchmark_v3")
+            if oc_response_tokens is not None and oc_response_tokens > 0:
+                meta_rec.extra["oc_response_tokens"] = oc_response_tokens
+            if oc_thinking_tokens is not None and oc_thinking_tokens > 0:
+                meta_rec.extra["oc_thinking_tokens"] = oc_thinking_tokens
+            meta_by_key[key] = meta_rec
+
+            col_map = {
+                "Average": "opencompass_cn_overall",
+                "KnowledgeWork": "opencompass_knowledge_work",
+                "Programming": "opencompass_programming",
+                "General": "opencompass_general",
+                "Science": "opencompass_science",
+            }
+            for col, metric_id in col_map.items():
+                val = safe_float(row.get(col))
+                if val is None or not (0.0 <= val <= 100.5):
+                    continue
+                obs_extra: dict[str, Any] = {
+                    "key": key,
+                    "edition": "benchmark_v3",
+                    "is_cn": mb.get("is_cn"),
+                    "open_source": mb.get("open_source"),
+                    "column": col,
+                }
+                if metric_id == "opencompass_cn_overall":
+                    if oc_response_tokens is not None and oc_response_tokens > 0:
+                        obs_extra["oc_response_tokens"] = oc_response_tokens
+                    if oc_thinking_tokens is not None and oc_thinking_tokens > 0:
+                        obs_extra["oc_thinking_tokens"] = oc_thinking_tokens
+                observations.append(
+                    RawObservation(
+                        source_id=SOURCE_ID,
+                        metric_id=metric_id,
+                        raw_model_name=model_name,
+                        raw_score=val,
+                        provider_hint=org,
+                        upstream_updated_at=row_updated,
+                        extra=obs_extra,
+                    )
+                )
+
+    # 2. Official full JSON (27 models, provides Reasoning dimension -> opencompass_cn_reasoning)
+    if isinstance(off, dict):
+        model_base = off.get("modelBase") or {}
+        overall_rows = off.get("OverallTable") or []
+        raw_count += len(overall_rows)
+
+        for row in overall_rows:
+            if not isinstance(row, dict):
+                continue
+            key = str(row.get("key") or "").strip()
+            if not key:
+                continue
+            mb = model_base.get(key) if isinstance(model_base, dict) else {}
+            mb = mb if isinstance(mb, dict) else {}
+            model_name = str(mb.get("model") or key).strip()
+            org = str(mb.get("org") or "").strip() or None
+            rel_date = _normalize_date(row.get("release_date"))
+            eval_date = _normalize_date(mb.get("date"))
+
+            oc_response_tokens = safe_float(row.get("responseTokenCost"))
+            oc_thinking_tokens = safe_float(row.get("thinkingTokenCost"))
+
+            if key not in meta_by_key:
+                meta_by_key[key] = _build_meta_record(key, mb, rel_date, edition="official_full")
+            # Prefer benchmark_v3's responseTokenCost over official_full when both exist.
+            if oc_response_tokens is not None and oc_response_tokens > 0:
+                meta_by_key[key].extra.setdefault("oc_response_tokens", oc_response_tokens)
+            if oc_thinking_tokens is not None and oc_thinking_tokens > 0:
+                meta_by_key[key].extra.setdefault("oc_thinking_tokens", oc_thinking_tokens)
+
+            for col, metric_id in (
+                ("Reasoning", "opencompass_cn_reasoning"),
+                ("Average", "opencompass_official_overall"),
+            ):
+                val = safe_float(row.get(col))
+                if val is None or not (0.0 <= val <= 100.5):
+                    continue
+                obs_extra = {
+                    "key": key,
+                    "edition": "official_full",
+                    "is_cn": mb.get("is_cn"),
+                    "open_source": mb.get("open_source"),
+                    "column": col,
+                }
+                if oc_response_tokens is not None and oc_response_tokens > 0:
+                    obs_extra["oc_response_tokens"] = oc_response_tokens
+                if oc_thinking_tokens is not None and oc_thinking_tokens > 0:
+                    obs_extra["oc_thinking_tokens"] = oc_thinking_tokens
+                observations.append(
+                    RawObservation(
+                        source_id=SOURCE_ID,
+                        metric_id=metric_id,
+                        raw_model_name=model_name,
+                        raw_score=val,
+                        provider_hint=org,
+                        upstream_updated_at=eval_date or rel_date,
+                        extra=obs_extra,
+                    )
+                )
+
+    if not observations:
+        return SourceFetchResult(
+            source_id=SOURCE_ID,
+            ok=False,
+            fetched_at=fetched_at,
+            upstream_updated_at=updated_at or last_modified,
+            raw_record_count=raw_count,
+            error="; ".join(errs) if errs else "No OpenCompass observations parsed",
+        )
+
+    return SourceFetchResult(
+        source_id=SOURCE_ID,
+        ok=True,
+        fetched_at=fetched_at,
+        upstream_updated_at=updated_at or last_modified,
+        observations=observations,
+        metadata=list(meta_by_key.values()),
+        error="; ".join(errs) if errs else None,
+        etag_or_commit=last_modified or updated_at,
+        raw_record_count=raw_count,
+    )
+
+
+def _load_maybe_gzip_json(path: Path) -> Any:
+    raw = path.read_bytes()
+    if raw[:2] == b"\x1f\x8b":
+        raw = gzip.decompress(raw)
+    return json.loads(raw.decode("utf-8"))
+
+
+def parse_from_cache(
+    cache_dir: Path,
+    *,
+    fetched_at: str | None = None,
+    etag: str | None = None,
+) -> SourceFetchResult:
+    """Re-parse OpenCompass from locally cached JSON snapshots without network calls."""
+    ts = fetched_at or utc_now_iso()
+    s_cache = cache_dir / SOURCE_ID if (cache_dir / SOURCE_ID).is_dir() else cache_dir
+    bench = None
+    off = None
+    errors: list[str] = []
+    bench_path = s_cache / "data-lm-ability_benchmark.json"
+    off_path = s_cache / "data-lm-ability_official_full.json"
+    if bench_path.exists():
+        try:
+            bench = _load_maybe_gzip_json(bench_path)
+        except Exception as exc:
+            errors.append(f"benchmark_v3: {exc}")
+    if off_path.exists():
+        try:
+            off = _load_maybe_gzip_json(off_path)
+        except Exception as exc:
+            errors.append(f"official_full: {exc}")
+    return _parse_opencompass(bench, off, fetched_at=ts, last_modified=etag, errors=errors)
+
+
 def fetch(proxy: str | None = None, cache_dir: Path | None = None) -> SourceFetchResult:
     """Fetch OpenCompass V3.0 benchmark + official_full leaderboards (auto-decompressing gzip)."""
     fetched_at = utc_now_iso()
     s_cache = source_cache_dir(cache_dir, SOURCE_ID)
 
     try:
-        observations: list[RawObservation] = []
-        meta_by_key: dict[str, ModelMetaRecord] = {}
-        raw_count = 0
-        updated_at: str | None = None
+        bench: Any = None
+        off: Any = None
         last_modified: str | None = None
         errors: list[str] = []
 
@@ -101,60 +302,6 @@ def fetch(proxy: str | None = None, cache_dir: Path | None = None) -> SourceFetc
                     cache_path=(s_cache / "data-lm-ability_benchmark.json") if s_cache else None,
                 )
                 last_modified = b_headers.get("last-modified")
-                if isinstance(bench, dict):
-                    gdata = bench.get("globalData") or {}
-                    desc = (gdata.get("tableDesc") or {}).get("zh-CN") if isinstance(gdata, dict) else None
-                    updated_at = _normalize_date(desc)
-
-                    model_base = bench.get("modelBase") or {}
-                    overall_rows = bench.get("OverallTable") or []
-                    raw_count += len(overall_rows)
-
-                    for row in overall_rows:
-                        if not isinstance(row, dict):
-                            continue
-                        key = str(row.get("key") or "").strip()
-                        if not key:
-                            continue
-                        mb = model_base.get(key) if isinstance(model_base, dict) else {}
-                        mb = mb if isinstance(mb, dict) else {}
-                        model_name = str(mb.get("model") or key).strip()
-                        org = str(mb.get("org") or "").strip() or None
-                        rel_date = _normalize_date(row.get("release_date"))
-                        row_updated = _normalize_date(mb.get("update_date")) or updated_at or rel_date
-                        if row_updated and (updated_at is None or row_updated > updated_at):
-                            updated_at = row_updated
-
-                        meta_by_key[key] = _build_meta_record(key, mb, rel_date, edition="benchmark_v3")
-
-                        col_map = {
-                            "Average": "opencompass_cn_overall",
-                            "KnowledgeWork": "opencompass_knowledge_work",
-                            "Programming": "opencompass_programming",
-                            "General": "opencompass_general",
-                            "Science": "opencompass_science",
-                        }
-                        for col, metric_id in col_map.items():
-                            val = safe_float(row.get(col))
-                            if val is None or not (0.0 <= val <= 100.5):
-                                continue
-                            observations.append(
-                                RawObservation(
-                                    source_id=SOURCE_ID,
-                                    metric_id=metric_id,
-                                    raw_model_name=model_name,
-                                    raw_score=val,
-                                    provider_hint=org,
-                                    upstream_updated_at=row_updated,
-                                    extra={
-                                        "key": key,
-                                        "edition": "benchmark_v3",
-                                        "is_cn": mb.get("is_cn"),
-                                        "open_source": mb.get("open_source"),
-                                        "column": col,
-                                    },
-                                )
-                            )
             except Exception as exc:
                 errors.append(f"benchmark_v3: {exc}")
 
@@ -167,74 +314,15 @@ def fetch(proxy: str | None = None, cache_dir: Path | None = None) -> SourceFetc
                 )
                 if not last_modified:
                     last_modified = o_headers.get("last-modified")
-                if isinstance(off, dict):
-                    model_base = off.get("modelBase") or {}
-                    overall_rows = off.get("OverallTable") or []
-                    raw_count += len(overall_rows)
-
-                    for row in overall_rows:
-                        if not isinstance(row, dict):
-                            continue
-                        key = str(row.get("key") or "").strip()
-                        if not key:
-                            continue
-                        mb = model_base.get(key) if isinstance(model_base, dict) else {}
-                        mb = mb if isinstance(mb, dict) else {}
-                        model_name = str(mb.get("model") or key).strip()
-                        org = str(mb.get("org") or "").strip() or None
-                        rel_date = _normalize_date(row.get("release_date"))
-                        eval_date = _normalize_date(mb.get("date"))
-
-                        if key not in meta_by_key:
-                            meta_by_key[key] = _build_meta_record(key, mb, rel_date, edition="official_full")
-
-                        for col, metric_id in (
-                            ("Reasoning", "opencompass_cn_reasoning"),
-                            ("Average", "opencompass_official_overall"),
-                        ):
-                            val = safe_float(row.get(col))
-                            if val is None or not (0.0 <= val <= 100.5):
-                                continue
-                            observations.append(
-                                RawObservation(
-                                    source_id=SOURCE_ID,
-                                    metric_id=metric_id,
-                                    raw_model_name=model_name,
-                                    raw_score=val,
-                                    provider_hint=org,
-                                    upstream_updated_at=eval_date or rel_date,
-                                    extra={
-                                        "key": key,
-                                        "edition": "official_full",
-                                        "is_cn": mb.get("is_cn"),
-                                        "open_source": mb.get("open_source"),
-                                        "column": col,
-                                    },
-                                )
-                            )
             except Exception as exc:
                 errors.append(f"official_full: {exc}")
 
-        if not observations:
-            return SourceFetchResult(
-                source_id=SOURCE_ID,
-                ok=False,
-                fetched_at=fetched_at,
-                upstream_updated_at=updated_at or last_modified,
-                raw_record_count=raw_count,
-                error="; ".join(errors) if errors else "No OpenCompass observations parsed",
-            )
-
-        return SourceFetchResult(
-            source_id=SOURCE_ID,
-            ok=True,
+        return _parse_opencompass(
+            bench,
+            off,
             fetched_at=fetched_at,
-            upstream_updated_at=updated_at or last_modified,
-            observations=observations,
-            metadata=list(meta_by_key.values()),
-            error="; ".join(errors) if errors else None,
-            etag_or_commit=last_modified or updated_at,
-            raw_record_count=raw_count,
+            last_modified=last_modified,
+            errors=errors,
         )
     except Exception as exc:
         return SourceFetchResult(

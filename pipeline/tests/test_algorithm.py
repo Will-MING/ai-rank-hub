@@ -126,13 +126,13 @@ def test_t01_weight_conservation(configs):
     dw = sources_cfg["scoring"]["default_weights"]
     assert abs(sum(dw[b] for b in BUCKET_ORDER) - 1.0) <= 1e-6
 
-    # All 21 active metrics (17 core + 4 optional) present and core sums == 1.0 per bucket
+    # All 21 active metrics (16 core + 5 optional) present and core sums == 1.0 per bucket
     metrics = anchors_cfg["metrics"]
     assert len(metrics) == 21
     core_count = sum(1 for m in metrics.values() if m["role"] == "core")
     opt_count = sum(1 for m in metrics.values() if m["role"] == "optional")
-    assert core_count == 17
-    assert opt_count == 4
+    assert core_count == 16
+    assert opt_count == 5
 
     for b in BUCKET_ORDER:
         core_sum = sum(
@@ -343,10 +343,14 @@ def test_t07_shrinkage_anti_gaming_and_weak_no_freeride(configs):
     assert res["weak::default"]["composite_score"] == pytest.approx(35.0)
     assert res["weak::default"]["shrinkage_delta"] == pytest.approx(0.0)
 
-    # Direct exact arithmetic check matching ALGORITHM.md §5.4 example with P35=55.0
+    # Direct exact arithmetic check matching v2 quadratic shrinkage curve
     assert res["gamer::default"]["prior_p35"] >= 54.0
+    # At C=0.25: (0.75^2)/(0.25+0.15) = 1.40625 -> clipped to 0.75 (full anti-gaming!)
     assert res["gamer::default"]["shrinkage_alpha"] == pytest.approx(0.75)
-    assert res["flagship::default"]["shrinkage_alpha"] == pytest.approx(0.15)
+    # At C=0.90: (0.10^2)/(0.90+0.15) = 0.0095238 (gentle flagship penalty, zero at C=1.0)
+    expected_flag_alpha = (0.10 ** 2) / (0.90 + 0.15)
+    assert res["flagship::default"]["shrinkage_alpha"] == pytest.approx(expected_flag_alpha, abs=1e-4)
+    assert res["peer-4::default"]["shrinkage_alpha"] == pytest.approx(0.0)
 
 
 # ============================================================================
@@ -617,17 +621,40 @@ function recomputeAll(models, rawWeights, cfg) {
     : prevObs.length >= 5 ? percentileType7(prevObs, cfg.prior_quantile)
     : cfg.default_prior_p35;
   const out = new Map();
-  const { price_floor_usd, exclude_zero_price_from_pareto } = cfg.value_utility;
+  const vu = cfg.value_utility;
+  const excludeZero = vu.exclude_zero_price_from_pareto;
+  let activeMode = vu.default_cost_mode ?? "unit_price";
+  if (activeMode === "task_cost" && !models.some((m) => typeof m.pricing?.task_cost_usd === "number" && Number.isFinite(m.pricing.task_cost_usd))) {
+    activeMode = "unit_price";
+  }
+  const getCost = (m, mode) => {
+    if (mode === "task_cost") return { val: m.pricing?.task_cost_usd ?? null, ref: vu.task_cost_ref_usd ?? 2.0, floor: vu.task_cost_floor_usd ?? 0.05 };
+    if (mode === "task_tokens") return { val: m.pricing?.out_tokens_k ?? null, ref: vu.task_tokens_ref_k ?? 80.0, floor: vu.task_tokens_floor_k ?? 2.0 };
+    return { val: m.pricing?.blended_3to1 ?? null, ref: vu.price_ref_usd ?? 1.0, floor: vu.price_floor_usd ?? 0.05 };
+  };
   for (const d of drafts) {
-    const alpha = clip(1 - d.coverage, cfg.alpha_min, cfg.alpha_max);
+    let alpha;
+    if (cfg.shrinkage_curve === "quadratic") {
+      const bias = Math.max(1e-6, cfg.shrinkage_denom_bias ?? 0.15);
+      alpha = clip(((1 - d.coverage) ** 2) / (d.coverage + bias), cfg.alpha_min, cfg.alpha_max);
+    } else {
+      alpha = clip(1 - d.coverage, cfg.alpha_min, cfg.alpha_max);
+    }
     let comp = null;
     if (d.obsMean !== null) {
       const mu0 = Math.min(priorP35, d.obsMean);
       comp = (1 - alpha) * d.obsMean + alpha * mu0;
     }
+    const { val: cVal, ref: cRef, floor: cFloor } = getCost(d.model, activeMode);
+    let valUtil = null;
+    if (comp !== null && cVal !== null && cRef > 0) {
+      if (!(excludeZero && cVal <= 0 && activeMode !== "unit_price")) {
+        valUtil = comp - vu.beta * Math.log10(Math.max(cVal, cFloor) / cRef);
+      }
+    }
     out.set(d.model.eval_variant_id, {
       id: d.model.eval_variant_id, tier: d.tier, rank: null, composite: comp,
-      coverage: d.coverage, is_pareto: false,
+      coverage: d.coverage, value_utility: valUtil, is_pareto: false,
     });
   }
   const mainList = [...out.values()].filter((r) => r.tier === "main" && r.composite !== null)
@@ -640,10 +667,10 @@ function recomputeAll(models, rawWeights, cfg) {
   mainList.forEach((r, idx) => { r.rank = idx + 1; });
   const byId = new Map(models.map((m) => [m.eval_variant_id, m]));
   const pool = mainList.map((r) => {
-    const p = byId.get(r.id).pricing.blended_3to1;
-    if (p === null) return null;
-    if (exclude_zero_price_from_pareto && p <= 0) return null;
-    return { r, pEff: Math.max(p, price_floor_usd), s: r.composite };
+    const { val: cVal, floor: cFloor } = getCost(byId.get(r.id), activeMode);
+    if (cVal === null) return null;
+    if (excludeZero && cVal <= 0) return null;
+    return { r, pEff: Math.max(cVal, cFloor), s: r.composite };
   }).filter(Boolean).sort((a, b) => (Math.abs(a.pEff - b.pEff) > EPS ? a.pEff - b.pEff : b.s - a.s));
   let best = -Infinity, lp = -Infinity, ls = -Infinity;
   for (const it of pool) {
@@ -923,3 +950,80 @@ def _build_mock_sources() -> dict[str, SourceFetchResult]:
         "models_dev": SourceFetchResult("models_dev", True, now, metadata=md_meta, raw_record_count=len(md_meta)),
         "openrouter": SourceFetchResult("openrouter", True, now, raw_record_count=0),
     }
+
+
+# ============================================================================
+# T13: v2 Per-task cost, output token verbosity, monotone Kish & optional cap
+# ============================================================================
+
+def test_t13_task_cost_pareto_and_monotone_kish(configs):
+    from pipeline.scoring import compute_task_cost_and_verbosity
+
+    sources_cfg, _, anchors_cfg = configs
+    cfg = build_scoring_config_dict(sources_cfg, default_prior_p35=60.0)
+    cfg["alpha_min"] = 0.0
+    cfg["alpha_max"] = 0.0
+
+    # Two models with identical $/1M ($16/M), but verbose burns 5x more tokens and costs 4x more per task!
+    concise = _make_synthetic_model("concise::max", {b: (85.0, 1.0, 2) for b in BUCKET_ORDER}, price=16.0)
+    concise["pricing"]["task_costs"] = {"aa": 4.0, "tb": 4.0, "lb": 2.0}
+    concise["pricing"]["task_tokens_k"] = {"tb": 50.0, "lb": 40.0}
+
+    verbose = _make_synthetic_model("verbose::max", {b: (84.0, 1.0, 2) for b in BUCKET_ORDER}, price=16.0)
+    verbose["pricing"]["task_costs"] = {"aa": 16.0, "tb": 20.0, "lb": 8.0}
+    verbose["pricing"]["task_tokens_k"] = {"tb": 250.0, "lb": 160.0}
+
+    # Cheap-token-price but token-hog model: $0.5/M yet costs $3.0/task (more expensive per task than mid!)
+    cheap_hog = _make_synthetic_model("cheap-hog::max", {b: (72.0, 1.0, 2) for b in BUCKET_ORDER}, price=0.5)
+    cheap_hog["pricing"]["task_costs"] = {"aa": 3.0, "tb": 3.5, "lb": 1.8}
+    cheap_hog["pricing"]["task_tokens_k"] = {"tb": 180.0, "lb": 150.0}
+
+    mid = _make_synthetic_model("mid::max", {b: (78.0, 1.0, 2) for b in BUCKET_ORDER}, price=4.0)
+    mid["pricing"]["task_costs"] = {"aa": 1.0, "tb": 1.0, "lb": 0.5}
+    mid["pricing"]["task_tokens_k"] = {"tb": 35.0, "lb": 30.0}
+
+    models = [concise, verbose, cheap_hog, mid]
+    compute_task_cost_and_verbosity(models, {m["eval_variant_id"] for m in models}, cfg)
+
+    assert concise["pricing"]["task_cost_usd"] < verbose["pricing"]["task_cost_usd"]
+    assert mid["pricing"]["task_cost_usd"] < cheap_hog["pricing"]["task_cost_usd"]
+    assert mid["pricing"]["out_tokens_k"] < cheap_hog["pricing"]["out_tokens_k"]
+
+    res_task = recompute_all(models, cfg["default_weights"], cfg, cost_mode="task_cost")
+    # Under per-task cost, mid beats cheap_hog on BOTH capability AND cost -> cheap_hog is NOT Pareto!
+    assert res_task["mid::max"]["is_pareto"] is True
+    assert res_task["concise::max"]["is_pareto"] is True
+    assert res_task["cheap-hog::max"]["is_pareto"] is False
+    assert res_task["verbose::max"]["is_pareto"] is False
+    assert res_task["mid::max"]["value_utility"] > res_task["cheap-hog::max"]["value_utility"]
+
+    # Under unit price ($/1M), cheap_hog ($0.5/M) WOULD look Pareto!
+    res_unit = recompute_all(models, cfg["default_weights"], cfg, cost_mode="unit_price")
+    assert res_unit["cheap-hog::max"]["is_pareto"] is True
+
+    # Monotone Kish: adding correlated optional lmarena_agent (0.10, rho=0.93) to terminal_bench_4 (0.30)
+    # must NEVER shrink tb_agent combined weight below 0.30!
+    metrics_cfg = anchors_cfg["metrics"]
+    scaled_no_opt = {
+        "terminal_bench_4": {"m": 80.0},
+        "livebench_coding": {"m": 70.0},
+        "livebench_agentic_coding": {"m": 70.0},
+        "livebench_data_analysis": {"m": 70.0},
+        "lmarena_coding": {"m": 70.0},
+    }
+    scaled_with_opt = {**scaled_no_opt, "lmarena_agent": {"m": 80.0}}
+    rho_map = {("terminal_bench_4", "lmarena_agent"): 0.93, ("lmarena_agent", "terminal_bench_4"): 0.93}
+    _, m_no = aggregate_model_buckets("m", scaled_no_opt, scaled_no_opt, {}, metrics_cfg, rho_map)
+    _, m_with = aggregate_model_buckets("m", scaled_with_opt, scaled_with_opt, {}, metrics_cfg, rho_map)
+    assert (m_with["terminal_bench_4"]["w"] + m_with["lmarena_agent"]["w"]) >= m_no["terminal_bench_4"]["w"] - 1e-4
+
+    # Optional-only group cap guard: when lmarena_overall is missing in human_pref,
+    # arena_web (group_cap=0.25) must NOT exceed 0.25!
+    hp_no_arena = {
+        "livebench_design": {"m": 80.0},
+        "lmarena_webdev": {"m": 90.0},
+        "design_arena_elo": {"m": 90.0},
+    }
+    _, m_hp = aggregate_model_buckets("m", hp_no_arena, hp_no_arena, {}, metrics_cfg, {})
+    assert (m_hp["lmarena_webdev"]["w"] + m_hp["design_arena_elo"]["w"]) <= 0.25 + 1e-4
+

@@ -242,6 +242,8 @@ def apply_group_caps(
     raw_weights: dict[str, float],
     groups: dict[str, str],
     group_caps: dict[str, float],
+    *,
+    optional_only_groups: set[str] | None = None,
 ) -> dict[str, float]:
     """Iterative water-filling group-cap normalization (ALGORITHM.md §4.3)."""
     if not raw_weights:
@@ -257,8 +259,29 @@ def apply_group_caps(
     if total_raw <= 0.0:
         return {}
 
-    # Boundary protection: if sum of caps of all observed groups <= 1.0, normalize directly
+    opt_groups = (optional_only_groups or set()) & active_groups
+    core_groups = active_groups - opt_groups
+
+    # Boundary protection: if sum of caps of all observed groups <= 1.0, cap optional-only
+    # groups strictly at their group_cap when core groups exist so optional bonus metrics
+    # never breach their cap; distribute the remainder proportionally across core groups.
     if sum(group_caps[g] for g in active_groups) <= 1.0 + 1e-12:
+        if opt_groups and core_groups:
+            final_group_w: dict[str, float] = {}
+            opt_mass = 0.0
+            for g in sorted(opt_groups):
+                share = min(g_totals[g] / total_raw, group_caps[g])
+                final_group_w[g] = share
+                opt_mass += share
+            core_raw_sum = sum(g_totals[g] for g in core_groups)
+            rem = max(0.0, 1.0 - opt_mass)
+            for g in core_groups:
+                final_group_w[g] = rem * (g_totals[g] / core_raw_sum) if core_raw_sum > 0.0 else 0.0
+            out_opt: dict[str, float] = {}
+            for mid, v in raw_weights.items():
+                g = groups[mid]
+                out_opt[mid] = final_group_w[g] * (max(0.0, v) / g_totals[g]) if g_totals[g] > 0.0 else 0.0
+            return out_opt
         return {mid: max(0.0, v) / total_raw for mid, v in raw_weights.items()}
 
     locked: dict[str, float] = {}
@@ -378,23 +401,60 @@ def aggregate_model_buckets(
         )
         core_cov = clip(core_cov, 0.0, 1.0)
 
-        # Kish redundancy discount within same correlation_group
+        # Monotone weighted Kish redundancy discount within same correlation_group:
+        # Never shrinks a group's effective weight below max(u_j) when adding a correlated
+        # optional metric (e.g., terminal_bench_4 0.30 + lmarena_agent 0.10 at rho=0.93),
+        # while reducing K identical equal-weight clones (rho=1.0) to exactly 1.0 unit.
         raw_weights: dict[str, float] = {}
         groups: dict[str, str] = {}
         group_caps: dict[str, float] = {}
+        by_group: dict[str, list[str]] = {}
         for mid in observed:
             g = str(metrics_cfg[mid]["correlation_group"])
             groups[mid] = g
-            group_caps[g] = float(metrics_cfg[mid]["group_cap"])
-            redundancy = sum(
-                max(0.0, rho_map.get((mid, other), 0.0))
-                for other in observed
-                if other != mid and str(metrics_cfg[other]["correlation_group"]) == g
-            )
-            gamma = 1.0 / (1.0 + corr_lambda * redundancy)
-            raw_weights[mid] = float(metrics_cfg[mid]["base_weight"]) * gamma
+            group_caps[g] = max(group_caps.get(g, 0.0), float(metrics_cfg[mid]["group_cap"]))
+            by_group.setdefault(g, []).append(mid)
 
-        final_w = apply_group_caps(raw_weights, groups, group_caps)
+        optional_only_groups: set[str] = set()
+        for g, gmids in by_group.items():
+            if all(
+                not bool(metrics_cfg[m].get("counts_toward_coverage", metrics_cfg[m].get("role") == "core"))
+                for m in gmids
+            ):
+                optional_only_groups.add(g)
+            us = {m: max(0.0, float(metrics_cfg[m]["base_weight"])) for m in gmids}
+            u_sum = sum(us.values())
+            if len(gmids) == 1 or u_sum <= 0.0:
+                for m in gmids:
+                    raw_weights[m] = us[m]
+                continue
+            u_max = max(us.values())
+            pair_num = 0.0
+            pair_den = 0.0
+            for i in range(len(gmids)):
+                for j in range(i + 1, len(gmids)):
+                    m1, m2 = gmids[i], gmids[j]
+                    w_pair = us[m1] * us[m2]
+                    if w_pair <= 0.0:
+                        continue
+                    rho_pos = max(0.0, float(rho_map.get((m1, m2), 0.0)))
+                    pair_num += rho_pos * w_pair
+                    pair_den += w_pair
+            rho_bar = (pair_num / pair_den) if pair_den > 0.0 else 0.0
+            # At rho_bar=0 -> u_sum; at rho_bar=1 -> u_max; monotone for any corr_lambda >= 0
+            discount = (1.0 - rho_bar) / (1.0 + max(0.0, corr_lambda - 1.0) * rho_bar) if (1.0 + max(0.0, corr_lambda - 1.0) * rho_bar) > 0.0 else 0.0
+            if corr_lambda < 1.0:
+                discount = 1.0 - corr_lambda * rho_bar
+            g_eff = u_max + clip(discount, 0.0, 1.0) * (u_sum - u_max)
+            for m in gmids:
+                raw_weights[m] = g_eff * (us[m] / u_sum)
+
+        final_w = apply_group_caps(
+            raw_weights,
+            groups,
+            group_caps,
+            optional_only_groups=optional_only_groups,
+        )
         if not final_w:
             buckets_out[b] = {"score": None, "coverage": 0.0, "n": 0}
             continue
@@ -441,10 +501,190 @@ def normalize_weights(raw: dict[str, float], cfg: dict[str, Any]) -> dict[str, f
     return {b: max(0.0, float(raw.get(b, 0.0))) / total for b in bucket_order}
 
 
+PRIMARY_TASK_COST_KEYS: tuple[str, ...] = ("aa", "lb", "tb", "lma_agent")
+SECONDARY_TASK_COST_KEYS: tuple[str, ...] = ("arc2", "da")
+PRIMARY_TASK_TOKEN_KEYS: tuple[str, ...] = ("lb", "tb", "lma_agent", "oc")
+SECONDARY_TASK_TOKEN_KEYS: tuple[str, ...] = ("aa_est",)
+
+
+def _geom_mean(vals: list[float]) -> float | None:
+    pos = [float(v) for v in vals if is_finite_number(v) and float(v) > 0.0]
+    if not pos:
+        return None
+    return math.exp(sum(math.log(v) for v in pos) / len(pos))
+
+
+def compute_task_cost_and_verbosity(
+    models: list[dict[str, Any]],
+    main_ids: set[str],
+    scoring_cfg: dict[str, Any],
+) -> None:
+    """Compute cross-benchmark standardized per-task USD cost & output tokens per task.
+
+    Anchors each benchmark source k by its Main-cohort median M_k (falling back to all-model
+    median if < 3 Main models carry source k), then combines log-ratios via geometric mean so
+    heterogeneous task complexities (AA, LiveBench, Terminal-Bench, LMArena Agent) are placed
+    on a single comparable scale without raw-dollar averaging bias.
+    """
+    all_cost_keys = PRIMARY_TASK_COST_KEYS + SECONDARY_TASK_COST_KEYS
+    all_tok_keys = PRIMARY_TASK_TOKEN_KEYS + SECONDARY_TASK_TOKEN_KEYS
+
+    cost_medians: dict[str, float] = {}
+    for k in all_cost_keys:
+        main_vals = [
+            float(tc[k])
+            for m in models
+            if m["eval_variant_id"] in main_ids
+            for tc in [((m.get("pricing") or {}).get("task_costs") or {})]
+            if k in tc and is_finite_number(tc[k]) and float(tc[k]) > 0.0
+        ]
+        pool = main_vals
+        if len(pool) < 3:
+            pool = [
+                float(tc[k])
+                for m in models
+                for tc in [((m.get("pricing") or {}).get("task_costs") or {})]
+                if k in tc and is_finite_number(tc[k]) and float(tc[k]) > 0.0
+            ]
+        if pool:
+            cost_medians[k] = round(percentile_type7(pool, 0.5), 4)
+
+    tok_medians_k: dict[str, float] = {}
+    for k in all_tok_keys:
+        main_vals = [
+            float(tt[k])
+            for m in models
+            if m["eval_variant_id"] in main_ids
+            for tt in [((m.get("pricing") or {}).get("task_tokens_k") or {})]
+            if k in tt and is_finite_number(tt[k]) and float(tt[k]) > 0.0
+        ]
+        pool = main_vals
+        if len(pool) < 3:
+            pool = [
+                float(tt[k])
+                for m in models
+                for tt in [((m.get("pricing") or {}).get("task_tokens_k") or {})]
+                if k in tt and is_finite_number(tt[k]) and float(tt[k]) > 0.0
+            ]
+        if pool:
+            tok_medians_k[k] = round(percentile_type7(pool, 0.5), 2)
+
+    vu_cfg = scoring_cfg.setdefault("value_utility", {})
+    primary_c_meds = [cost_medians[k] for k in PRIMARY_TASK_COST_KEYS if k in cost_medians]
+    c_ref = _geom_mean(primary_c_meds) or float(vu_cfg.get("task_cost_ref_usd", 2.0))
+    c_ref = round(float(c_ref), 4)
+    vu_cfg["task_cost_ref_usd"] = c_ref
+    if cost_medians:
+        vu_cfg["task_cost_medians"] = cost_medians
+
+    primary_t_meds = [tok_medians_k[k] for k in PRIMARY_TASK_TOKEN_KEYS if k in tok_medians_k]
+    t_ref = _geom_mean(primary_t_meds) or float(vu_cfg.get("task_tokens_ref_k", 80.0))
+    t_ref = round(float(t_ref), 2)
+    vu_cfg["task_tokens_ref_k"] = t_ref
+    if tok_medians_k:
+        vu_cfg["task_tokens_medians_k"] = tok_medians_k
+
+    for m in models:
+        pricing = m.setdefault("pricing", {})
+        tc = pricing.get("task_costs") or {}
+        prim_ratios = [
+            float(tc[k]) / cost_medians[k]
+            for k in PRIMARY_TASK_COST_KEYS
+            if k in tc and k in cost_medians and is_finite_number(tc[k]) and float(tc[k]) > 0.0
+        ]
+        if prim_ratios:
+            r_cost = _geom_mean(prim_ratios)
+            pricing["task_cost_rel"] = round(r_cost, 4) if r_cost is not None else None
+            pricing["task_cost_usd"] = round(r_cost * c_ref, 4) if r_cost is not None else None
+            pricing["task_cost_n"] = len(prim_ratios)
+            pricing["task_cost_basis"] = "primary"
+        else:
+            sec_ratios = [
+                float(tc[k]) / cost_medians[k]
+                for k in SECONDARY_TASK_COST_KEYS
+                if k in tc and k in cost_medians and is_finite_number(tc[k]) and float(tc[k]) > 0.0
+            ]
+            if sec_ratios:
+                r_cost = _geom_mean(sec_ratios)
+                pricing["task_cost_rel"] = round(r_cost, 4) if r_cost is not None else None
+                pricing["task_cost_usd"] = round(r_cost * c_ref, 4) if r_cost is not None else None
+                pricing["task_cost_n"] = len(sec_ratios)
+                pricing["task_cost_basis"] = "secondary"
+            else:
+                pricing["task_cost_rel"] = None
+                pricing["task_cost_usd"] = None
+                pricing["task_cost_n"] = 0
+                pricing["task_cost_basis"] = None
+
+        tt = pricing.get("task_tokens_k") or {}
+        prim_t_ratios = [
+            float(tt[k]) / tok_medians_k[k]
+            for k in PRIMARY_TASK_TOKEN_KEYS
+            if k in tt and k in tok_medians_k and is_finite_number(tt[k]) and float(tt[k]) > 0.0
+        ]
+        if prim_t_ratios:
+            r_tok = _geom_mean(prim_t_ratios)
+            pricing["verbosity_rel"] = round(r_tok, 4) if r_tok is not None else None
+            pricing["out_tokens_k"] = round(r_tok * t_ref, 1) if r_tok is not None else None
+            pricing["out_tokens_n"] = len(prim_t_ratios)
+        else:
+            sec_t_ratios = [
+                float(tt[k]) / tok_medians_k[k]
+                for k in SECONDARY_TASK_TOKEN_KEYS
+                if k in tt and k in tok_medians_k and is_finite_number(tt[k]) and float(tt[k]) > 0.0
+            ]
+            if sec_t_ratios:
+                r_tok = _geom_mean(sec_t_ratios)
+                pricing["verbosity_rel"] = round(r_tok, 4) if r_tok is not None else None
+                pricing["out_tokens_k"] = round(r_tok * t_ref, 1) if r_tok is not None else None
+                pricing["out_tokens_n"] = len(sec_t_ratios)
+            else:
+                pricing["verbosity_rel"] = None
+                pricing["out_tokens_k"] = None
+                pricing["out_tokens_n"] = 0
+
+
+def _compute_shrinkage_alpha(coverage: float, cfg: dict[str, Any]) -> float:
+    alpha_min = float(cfg.get("alpha_min", 0.0))
+    alpha_max = float(cfg.get("alpha_max", 0.75))
+    curve = str(cfg.get("shrinkage_curve", "linear"))
+    if curve == "quadratic":
+        denom_bias = float(cfg.get("shrinkage_denom_bias", 0.15))
+        raw_alpha = ((1.0 - coverage) ** 2) / (coverage + max(1e-6, denom_bias))
+        return clip(raw_alpha, alpha_min, alpha_max)
+    return clip(1.0 - coverage, alpha_min, alpha_max)
+
+
+def _extract_cost_metric(
+    model: dict[str, Any],
+    cost_mode: str,
+    vu_cfg: dict[str, Any],
+) -> tuple[float | None, float, float]:
+    """Return (cost_value, ref, floor) for the chosen cost_mode."""
+    pricing = model.get("pricing") or {}
+    if cost_mode == "task_cost":
+        val = pricing.get("task_cost_usd")
+        ref = float(vu_cfg.get("task_cost_ref_usd", 2.0))
+        floor = float(vu_cfg.get("task_cost_floor_usd", 0.05))
+        return (float(val) if is_finite_number(val) else None), ref, floor
+    if cost_mode == "task_tokens":
+        val = pricing.get("out_tokens_k")
+        ref = float(vu_cfg.get("task_tokens_ref_k", 80.0))
+        floor = float(vu_cfg.get("task_tokens_floor_k", 2.0))
+        return (float(val) if is_finite_number(val) else None), ref, floor
+    # Default fallback: unit_price (blended_3to1 $/1M)
+    val = pricing.get("blended_3to1")
+    ref = float(vu_cfg.get("price_ref_usd", 1.0))
+    floor = float(vu_cfg.get("price_floor_usd", 0.05))
+    return (float(val) if is_finite_number(val) else None), ref, floor
+
+
 def recompute_all(
     models: list[dict[str, Any]],
     raw_weights: dict[str, float],
     cfg: dict[str, Any],
+    *,
+    cost_mode: str | None = None,
 ) -> dict[str, dict[str, Any]]:
     """Exact Python mirror of ALGORITHM.md §7 TypeScript recomputeAll()."""
     bucket_order: list[str] = list(cfg["bucket_order"])
@@ -518,18 +758,20 @@ def recompute_all(
     # Pass 3: Adaptive two-sided conservative shrinkage, waterfall & value utility
     vu_cfg = cfg["value_utility"]
     beta = float(vu_cfg["beta"])
-    price_ref = float(vu_cfg["price_ref_usd"])
-    price_floor = float(vu_cfg["price_floor_usd"])
     exclude_zero = bool(vu_cfg["exclude_zero_price_from_pareto"])
+    active_cost_mode = str(cost_mode or vu_cfg.get("default_cost_mode", "unit_price"))
+    # Graceful fallback for synthetic test models that only populate blended_3to1
+    if active_cost_mode == "task_cost" and not any(
+        is_finite_number((m.get("pricing") or {}).get("task_cost_usd")) for m in models
+    ):
+        active_cost_mode = "unit_price"
 
-    alpha_min = float(cfg["alpha_min"])
-    alpha_max = float(cfg["alpha_max"])
     bucket_covered_min = float(cfg["bucket_covered_min"])
 
     results: dict[str, dict[str, Any]] = {}
     for d in drafts:
         m = d["model"]
-        alpha = clip(1.0 - d["coverage"], alpha_min, alpha_max)
+        alpha = _compute_shrinkage_alpha(d["coverage"], cfg)
         composite: float | None = None
         shrinkage_delta = 0.0
 
@@ -558,11 +800,17 @@ def recompute_all(
                 }
             )
 
-        p = (m.get("pricing") or {}).get("blended_3to1")
+        c_val, c_ref, c_floor = _extract_cost_metric(m, active_cost_mode, vu_cfg)
         value_utility: float | None = None
-        if composite is not None and p is not None and is_finite_number(p):
-            p_eff = max(float(p), price_floor)
-            value_utility = composite - beta * math.log10(p_eff / price_ref)
+        if composite is not None and c_val is not None and c_ref > 0.0:
+            if not (exclude_zero and c_val <= 0.0 and active_cost_mode != "unit_price"):
+                c_eff = max(c_val, c_floor)
+                value_utility = composite - beta * math.log10(c_eff / c_ref)
+
+        u_unit: float | None = None
+        p_unit, p_ref, p_floor = _extract_cost_metric(m, "unit_price", vu_cfg)
+        if composite is not None and p_unit is not None and p_ref > 0.0:
+            u_unit = composite - beta * math.log10(max(p_unit, p_floor) / p_ref)
 
         results[m["eval_variant_id"]] = {
             "eval_variant_id": m["eval_variant_id"],
@@ -577,6 +825,8 @@ def recompute_all(
             "prior_p35": prior_p35,
             "shrinkage_delta": shrinkage_delta,
             "value_utility": value_utility,
+            "value_utility_unit": u_unit,
+            "cost_mode": active_cost_mode,
             "is_pareto": False,
             "waterfall": waterfall,
         }
@@ -627,19 +877,18 @@ def recompute_all(
     for r in best_by_family.values():
         r["is_family_best"] = True
 
-    # Pass 6: Commercial API Pareto frontier O(N log N)
+    # Pass 6: Commercial API Pareto frontier O(N log N) on active cost_mode
     model_by_id = {m["eval_variant_id"]: m for m in models}
     pareto_pool: list[tuple[float, float, dict[str, Any]]] = []
     for r in main_list:
         m = model_by_id[r["eval_variant_id"]]
-        p = (m.get("pricing") or {}).get("blended_3to1")
-        if p is None or not is_finite_number(p):
+        c_val, _, c_floor = _extract_cost_metric(m, active_cost_mode, vu_cfg)
+        if c_val is None:
             continue
-        p_val = float(p)
-        if exclude_zero and p_val <= 0.0:
+        if exclude_zero and c_val <= 0.0:
             continue
-        p_eff = max(p_val, price_floor)
-        pareto_pool.append((p_eff, float(r["composite_score"]), r))
+        c_eff = max(c_val, c_floor)
+        pareto_pool.append((c_eff, float(r["composite_score"]), r))
 
     pareto_pool.sort(key=lambda item: (round(item[0], 12), -item[1], item[2]["eval_variant_id"]))
 
@@ -772,6 +1021,7 @@ def build_scoring_config_dict(
     default_prior_p35: float = 50.0,
 ) -> dict[str, Any]:
     s = copy.deepcopy(sources_cfg.get("scoring") or {})
+    vu = s.get("value_utility") or {}
     return {
         "bucket_order": list(s.get("bucket_order") or BUCKET_ORDER),
         "default_weights": {
@@ -780,19 +1030,26 @@ def build_scoring_config_dict(
         },
         "default_prior_p35": round(float(default_prior_p35), 4),
         "prior_quantile": float(s.get("prior_quantile", 0.35)),
-        "alpha_min": float(s.get("alpha_min", 0.15)),
+        "alpha_min": float(s.get("alpha_min", 0.0)),
         "alpha_max": float(s.get("alpha_max", 0.75)),
+        "shrinkage_curve": str(s.get("shrinkage_curve", "quadratic")),
+        "shrinkage_denom_bias": float(s.get("shrinkage_denom_bias", 0.15)),
         "main_min_coverage": float(s.get("main_min_coverage", 0.60)),
         "preview_min_coverage": float(s.get("preview_min_coverage", 0.25)),
         "main_min_buckets": int(s.get("main_min_buckets", 3)),
         "bucket_covered_min": float(s.get("bucket_covered_min", 0.20)),
         "corr_lambda": float(s.get("corr_lambda", 1.0)),
         "value_utility": {
-            "beta": float((s.get("value_utility") or {}).get("beta", 10.0)),
-            "price_ref_usd": float((s.get("value_utility") or {}).get("price_ref_usd", 1.0)),
-            "price_floor_usd": float((s.get("value_utility") or {}).get("price_floor_usd", 0.05)),
+            "beta": float(vu.get("beta", 10.0)),
+            "default_cost_mode": str(vu.get("default_cost_mode", "task_cost")),
+            "price_ref_usd": float(vu.get("price_ref_usd", 1.0)),
+            "price_floor_usd": float(vu.get("price_floor_usd", 0.05)),
+            "task_cost_ref_usd": float(vu.get("task_cost_ref_usd", 2.0)),
+            "task_cost_floor_usd": float(vu.get("task_cost_floor_usd", 0.05)),
+            "task_tokens_ref_k": float(vu.get("task_tokens_ref_k", 80.0)),
+            "task_tokens_floor_k": float(vu.get("task_tokens_floor_k", 2.0)),
             "exclude_zero_price_from_pareto": bool(
-                (s.get("value_utility") or {}).get("exclude_zero_price_from_pareto", True)
+                vu.get("exclude_zero_price_from_pareto", True)
             ),
         },
         "drift_tolerance": float(s.get("drift_tolerance", 0.01)),
@@ -891,14 +1148,25 @@ def apply_budget_and_split_archive(
         archived.extend([m for m in library_models if m["eval_variant_id"] not in keep_ids])
         library_models = sorted(keep_lib, key=_model_display_sort_key)
 
+    def _pareto_sort_cost(m: dict[str, Any]) -> float:
+        p = m.get("pricing") or {}
+        mode = str((base_payload.get("scoring") or {}).get("value_utility", {}).get("default_cost_mode", "task_cost"))
+        if mode == "task_cost" and is_finite_number(p.get("task_cost_usd")):
+            return float(p["task_cost_usd"])
+        if mode == "task_tokens" and is_finite_number(p.get("out_tokens_k")):
+            return float(p["out_tokens_k"])
+        if is_finite_number(p.get("blended_3to1")):
+            return float(p["blended_3to1"])
+        return 1e9
+
     def _assemble(active: list[dict[str, Any]], arch: list[dict[str, Any]], byte_est: int) -> dict[str, Any]:
         payload = copy.deepcopy(base_payload)
         active_sorted = sorted(active, key=_model_display_sort_key)
         pareto_ids = [
             m["eval_variant_id"]
             for m in sorted(
-                [x for x in active_sorted if x.get("is_pareto") and (x.get("pricing") or {}).get("blended_3to1") is not None],
-                key=lambda x: (float(x["pricing"]["blended_3to1"]), x["eval_variant_id"]),
+                [x for x in active_sorted if x.get("is_pareto")],
+                key=lambda x: (_pareto_sort_cost(x), x["eval_variant_id"]),
             )
         ]
         payload["models"] = active_sorted
@@ -914,36 +1182,53 @@ def apply_budget_and_split_archive(
         payload["stats"]["payload_bytes"] = byte_est
         return payload
 
-    # Evict library entries oldest-first whenever payload exceeds soft budget (warn_bytes - 10 KB),
-    # keeping latest.json focused on main + preview and cleanly under 250 KB.
+    # Evict library entries oldest-first, then lowest-priority preview entries if needed,
+    # keeping latest.json cleanly under warn_bytes (soft_target) and hard cap max_bytes.
     soft_target = min(max_bytes, max(180_000, warn_bytes - 10_000))
     evictable_lib = sorted(library_models, key=_archive_sort_key)
     lib_kept_ids = {m["eval_variant_id"] for m in library_models}
+    evictable_prev = sorted(preview_models, key=_archive_sort_key)
+    prev_kept_ids = {m["eval_variant_id"] for m in preview_models}
 
     while True:
-        active = main_models + preview_models + [m for m in library_models if m["eval_variant_id"] in lib_kept_ids]
+        active = (
+            main_models
+            + [m for m in preview_models if m["eval_variant_id"] in prev_kept_ids]
+            + [m for m in library_models if m["eval_variant_id"] in lib_kept_ids]
+        )
         candidate = _assemble(active, archived, 0)
         size = _payload_utf8_bytes(candidate)
         if size <= soft_target:
             break
-        if not evictable_lib:
+        if evictable_lib:
+            overshoot = size - soft_target
+            drop_n = min(len(evictable_lib), max(1, overshoot // 1000))
+            for _ in range(drop_n):
+                victim = evictable_lib.pop(0)
+                lib_kept_ids.discard(victim["eval_variant_id"])
+                archived.append(victim)
+        elif evictable_prev:
+            overshoot = size - soft_target
+            drop_n = min(len(evictable_prev), max(1, overshoot // 2000))
+            for _ in range(drop_n):
+                victim = evictable_prev.pop(0)
+                prev_kept_ids.discard(victim["eval_variant_id"])
+                archived.append(victim)
+        else:
             if size > max_bytes:
-                msg = f"latest.json remains {size} bytes (> {max_bytes}) even after archiving all library models"
+                msg = f"latest.json remains {size} bytes (> {max_bytes}) even after archiving all library & preview models"
                 if strict_budget:
                     raise RuntimeError(msg)
                 warnings.append(msg)
             break
-        # Drop batches proportional to overshoot for O(1) speed on huge lists
-        overshoot = size - soft_target
-        drop_n = min(len(evictable_lib), max(1, overshoot // 1000))
-        for _ in range(drop_n):
-            victim = evictable_lib.pop(0)
-            lib_kept_ids.discard(victim["eval_variant_id"])
-            archived.append(victim)
 
     active_final = [
         copy.deepcopy(m)
-        for m in (main_models + preview_models + [m for m in library_models if m["eval_variant_id"] in lib_kept_ids])
+        for m in (
+            main_models
+            + [m for m in preview_models if m["eval_variant_id"] in prev_kept_ids]
+            + [m for m in library_models if m["eval_variant_id"] in lib_kept_ids]
+        )
     ]
     # Re-evaluate is_family_best over the retained latest.json cohort so no family is orphaned
     # when a higher-scoring lower-coverage preview sibling is archived, matching TS recomputeAll().
@@ -1059,7 +1344,8 @@ def score_dataset(
         )
         models_list.append(base)
 
-    # Stage 5 & 6: Compute default_prior_p35 & final isomorphic scores
+    # Stage 5 & 6: Compute default_prior_p35, standardize per-task cost & output tokens on Main cohort,
+    # then compute final isomorphic scores & Pareto frontier.
     first_pass = recompute_all(models_list, scoring_cfg["default_weights"], scoring_cfg)
     prior_p35 = (
         next(iter(first_pass.values()))["prior_p35"]
@@ -1067,6 +1353,8 @@ def score_dataset(
         else float(scoring_cfg["default_prior_p35"])
     )
     scoring_cfg["default_prior_p35"] = round(float(prior_p35), 4)
+    main_ids = {eid for eid, r in first_pass.items() if r["tier"] == "main"}
+    compute_task_cost_and_verbosity(models_list, main_ids, scoring_cfg)
     final_scores = recompute_all(models_list, scoring_cfg["default_weights"], scoring_cfg)
 
     for m in models_list:
@@ -1083,6 +1371,9 @@ def score_dataset(
         m["shrinkage_alpha"] = round(r["shrinkage_alpha"], 4)
         m["shrinkage_delta"] = round(r["shrinkage_delta"], 2)
         m["value_utility"] = round(r["value_utility"], 2) if r["value_utility"] is not None else None
+        m["value_utility_unit"] = (
+            round(r["value_utility_unit"], 2) if r.get("value_utility_unit") is not None else None
+        )
         m["is_pareto"] = bool(r["is_pareto"])
         m.setdefault("rank_delta_7d", None)
         m.setdefault("rank_delta_30d", None)

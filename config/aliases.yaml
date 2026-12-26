@@ -25,22 +25,33 @@ providers:
   alibaba:      { label: "Qwen (阿里)",       is_domestic: true,  prefixes: ["qwen/", "alibaba/", "dashscope/", "qwen"] }
   zhipu:        { label: "Zhipu (智谱)",      is_domestic: true,  prefixes: ["zhipu/", "zhipuai/", "z-ai/", "zai/", "glm-"] }
   moonshot:     { label: "Moonshot (月之暗面)", is_domestic: true,  prefixes: ["moonshotai/", "moonshot/", "kimi-"] }
-  bytedance:    { label: "ByteDance (字节)",  is_domestic: true,  prefixes: ["bytedance/", "doubao-"] }
+  bytedance:    { label: "ByteDance (字节)",  is_domestic: true,  prefixes: ["bytedance/", "bytedance-seed/", "volcengine/", "doubao-", "seed-"] }
   minimax:      { label: "MiniMax",           is_domestic: true,  prefixes: ["minimax/", "minimax-"] }
-  meta:         { label: "Meta",              is_domestic: false, prefixes: ["meta-llama/", "meta/", "llama-"] }
-  mistral:      { label: "Mistral",           is_domestic: false, prefixes: ["mistralai/", "mistral-"] }
+  meta:         { label: "Meta",              is_domestic: false, prefixes: ["meta-llama/", "meta/", "llama-", "muse-"] }
+  mistral:      { label: "Mistral",           is_domestic: false, prefixes: ["mistralai/", "mistral/", "mistral-"] }
   baidu:        { label: "Baidu (百度)",      is_domestic: true,  prefixes: ["baidu/", "ernie-"] }
-  tencent:      { label: "Tencent (腾讯)",    is_domestic: true,  prefixes: ["tencent/", "hunyuan-"] }
+  tencent:      { label: "Tencent (腾讯)",    is_domestic: true,  prefixes: ["tencent/", "hunyuan-", "hy4"] }
   xiaomi:       { label: "Xiaomi (小米)",     is_domestic: true,  prefixes: ["xiaomi/", "mimo-"] }
   stepfun:      { label: "StepFun (阶跃星辰)", is_domestic: true,  prefixes: ["stepfun/", "step-"] }
   nvidia:       { label: "NVIDIA",            is_domestic: false, prefixes: ["nvidia/", "nemotron-"] }
   cohere:       { label: "Cohere",            is_domestic: false, prefixes: ["cohere/", "command-"] }
+  amazon:       { label: "Amazon",            is_domestic: false, prefixes: ["amazon/", "global.amazon.", "bedrock/global.amazon.", "ergo-", "nova-"] }
+  reflection:   { label: "Reflection",        is_domestic: false, prefixes: ["reflection/", "beam-"] }
+  thinkingmachines: { label: "Thinking Machines", is_domestic: false, prefixes: ["thinkingmachines/", "inkling"] }
+  upstage:      { label: "Upstage",           is_domestic: false, prefixes: ["upstage/", "solar-"] }
+  ibm:          { label: "IBM",               is_domestic: false, prefixes: ["ibm/", "granite-"] }
+  ai21:         { label: "AI21",              is_domestic: false, prefixes: ["ai21/", "jamba-"] }
   china_mobile: { label: "China Mobile",      is_domestic: true,  prefixes: ["china-mobile/", "jt-"] }
 
 # 需要剥离的通用路由前缀（按顺序剥离，支持嵌套如 openrouter/deepseek/...）
 strip_prefixes:
   - "~"
   - "openrouter/"
+  - "bedrock/"
+  - "azure/"
+  - "302ai/"
+  - "venice/"
+  - "global.amazon."
   - "openai/"
   - "anthropic/"
   - "google/"
@@ -61,16 +72,29 @@ strip_prefixes:
   - "meta-llama/"
   - "meta/"
   - "mistralai/"
+  - "mistral/"
+  - "bytedance-seed/"
   - "bytedance/"
   - "baidu/"
   - "tencent/"
   - "nvidia/"
+  - "xiaomi/"
+  - "stepfun/"
+  - "amazon/"
+  - "reflection/"
+  - "thinkingmachines/"
+  - "cohere/"
+  - "upstage/"
+  - "ibm/"
 
 # Tier 1：正则提取推理档位（先抽取并从主体剥离，严禁把不同档位合并）
 effort_extraction_rules:
   - effort: "non-thinking"
     patterns:
       - "(?:^|[\\s\\-_(:\\[,])(non[-\\s]?thinking|non[-\\s]?reasoning|no[-\\s]?think|nothink|thinking[-\\s]?off|none)(?:$|[\\s\\-_):\\],])"
+  - effort: "minimal"
+    patterns:
+      - "(?:^|[\\s\\-_(:\\[,])(minimal(?:[-\\s]?effort)?)(?:$|[\\s\\-_):\\],])"
   - effort: "xhigh"
     patterns:
       - "(?:^|[\\s\\-_(:\\[,])(x[-\\s]?high|extra[-\\s]?high)(?:[-\\s]?effort)?(?:$|[\\s\\-_):\\],])"
@@ -85,7 +109,7 @@ effort_extraction_rules:
       - "(?:^|[\\s\\-_(:\\[,])(med(?:ium)?(?:[-\\s]?effort)?)(?:$|[\\s\\-_):\\],])"
   - effort: "low"
     patterns:
-      - "(?:^|[\\s\\-_(:\\[,])(low(?:[-\\s]?effort)?|minimal)(?:$|[\\s\\-_):\\],])"
+      - "(?:^|[\\s\\-_(:\\[,])(low(?:[-\\s]?effort)?)(?:$|[\\s\\-_):\\],])"
 
 # Tier 1：仅允许剥离的无语义托管/路由/量化后缀（严禁剥离日期快照、参数量或定位词！）
 strip_suffixes:
@@ -585,7 +609,22 @@ entities:
         exact_aliases:
           lmarena: ["DeepSeek-V4.1-Flash-20261214 (Max)"]
           artificial_analysis: ["DeepSeek V4.1 Flash 1214 (Max)"]
+          arc_prize: ["DeepSeek V4.1 Flash 1214 (Max)"]
           opencompass: ["DeepSeek-V4.1-Flash-1214 (max)"]
+          terminal_bench: ["openrouter/deepseek/deepseek-v4.1-flash-1214 (max)"]
+      "high":
+        display_name: "DeepSeek V4.1 Flash 1214 (High)"
+        exact_aliases:
+          artificial_analysis: ["DeepSeek V4.1 Flash 1214 (High)"]
+          arc_prize: ["DeepSeek V4.1 Flash 1214 (High)"]
+      "low":
+        display_name: "DeepSeek V4.1 Flash 1214 (Low)"
+        exact_aliases:
+          arc_prize: ["DeepSeek V4.1 Flash 1214 (Low)"]
+      "non-thinking":
+        display_name: "DeepSeek V4.1 Flash 1214 (Non-Thinking)"
+        exact_aliases:
+          arc_prize: ["DeepSeek V4.1 Flash 1214 (None)"]
       "default":
         display_name: "DeepSeek V4.1 Flash 1214"
         exact_aliases:
@@ -594,7 +633,7 @@ entities:
           opencompass: ["deepseek-v4.1-flash-1214"]
           design_arena: ["deepseek-v4-1-flash-1214"]
 
-  # 8b. DeepSeek V4.1 Flash (1017) — 严格与 1214 隔离！
+  # 8b. DeepSeek V4.1 Flash (1017) — 严格与 1214 及未标注日期初版隔离！
   deepseek-v4-1-flash@2026-10-17:
     family_id: "deepseek-v4-1-flash"
     family_name: "DeepSeek V4.1 Flash"
@@ -602,17 +641,71 @@ entities:
     is_open_weights: true
     release_date: "2026-10-17"
     primary_effort: "max"
+    external_ids:
+      models_dev: "deepseek/deepseek-v4.1-flash-1017"
+      openrouter: "deepseek/deepseek-v4.1-flash-1017"
     variants:
       "max":
         display_name: "DeepSeek V4.1 Flash 1017 (Max)"
         exact_aliases:
+          lmarena: ["DeepSeek-V4.1-Flash-20261017 (Max)"]
           epoch_ai: ["deepseek-v4.1-flash-1017_max"]
+          arc_prize: ["DeepSeek V4.1 Flash 1017 (Max)"]
+          opencompass: ["DeepSeek-V4.1-Flash-1017 (max)"]
+          terminal_bench: ["DeepSeek V4.1 Flash 1017 (max)"]
+      "high":
+        display_name: "DeepSeek V4.1 Flash 1017 (High)"
+        exact_aliases:
+          arc_prize: ["DeepSeek V4.1 Flash 1017 (High)"]
+      "low":
+        display_name: "DeepSeek V4.1 Flash 1017 (Low)"
+        exact_aliases:
+          arc_prize: ["DeepSeek V4.1 Flash 1017 (Low)"]
+      "non-thinking":
+        display_name: "DeepSeek V4.1 Flash 1017 (Non-Thinking)"
+        exact_aliases:
+          arc_prize: ["DeepSeek V4.1 Flash 1017 (None)"]
       "default":
         display_name: "DeepSeek V4.1 Flash 1017"
         exact_aliases:
           livebench: ["deepseek-v4.1-flash-1017"]
           epoch_ai: ["DeepSeek V4.1 Flash 1017"]
           opencompass: ["deepseek-flash"]
+          design_arena: ["deepseek-v4-1-flash-1017"]
+
+  # 8c. DeepSeek V4.1 Flash (未标注日期初版) — 防止 Epoch/ARC 未标注快照窜入 1017/1214
+  deepseek-v4-1-flash:
+    family_id: "deepseek-v4-1-flash"
+    family_name: "DeepSeek V4.1 Flash"
+    provider: "deepseek"
+    is_open_weights: true
+    primary_effort: "max"
+    external_ids:
+      models_dev: "deepseek/deepseek-v4.1-flash"
+      openrouter: "deepseek/deepseek-v4.1-flash"
+    variants:
+      "max":
+        display_name: "DeepSeek V4.1 Flash (Max)"
+        exact_aliases:
+          epoch_ai: ["deepseek-v4.1-flash_max"]
+          arc_prize: ["DeepSeek V4.1 Flash (Max)"]
+      "high":
+        display_name: "DeepSeek V4.1 Flash (High)"
+        exact_aliases:
+          arc_prize: ["DeepSeek V4.1 Flash (High)"]
+      "low":
+        display_name: "DeepSeek V4.1 Flash (Low)"
+        exact_aliases:
+          arc_prize: ["DeepSeek V4.1 Flash (Low)"]
+      "non-thinking":
+        display_name: "DeepSeek V4.1 Flash (Non-Thinking)"
+        exact_aliases:
+          arc_prize: ["DeepSeek V4.1 Flash (None)"]
+      "default":
+        display_name: "DeepSeek V4.1 Flash"
+        exact_aliases:
+          epoch_ai: ["DeepSeek V4.1 Flash"]
+          design_arena: ["deepseek-v4-1-flash"]
 
   # 9. Qwen4 Max
   qwen4-max:
@@ -727,7 +820,7 @@ entities:
     family_id: "minimax-m4"
     family_name: "MiniMax-M4"
     provider: "minimax"
-    is_open_weights: true
+    is_open_weights: false
     external_ids:
       models_dev: "minimax/MiniMax-M4"
       openrouter: "minimax/minimax-m4"
@@ -737,6 +830,22 @@ entities:
         exact_aliases:
           artificial_analysis: ["MiniMax-M4 (Max)"]
           opencompass: ["MiniMax M4 (max)"]
+      "xhigh":
+        display_name: "MiniMax-M4 (xHigh)"
+        exact_aliases:
+          artificial_analysis: ["MiniMax-M4 (Xhigh)"]
+      "high":
+        display_name: "MiniMax-M4 (High)"
+        exact_aliases:
+          artificial_analysis: ["MiniMax-M4 (High)"]
+      "medium":
+        display_name: "MiniMax-M4 (Medium)"
+        exact_aliases:
+          artificial_analysis: ["MiniMax-M4 (Medium)"]
+      "low":
+        display_name: "MiniMax-M4 (Low)"
+        exact_aliases:
+          artificial_analysis: ["MiniMax-M4 (Low)"]
       "default":
         display_name: "MiniMax-M4"
         exact_aliases:
@@ -838,19 +947,38 @@ entities:
     family_name: "Claude Sonnet 5.5"
     provider: "anthropic"
     is_open_weights: false
-    primary_effort: "xhigh"
+    primary_effort: "max"
+    external_ids:
+      models_dev: "anthropic/claude-sonnet-5-5"
+      openrouter: "anthropic/claude-sonnet-5.5"
     variants:
       "max":
         display_name: "Claude Sonnet 5.5 (Max)"
         exact_aliases:
-          lmarena: ["Claude Sonnet 5.5 (Max)"]
+          lmarena: ["Claude Sonnet 5.5 (Max)", "Claude Sonnet 5.5 (xHigh)"]
+          arc_prize: ["Claude Sonnet 5.5 (XHigh)", "Claude Sonnet 5.5 (xHigh)"]
           opencompass: ["Claude Sonnet 5.5 (max)"]
           epoch_ai: ["claude-sonnet-5-5_max"]
+          terminal_bench: ["anthropic/claude-sonnet-5-5 (max)"]
+      "high":
+        display_name: "Claude Sonnet 5.5 (High)"
+        exact_aliases:
+          lmarena: ["Claude Sonnet 5.5 (High)"]
+          arc_prize: ["Claude Sonnet 5.5 (High)"]
+      "medium":
+        display_name: "Claude Sonnet 5.5 (Medium)"
+        exact_aliases:
+          arc_prize: ["Claude Sonnet 5.5 (Medium)"]
+      "low":
+        display_name: "Claude Sonnet 5.5 (Low)"
+        exact_aliases:
+          arc_prize: ["Claude Sonnet 5.5 (Low)"]
       "default":
         display_name: "Claude Sonnet 5.5"
         exact_aliases:
           livebench: ["claude-sonnet-5.5"]
           epoch_ai: ["Claude Sonnet 5.5"]
+          design_arena: ["claude-sonnet-5-5"]
 
   claude-haiku-5-5:
     family_id: "claude-haiku-5-5"
@@ -879,50 +1007,405 @@ entities:
     family_id: "mistral-5-flash"
     family_name: "Mistral 5 Flash"
     provider: "mistral"
-    is_open_weights: false
+    is_open_weights: true
     primary_effort: "max"
+    external_ids:
+      models_dev: "mistral/mistral-5-flash"
+      openrouter: "mistralai/mistral-5-flash"
     variants:
       "max":
         display_name: "Mistral 5 Flash (Max)"
         exact_aliases:
           lmarena: ["Mistral 5 Flash (max)"]
           artificial_analysis: ["Mistral 5 Flash (Max)"]
+          epoch_ai: ["mistral-5-0-flash_max"]
       "default":
         display_name: "Mistral 5 Flash"
         exact_aliases:
           livebench: ["mistral-5-flash"]
           design_arena: ["mistral-5-flash"]
+          epoch_ai: ["Mistral 5 Flash Preview", "Mistral 5 Flash", "mistral-5.0-flash", "mistral-5-flash-preview"]
 
   mistral-5-nano:
     family_id: "mistral-5-nano"
     family_name: "Mistral 5 Nano"
     provider: "mistral"
-    is_open_weights: false
+    is_open_weights: true
     primary_effort: "max"
+    external_ids:
+      models_dev: "mistral/mistral-5-nano"
+      openrouter: "mistralai/mistral-5-nano"
     variants:
       "max":
         display_name: "Mistral 5 Nano (Max)"
         exact_aliases:
           lmarena: ["Mistral 5 Nano (max)"]
           artificial_analysis: ["Mistral 5 Nano (Max)"]
+          epoch_ai: ["mistral-5-0-nano_max"]
       "default":
         display_name: "Mistral 5 Nano"
         exact_aliases:
           livebench: ["mistral-5-nano"]
           design_arena: ["mistral-5-nano"]
+          epoch_ai: ["Mistral 5 Nano Preview", "Mistral 5 Nano", "mistral-5.0-nano", "mistral-5-nano-preview"]
+
+  mimo-v2-6-pro:
+    family_id: "mimo-v2-6-pro"
+    family_name: "MiMo-V2.6-Pro"
+    provider: "xiaomi"
+    is_open_weights: true
+    external_ids:
+      models_dev: "xiaomi/mimo-v2.6-pro"
+      openrouter: "xiaomi/mimo-v2.6-pro"
+    variants:
+      "non-thinking":
+        display_name: "MiMo-V2.6-Pro (Non-Thinking)"
+        exact_aliases:
+          terminal_bench: ["openrouter/xiaomi/mimo-v2.6-pro (none)"]
+      "default":
+        display_name: "MiMo-V2.6-Pro"
+        exact_aliases:
+          lmarena: ["MiMo-V2.6-Pro"]
+          artificial_analysis: ["MiMo-V2.6-Pro"]
+          livebench: ["mimo-v2.6-pro"]
+          opencompass: ["MiMo-V2.6-Pro"]
+          models_dev: ["xiaomi/mimo-v2.6-pro", "xiaomi-mimo-v2-6-pro"]
+          openrouter: ["xiaomi/mimo-v2.6-pro"]
+
+  qwen3-8-max:
+    family_id: "qwen3-8-max"
+    family_name: "Qwen3.8 Max"
+    provider: "alibaba"
+    is_open_weights: false
+    primary_effort: "xhigh"
+    external_ids:
+      models_dev: "alibaba/qwen3.8-max"
+      openrouter: "qwen/qwen3.8-max-0902"
+    variants:
+      "xhigh":
+        display_name: "Qwen3.8 Max (xHigh)"
+        exact_aliases:
+          opencompass: ["Qwen3.8-Max (xhigh)"]
+          epoch_ai: ["qwen3.8-max_xhigh", "qwen3.8-max-0902_xhigh"]
+      "max":
+        display_name: "Qwen3.8 Max (Max)"
+        exact_aliases:
+          terminal_bench: ["qwen/qwen3.8-max-0902 (max)"]
+      "default":
+        display_name: "Qwen3.8 Max"
+        exact_aliases:
+          lmarena: ["Qwen3.8-Max", "Qwen3.8-Max (0902)"]
+          epoch_ai: ["Qwen 3.8 Max", "Qwen3.8 Max (0902)"]
+          design_arena: ["qwen3.8-max-preview", "qwen-3-8-max", "qwen3-8-max-0902", "qwen3-8-max-preview", "qwen3-8-max@2026-09-02"]
+          models_dev: ["alibaba/qwen3.8-max", "alibaba/qwen3.8-max-0902", "alibaba/qwen3.8-max-preview"]
+          openrouter: ["qwen/qwen3.8-max-0902"]
+
+  deepseek-v4-pro:
+    family_id: "deepseek-v4-pro"
+    family_name: "DeepSeek V4 Pro"
+    provider: "deepseek"
+    is_open_weights: true
+    primary_effort: "max"
+    external_ids:
+      models_dev: "deepseek/deepseek-v4-pro-0813"
+      openrouter: "deepseek/deepseek-v4-pro"
+    variants:
+      "max":
+        display_name: "DeepSeek V4 Pro (Max)"
+        exact_aliases:
+          artificial_analysis: ["DeepSeek V4 Pro 0813 (Max)"]
+          terminal_bench: ["openrouter/deepseek/deepseek-v4-pro-0813 (max)"]
+          epoch_ai: ["deepseek-v4-pro-0813_max", "deepseek-v4-pro_max"]
+          arc_prize: ["DeepSeek V4 Pro 0813 (Max)"]
+          opencompass: ["DeepSeek-V4-Pro-0813 (max)"]
+      "high":
+        display_name: "DeepSeek V4 Pro (High)"
+        exact_aliases:
+          lmarena: ["DeepSeek-V4-Pro (High, 20260813)", "DeepSeek-V4-Pro Preview (High)"]
+          artificial_analysis: ["DeepSeek V4 Pro 0813 (High)"]
+          epoch_ai: ["deepseek-v4-pro_high"]
+          arc_prize: ["DeepSeek V4 Pro 0813 (High)"]
+      "low":
+        display_name: "DeepSeek V4 Pro (Low)"
+        exact_aliases:
+          arc_prize: ["DeepSeek V4 Pro 0813 (Low)"]
+      "non-thinking":
+        display_name: "DeepSeek V4 Pro (Non-Thinking)"
+        exact_aliases:
+          artificial_analysis: ["DeepSeek V4 Pro 0813 (Non-reasoning)"]
+          epoch_ai: ["deepseek-v4-pro_none"]
+          arc_prize: ["DeepSeek V4 Pro 0813 (None)"]
+      "default":
+        display_name: "DeepSeek V4 Pro"
+        exact_aliases:
+          lmarena: ["DeepSeek-V4-Pro"]
+          epoch_ai: ["DeepSeek V4 Pro 0813", "DeepSeek-V4-Pro"]
+          design_arena: ["deepseek-v4-pro", "deepseek-v4-pro-preview", "deepseek-v4-pro@2026-08-13"]
+          models_dev: ["deepseek/deepseek-v4-pro", "deepseek/deepseek-v4-pro-0813"]
+          openrouter: ["deepseek/deepseek-v4-pro", "deepseek/deepseek-v4-pro-0813"]
+
+  muse-wonder:
+    family_id: "muse-wonder"
+    family_name: "Muse Wonder"
+    provider: "meta"
+    is_open_weights: false
+    primary_effort: "max"
+    external_ids:
+      models_dev: "meta/muse-wonder-1.0"
+      openrouter: "meta/muse-wonder"
+    variants:
+      "max":
+        display_name: "Muse Wonder (Max)"
+        exact_aliases:
+          lmarena: ["Muse Wonder (Max)"]
+          artificial_analysis: ["Muse Wonder (Max)"]
+          epoch_ai: ["muse-wonder-1.0_max"]
+      "xhigh":
+        display_name: "Muse Wonder (xHigh)"
+        exact_aliases:
+          terminal_bench: ["meta/muse-wonder-1.0 (xhigh)"]
+      "high":
+        display_name: "Muse Wonder (High)"
+        exact_aliases:
+          artificial_analysis: ["Muse Wonder (High)"]
+      "default":
+        display_name: "Muse Wonder"
+        exact_aliases:
+          livebench: ["muse-wonder-1.0"]
+          epoch_ai: ["Muse Wonder", "Muse Wonder 1.0"]
+          design_arena: ["muse-wonder-1.0", "muse-wonder", "muse-wonder-1-0"]
+          models_dev: ["meta/muse-wonder-1.0", "venice/muse-wonder"]
+          openrouter: ["meta/muse-wonder"]
+
+  muse-wonder-full:
+    family_id: "muse-wonder-full"
+    family_name: "Muse Wonder Full"
+    provider: "meta"
+    is_open_weights: false
+    primary_effort: "max"
+    variants:
+      "max":
+        display_name: "Muse Wonder Full (Max)"
+        exact_aliases:
+          lmarena: ["Muse Wonder Full (Max)"]
+          artificial_analysis: ["Muse Wonder Full (Max)"]
+
+  step-5:
+    family_id: "step-5"
+    family_name: "Step 5"
+    provider: "stepfun"
+    is_open_weights: false
+    primary_effort: "max"
+    external_ids:
+      models_dev: "stepfun/step-5"
+      openrouter: "stepfun/step-5"
+    variants:
+      "max":
+        display_name: "Step 5 (Max)"
+        exact_aliases:
+          opencompass: ["Step 5 (max)"]
+      "high":
+        display_name: "Step 5 (High)"
+        exact_aliases:
+          lmarena: ["Step 5 Preview (High)"]
+          opencompass: ["Step 5 Preview (high)"]
+      "default":
+        display_name: "Step 5"
+        exact_aliases:
+          lmarena: ["Step 5 Preview"]
+          artificial_analysis: ["Step 5"]
+          design_arena: ["step-5", "step-5-preview"]
+          models_dev: ["stepfun/step-5", "stepfun/step-5-preview"]
+          openrouter: ["stepfun/step-5"]
+
+  hy4:
+    family_id: "hy4"
+    family_name: "Tencent Hy4"
+    provider: "tencent"
+    is_open_weights: true
+    primary_effort: "high"
+    external_ids:
+      models_dev: "tencent/hy4"
+      openrouter: "tencent/hy4"
+    variants:
+      "max":
+        display_name: "Tencent Hy4 (Max)"
+        exact_aliases:
+          terminal_bench: ["openrouter/tencent/hy4 (max)", "openrouter/tencent/hy4-preview (max)"]
+      "high":
+        display_name: "Tencent Hy4 (High)"
+        exact_aliases:
+          opencompass: ["Hy4 (high)", "Hy4 preview (high)"]
+          epoch_ai: ["hy4-fp8-modal_high"]
+      "default":
+        display_name: "Tencent Hy4"
+        exact_aliases:
+          lmarena: ["Hy4", "Hy4 preview"]
+          artificial_analysis: ["Tencent Hy4"]
+          epoch_ai: ["Tencent Hy4"]
+          design_arena: ["hy4", "hy4-preview", "tencent-hy4"]
+          models_dev: ["tencent/hy4", "tencent/hy4-preview"]
+          openrouter: ["tencent/hy4"]
+
+  amazon-ergo-1-0:
+    family_id: "amazon-ergo-1-0"
+    family_name: "Amazon Ergo 1.0"
+    provider: "amazon"
+    is_open_weights: true
+    primary_effort: "max"
+    external_ids:
+      models_dev: "amazon/ergo-1.0"
+      openrouter: "amazon/ergo-1.0"
+    variants:
+      "max":
+        display_name: "Amazon Ergo 1.0 (Max)"
+        exact_aliases:
+          terminal_bench: ["global.amazon.ergo-1.0 (max)", "bedrock/global.amazon.ergo-1.0 (max)"]
+      "default":
+        display_name: "Amazon Ergo 1.0"
+        exact_aliases:
+          lmarena: ["Ergo"]
+          artificial_analysis: ["Amazon Ergo"]
+          livebench: ["ergo-1.0"]
+          epoch_ai: ["Amazon Ergo", "Ergo"]
+          arc_prize: ["Amazon Ergo 1.0"]
+          design_arena: ["ergo-1.0", "amazon-ergo", "bedrock-global-amazon-ergo-1-0"]
+          models_dev: ["amazon/ergo-1.0"]
+          openrouter: ["amazon/ergo-1.0"]
 
   nemotron-3-5-super-vl:
     family_id: "nemotron-3-5-super-vl"
     family_name: "Nemotron 3.5 Super VL"
     provider: "nvidia"
     is_open_weights: true
+    external_ids:
+      models_dev: "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      openrouter: "nvidia/nemotron-3.5-super-vl"
     variants:
+      "high":
+        display_name: "Nemotron 3.5 Super VL (High)"
+        exact_aliases:
+          arc_prize: ["Nemotron 3.5 Super VL (High)"]
+      "medium":
+        display_name: "Nemotron 3.5 Super VL (Medium)"
+        exact_aliases:
+          arc_prize: ["Nemotron 3.5 Super VL (Medium)"]
+      "non-thinking":
+        display_name: "Nemotron 3.5 Super VL (Non-Thinking)"
+        exact_aliases:
+          arc_prize: ["Nemotron 3.5 Super VL (None)"]
+          terminal_bench: ["openrouter/nvidia/nemotron-3.5-super-vl (none)"]
       "default":
         display_name: "Nemotron 3.5 Super VL"
         exact_aliases:
+          lmarena: ["NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)"]
           artificial_analysis: ["Nemotron 3.5 Super VL"]
-          livebench: ["nemotron-super-vl-3.5"]
-          design_arena: ["nemotron-3.5-super-vl"]
+          livebench: ["nemotron-super-vl-3.5", "nemotron-super-vl-3.5-nvfp4"]
+          design_arena: ["nemotron-3.5-super-vl", "nvidia/nemotron-3.5-super-vl-120b-a12b-nvfp4"]
+          models_dev: ["nvidia/nemotron-3.5-super-vl-120b-a12b"]
+          openrouter: ["nvidia/nemotron-3.5-super-vl"]
+
+  beam-1-0:
+    family_id: "beam-1-0"
+    family_name: "Beam 1.0"
+    provider: "reflection"
+    is_open_weights: true
+    external_ids:
+      models_dev: "reflection/beam-1.0-501b-a23b"
+      openrouter: "reflection/beam-1.0-501b-a23b"
+    variants:
+      "xhigh":
+        display_name: "Beam 1.0 (xHigh)"
+        exact_aliases:
+          arc_prize: ["Beam 1.0 (XHigh)"]
+      "high":
+        display_name: "Beam 1.0 (High)"
+        exact_aliases:
+          arc_prize: ["Beam 1.0 (High)"]
+      "medium":
+        display_name: "Beam 1.0 (Medium)"
+        exact_aliases:
+          arc_prize: ["Beam 1.0 (Medium)"]
+      "low":
+        display_name: "Beam 1.0 (Low)"
+        exact_aliases:
+          arc_prize: ["Beam 1.0 (Low)"]
+      "non-thinking":
+        display_name: "Beam 1.0 (Non-Thinking)"
+        exact_aliases:
+          terminal_bench: ["openrouter/reflection/beam-1.0-501b-a23b (none)"]
+      "default":
+        display_name: "Beam 1.0"
+        exact_aliases:
+          lmarena: ["Beam 1.0 501B A23B"]
+          artificial_analysis: ["Beam 1.0"]
+          epoch_ai: ["Beam 1.0"]
+          design_arena: ["beam-1.0", "beam-1.0-501b-a23b"]
+          models_dev: ["reflection/beam-1.0-501b-a23b"]
+          openrouter: ["reflection/beam-1.0-501b-a23b"]
+
+  glm-5-3:
+    family_id: "glm-5-3"
+    family_name: "GLM-5.3"
+    provider: "zhipu"
+    is_open_weights: true
+    primary_effort: "max"
+    external_ids:
+      models_dev: "zhipuai/glm-5.3"
+      openrouter: "z-ai/glm-5.3"
+    variants:
+      "max":
+        display_name: "GLM-5.3 (Max)"
+        exact_aliases:
+          lmarena: ["GLM-5.3 (Max)"]
+          terminal_bench: ["glm-5.3 (max)", "anthropic/glm-5.3 (max)"]
+          epoch_ai: ["glm-5.3_max"]
+          opencompass: ["GLM-5.3 (max)"]
+      "default":
+        display_name: "GLM-5.3"
+        exact_aliases:
+          epoch_ai: ["GLM-5.3"]
+          models_dev: ["zhipuai/glm-5.3"]
+          openrouter: ["z-ai/glm-5.3"]
+
+  glm-5-3-flash:
+    family_id: "glm-5-3-flash"
+    family_name: "GLM-5.3 Flash"
+    provider: "zhipu"
+    is_open_weights: true
+    primary_effort: "max"
+    external_ids:
+      models_dev: "zhipuai/glm-5.3-flash"
+      openrouter: "z-ai/glm-5.3-flash"
+    variants:
+      "max":
+        display_name: "GLM-5.3 Flash (Max)"
+        exact_aliases:
+          artificial_analysis: ["GLM-5.3-Flash (Max)"]
+          terminal_bench: ["z-ai/glm-5.3-flash (max)"]
+          epoch_ai: ["glm-5.3-flash_max"]
+          arc_prize: ["GLM-5.3-Flash (Max)"]
+          opencompass: ["GLM-5.3-Flash (max)"]
+      "high":
+        display_name: "GLM-5.3 Flash (High)"
+        exact_aliases:
+          arc_prize: ["GLM-5.3-Flash (High)"]
+      "low":
+        display_name: "GLM-5.3 Flash (Low)"
+        exact_aliases:
+          arc_prize: ["GLM-5.3-Flash (Low)"]
+      "non-thinking":
+        display_name: "GLM-5.3 Flash (Non-Thinking)"
+        exact_aliases:
+          terminal_bench: ["z-ai/glm-5.3-flash (none)"]
+      "default":
+        display_name: "GLM-5.3 Flash"
+        exact_aliases:
+          lmarena: ["GLM-5.3-Flash"]
+          livebench: ["glm-5.3-flash"]
+          epoch_ai: ["GLM-5.3-Flash"]
+          models_dev: ["zhipuai/glm-5.3-flash"]
+          openrouter: ["z-ai/glm-5.3-flash"]
 
   # --- SCHEMA.md / ALGORITHM.md 规范示例与经典回归测试实体 ---
   claude-opus-4-5@2025-11:

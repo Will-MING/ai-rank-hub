@@ -1,6 +1,14 @@
 import React, { useEffect } from "react";
 import { X } from "lucide-react";
 import type { BucketMeta, ScoringConfig } from "../types/rankings";
+import {
+  TASK_COST_SOURCE_LABELS,
+  TASK_COST_SOURCE_ORDER,
+  TASK_TOKEN_SOURCE_LABELS,
+  TASK_TOKEN_SOURCE_ORDER,
+  formatTaskCost,
+  formatTaskTokens,
+} from "../lib/formatters";
 
 interface MethodologyModalProps {
   open: boolean;
@@ -108,27 +116,34 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({
             </div>
           </section>
 
-          {/* Section 2: 40/85 Dual Anchor */}
+          {/* Section 2: Shared-Cohort Equated 40/85 Dual Anchors */}
           <section>
             <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50 mb-2">
-              2. 40 / 85 冻结双锚点线性缩放（杜绝动态 Min-Max 漂移）
+              2. 共测队列线性等值 · 40 / 85 冻结双锚点（消除前沿池与全量池尺度偏差）
             </h3>
             <p className="text-xs text-zinc-600 dark:text-zinc-400">
-              传统排行榜采用动态 Min-Max 归一化，新模型发布或旧模型下架会导致全榜历史分数漂移。PrismRank 为每项指标冻结{" "}
-              <span className="font-mono text-zinc-900 dark:text-zinc-100">anchor_40</span>（代表 40 分基准线）与{" "}
-              <span className="font-mono text-zinc-900 dark:text-zinc-100">anchor_85</span>（代表 85 分前沿标尺），允许突破新高的模型自然超出 85 分乃至 100 分，同时缺失指标绝不以 0 分填补，而是进入覆盖率计算。
+              传统动态 Min-Max 归一化会因模型上下架引发历史分数漂移；而不同基准的参评队列深浅不一（例如 ARC-AGI、Terminal-Bench 仅含前沿模型，LMArena / ECI 覆盖数百个历史模型），直接按各自百分位定标会产生严重的跨基准尺度偏差。PrismRank v2 先基于共同参评模型队列（Shared-Cohort）执行线性等值校准，再为每项指标冻结{" "}
+              <span className="font-mono text-zinc-900 dark:text-zinc-100">anchor_40</span> 与{" "}
+              <span className="font-mono text-zinc-900 dark:text-zinc-100">anchor_85</span> 双锚点，使 21 项基准对齐至同一能力标尺；突破新高的旗舰模型可自然超出 85 分乃至 100 分，缺失指标绝不以 0 分填补，而是严格进入覆盖率计算。
             </p>
           </section>
 
-          {/* Section 3: Conservative P35 Shrinkage */}
+          {/* Section 3: Smooth Quadratic Conservative P35 Shrinkage */}
           <section>
             <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50 mb-2">
-              3. 自适应双侧保守 P35 收缩（防偏科与缺测套利）
+              3. 平滑二次保守 P35 收缩（高覆盖免误伤 · 缺测严防套利）
             </h3>
             <div className="p-3 rounded-md bg-zinc-50 dark:bg-[#18181B] border border-zinc-200 dark:border-zinc-800 font-mono text-xs text-zinc-800 dark:text-zinc-200 space-y-1">
-              <div>
-                α = clip(1 − coverage, {scoring.alpha_min}, {scoring.alpha_max})
-              </div>
+              {scoring.shrinkage_curve === "quadratic" ? (
+                <div>
+                  α = clip((1 − C)² / (C + {scoring.shrinkage_denom_bias ?? 0.15}),{" "}
+                  {scoring.alpha_min}, {scoring.alpha_max})
+                </div>
+              ) : (
+                <div>
+                  α = clip(1 − C, {scoring.alpha_min}, {scoring.alpha_max})
+                </div>
+              )}
               <div>
                 μ₀ = min(P{Math.round(scoring.prior_quantile * 100)}_main, obs_weighted_mean)
               </div>
@@ -137,28 +152,88 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({
               </div>
             </div>
             <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">
-              主榜准入门槛为加权覆盖率{" "}
-              <span className="font-mono">≥ {Math.round(scoring.main_min_coverage * 100)}%</span> 且至少覆盖{" "}
-              <span className="font-mono">{scoring.main_min_buckets}</span> 个激活能力桶（当用户聚焦至 1–2 个桶时自动放宽至全部激活桶）；预览区门槛为{" "}
-              <span className="font-mono">≥ {Math.round(scoring.preview_min_coverage * 100)}%</span>。由于{" "}
-              <span className="font-mono">μ₀ = min(P35, obs_mean)</span>，高分模型若缺测较多会被向当前主榜第 35 百分位（默认{" "}
-              <span className="font-mono">{scoring.default_prior_p35.toFixed(2)}</span>）保守下拉；低分模型则不会因缺测而“沾光”拉高。
+              相比固定底薪式线性罚分，PrismRank v2 采用平滑二次收缩曲线：当覆盖率 <span className="font-mono">C → 100%</span> 时收缩系数{" "}
+              <span className="font-mono">α → 0</span>，完整参评的旗舰不再被平白扣分；而对仅覆盖少数基准的偏科/新发模型，<span className="font-mono">α</span> 随缺测率平方陡增，并将其向当前主榜第 35 百分位（默认{" "}
+              <span className="font-mono">{scoring.default_prior_p35.toFixed(2)}</span>）保守下拉。由于{" "}
+              <span className="font-mono">μ₀ = min(P35, obs_mean)</span>，低分模型绝不会因缺测而“沾光”拉高。主榜准入门槛为加权覆盖率{" "}
+              <span className="font-mono">≥ {Math.round(scoring.main_min_coverage * 100)}%</span> 且覆盖至少{" "}
+              <span className="font-mono">{scoring.main_min_buckets}</span> 个激活能力桶（聚焦 1–2 桶时自动放宽至全部激活桶）；预览区门槛为{" "}
+              <span className="font-mono">≥ {Math.round(scoring.preview_min_coverage * 100)}%</span>。
             </p>
           </section>
 
-          {/* Section 4: Value Utility & Pareto */}
+          {/* Section 4: Per-Task Real Cost, Verbosity & Value Utility / Pareto */}
           <section>
             <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50 mb-2">
-              4. 对数性价比效用分 U_m 与商业帕累托前沿
+              4. 跨基准每任务实测成本、输出 Token 精炼度与帕累托前沿
             </h3>
-            <div className="p-3 rounded-md bg-zinc-50 dark:bg-[#18181B] border border-zinc-200 dark:border-zinc-800 font-mono text-xs text-zinc-800 dark:text-zinc-200">
-              U_m = composite_score − {scoring.value_utility.beta} · log₁₀(max(blended_3to1, $
-              {scoring.value_utility.price_floor_usd}) / ${scoring.value_utility.price_ref_usd})
+            <div className="p-3 rounded-md bg-zinc-50 dark:bg-[#18181B] border border-zinc-200 dark:border-zinc-800 font-mono text-xs text-zinc-800 dark:text-zinc-200 space-y-1">
+              <div>
+                U_m (默认 · 每任务成本) = composite_score − {scoring.value_utility.beta} · log₁₀(max(task_cost_usd, $
+                {scoring.value_utility.task_cost_floor_usd ?? 0.05}) / $
+                {(scoring.value_utility.task_cost_ref_usd ?? 2.0).toFixed(2)})
+              </div>
+              <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                可实时切换：输出 Token 口径（中位 {(scoring.value_utility.task_tokens_ref_k ?? 80).toFixed(1)}K） / 3:1 标称单价口径（参考 $
+                {scoring.value_utility.price_ref_usd}/M）
+              </div>
             </div>
             <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">
-              综合单价采用 <span className="font-mono">3:1</span> 读写混合价（<span className="font-mono">0.75×入 + 0.25×出</span>，USD / 1M tokens）。商业 API 帕累托前沿在主榜有价模型中以{" "}
-              <span className="font-mono">O(N log N)</span> 实时求解：若不存在更便宜且综合分更高的商业模型，则该模型位于帕累托前沿（免费层模型单独标记，不计入商业前沿折线）。
+              <strong className="text-zinc-900 dark:text-zinc-100">默认总榜综合分（composite_score）保持纯能力排名，不受价格影响。</strong>
+              针对推理模型“标称单价低、但单题狂吐数倍思考 Token 导致账单反超”的痛点，PrismRank v2 汇聚 AA、LiveBench、Terminal-Bench 4.1、LMArena Agent、OpenCompass、ARC-AGI-2 与 DesignArena 的真实单任务美元花费与输出 Token 量，经跨基准几何中位数锚定聚合为{" "}
+              <span className="font-mono">task_cost_usd</span> 与{" "}
+              <span className="font-mono">out_tokens_k</span>，并默认驱动对数性价比效用分{" "}
+              <span className="font-mono">U_m</span> 与 <span className="font-mono">O(N log N)</span>{" "}
+              商业帕累托前沿；同时支持在总榜、帕累托图与对比页一键切换至「每任务输出 Token」或「3:1 标称单价」口径（免费层模型单独标记，不计入商业前沿折线）。
             </p>
+            {(scoring.value_utility.task_cost_medians || scoring.value_utility.task_tokens_medians_k) && (
+              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {scoring.value_utility.task_cost_medians && (
+                  <div className="p-2.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-[#18181B]/70">
+                    <div className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
+                      当前主榜各源每任务成本中位数（1.0× 锚点）
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 font-mono tabular-nums text-[11px]">
+                      {TASK_COST_SOURCE_ORDER.filter(
+                        (k) => scoring.value_utility.task_cost_medians?.[k] !== undefined
+                      ).map((k) => (
+                        <span
+                          key={k}
+                          className="px-1.5 py-0.5 rounded bg-white dark:bg-[#111114] border border-zinc-200/80 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300"
+                        >
+                          {TASK_COST_SOURCE_LABELS[k]}{" "}
+                          <strong className="text-zinc-950 dark:text-zinc-100">
+                            {formatTaskCost(scoring.value_utility.task_cost_medians?.[k])}
+                          </strong>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {scoring.value_utility.task_tokens_medians_k && (
+                  <div className="p-2.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-[#18181B]/70">
+                    <div className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
+                      当前主榜各源输出 Token 中位数（1.0× 锚点）
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 font-mono tabular-nums text-[11px]">
+                      {TASK_TOKEN_SOURCE_ORDER.filter(
+                        (k) => scoring.value_utility.task_tokens_medians_k?.[k] !== undefined
+                      ).map((k) => (
+                        <span
+                          key={k}
+                          className="px-1.5 py-0.5 rounded bg-white dark:bg-[#111114] border border-zinc-200/80 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300"
+                        >
+                          {TASK_TOKEN_SOURCE_LABELS[k]}{" "}
+                          <strong className="text-zinc-950 dark:text-zinc-100">
+                            {formatTaskTokens(scoring.value_utility.task_tokens_medians_k?.[k])}
+                          </strong>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </section>
         </div>
       </div>

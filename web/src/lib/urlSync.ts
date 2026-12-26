@@ -1,6 +1,7 @@
 import type {
   AdmissionTier,
   BucketId,
+  CostMode,
   DynamicSortKey,
   PresetId,
   ScoringConfig,
@@ -11,9 +12,19 @@ import type {
 
 export type MainTab = "leaderboard" | "pareto" | "compare" | "history";
 
+export function isAscendingDefaultSort(key: DynamicSortKey): boolean {
+  return (
+    key === "task_cost_usd" ||
+    key === "out_tokens_k" ||
+    key === "blended_3to1_per_1m_usd" ||
+    key === "ttft_s"
+  );
+}
+
 export interface AppRecipeState {
   presetId: PresetId | "custom";
   rawWeights: WeightVector; // integer sliders 0..100
+  costMode: CostMode;
   tab: MainTab;
   tierTab: AdmissionTier;
   sortKey: DynamicSortKey;
@@ -89,6 +100,10 @@ export function parseUrlState(
     }
   }
 
+  const cmRaw = params.get("cm");
+  const costMode: CostMode =
+    cmRaw === "unit" ? "unit_price" : cmRaw === "tok" ? "task_tokens" : "task_cost";
+
   const tabRaw = params.get("tab");
   const tab: MainTab =
     tabRaw === "pareto" || tabRaw === "compare" || tabRaw === "history" || tabRaw === "leaderboard"
@@ -104,8 +119,7 @@ export function parseUrlState(
   const sortKey = (params.get("sort") as DynamicSortKey) || defaultSort;
 
   const dirRaw = params.get("dir");
-  const defaultDir: SortDirection =
-    sortKey === "blended_3to1_per_1m_usd" || sortKey === "ttft_s" ? "asc" : "desc";
+  const defaultDir: SortDirection = isAscendingDefaultSort(sortKey) ? "asc" : "desc";
   const sortDir: SortDirection = dirRaw === "asc" || dirRaw === "desc" ? dirRaw : defaultDir;
 
   const onlyOpen = params.get("open") === "1";
@@ -147,6 +161,7 @@ export function parseUrlState(
   return {
     presetId,
     rawWeights,
+    costMode,
     tab,
     tierTab,
     sortKey,
@@ -181,12 +196,14 @@ export function buildUrlSearch(
     params.set("w", order.map((b) => Math.round(state.rawWeights[b] ?? 0)).join(","));
   }
 
+  if (state.costMode === "unit_price") params.set("cm", "unit");
+  else if (state.costMode === "task_tokens") params.set("cm", "tok");
+
   if (state.tab !== "leaderboard") params.set("tab", state.tab);
   if (state.tierTab !== "main") params.set("tier", state.tierTab);
   if (state.sortKey !== "composite_score") params.set("sort", state.sortKey);
 
-  const expectedDir: SortDirection =
-    state.sortKey === "blended_3to1_per_1m_usd" || state.sortKey === "ttft_s" ? "asc" : "desc";
+  const expectedDir: SortDirection = isAscendingDefaultSort(state.sortKey) ? "asc" : "desc";
   if (state.sortDir !== expectedDir) params.set("dir", state.sortDir);
 
   if (state.onlyOpen) params.set("open", "1");
