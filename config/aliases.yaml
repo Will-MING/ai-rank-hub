@@ -41,6 +41,7 @@ providers:
   upstage:      { label: "Upstage",           is_domestic: false, prefixes: ["upstage/", "solar-"] }
   ibm:          { label: "IBM",               is_domestic: false, prefixes: ["ibm/", "granite-"] }
   ai21:         { label: "AI21",              is_domestic: false, prefixes: ["ai21/", "jamba-"] }
+  subquadratic: { label: "Subquadratic",      is_domestic: false, prefixes: ["subquadratic/", "subq-"] }
   china_mobile: { label: "China Mobile",      is_domestic: true,  prefixes: ["china-mobile/", "jt-"] }
 
 # 需要剥离的通用路由前缀（按顺序剥离，支持嵌套如 openrouter/deepseek/...）
@@ -86,6 +87,7 @@ strip_prefixes:
   - "cohere/"
   - "upstage/"
   - "ibm/"
+  - "subquadratic/"
 
 # Tier 1：正则提取推理档位（先抽取并从主体剥离，严禁把不同档位合并）
 effort_extraction_rules:
@@ -1406,6 +1408,115 @@ entities:
           epoch_ai: ["GLM-5.3-Flash"]
           models_dev: ["zhipuai/glm-5.3-flash"]
           openrouter: ["z-ai/glm-5.3-flash"]
+
+  # --- Dec 2026 Fresh Releases (Q4 early-scoring & alias consolidation) ---
+  gpt-ada:
+    family_id: "gpt-ada"
+    family_name: "GPT-Ada"
+    provider: "openai"
+    is_open_weights: false
+    release_date: "2026-12-21"
+    primary_effort: "max"
+    variants:
+      "max":
+        display_name: "GPT-Ada (Max)"
+        exact_aliases:
+          epoch_ai: ["gpt-ada_max"]
+      "default":
+        display_name: "GPT-Ada"
+        exact_aliases:
+          epoch_ai: ["GPT-Ada"]
+
+  kimi-k3-2-flash:
+    family_id: "kimi-k3-2-flash"
+    family_name: "Kimi K3.2 Flash"
+    provider: "moonshot"
+    is_open_weights: false
+    release_date: "2026-12-25"
+    primary_effort: "max"
+    external_ids:
+      models_dev: "moonshotai/kimi-k3.2-flash"
+      openrouter: "moonshotai/kimi-k3.2-flash"
+    variants:
+      "max":
+        display_name: "Kimi K3.2 Flash (Max)"
+        exact_aliases:
+          lmarena: ["Kimi K3.2 Flash (Max)"]
+          artificial_analysis: ["Kimi K3.2 Flash (Max)"]
+      "default":
+        display_name: "Kimi K3.2 Flash"
+        exact_aliases:
+          models_dev: ["moonshotai/kimi-k3.2-flash"]
+          openrouter: ["moonshotai/kimi-k3.2-flash"]
+
+  hy4-1-flash:
+    family_id: "hy4-1-flash"
+    family_name: "Tencent Hy4.1 Flash"
+    provider: "tencent"
+    is_open_weights: true
+    release_date: "2026-12-24"
+    external_ids:
+      models_dev: "tencent/hy4.1-flash"
+      openrouter: "tencent/hy4.1-flash"
+    variants:
+      "default":
+        display_name: "Tencent Hy4.1 Flash"
+        exact_aliases:
+          design_arena: ["hy4.1-flash"]
+          models_dev: ["tencent/hy4.1-flash"]
+          openrouter: ["tencent/hy4.1-flash"]
+
+  muse-ember-1-1:
+    family_id: "muse-ember-1-1"
+    family_name: "Muse Ember 1.1"
+    provider: "meta"
+    is_open_weights: false
+    release_date: "2026-12-08"
+    primary_effort: "max"
+    external_ids:
+      models_dev: "meta/muse-ember-1.1"
+      openrouter: "meta/muse-ember-1.1"
+    variants:
+      "max":
+        display_name: "Muse Ember 1.1 (Max)"
+        exact_aliases:
+          lmarena: ["Muse Ember 1.1 (Max)"]
+          artificial_analysis: ["Muse Ember 1.1 (Max)"]
+          epoch_ai: ["muse-ember-1.1_max"]
+      "xhigh":
+        display_name: "Muse Ember 1.1 (xHigh)"
+        exact_aliases:
+          artificial_analysis: ["Muse Ember 1.1 (Xhigh)"]
+          terminal_bench: ["meta/muse-ember-1.1 (xhigh)"]
+      "high":
+        display_name: "Muse Ember 1.1 (High)"
+        exact_aliases:
+          artificial_analysis: ["Muse Ember 1.1 (High)"]
+      "default":
+        display_name: "Muse Ember 1.1"
+        exact_aliases:
+          livebench: ["muse-ember-1.1"]
+          epoch_ai: ["Muse Ember 1.1"]
+          design_arena: ["muse-ember-1.1"]
+          models_dev: ["meta/muse-ember-1.1"]
+          openrouter: ["meta/muse-ember-1.1"]
+
+  subq-savant-1-5:
+    family_id: "subq-savant-1-5"
+    family_name: "SubQ Savant 1.5"
+    provider: "subquadratic"
+    is_open_weights: false
+    release_date: "2026-12-21"
+    external_ids:
+      models_dev: "subquadratic/subq-savant-1.5"
+      openrouter: "subquadratic/subq-savant-1.5"
+    variants:
+      "default":
+        display_name: "SubQ Savant 1.5"
+        exact_aliases:
+          artificial_analysis: ["SubQ Savant 1.5"]
+          models_dev: ["subquadratic/subq-savant-1.5"]
+          openrouter: ["subquadratic/subq-savant-1.5"]
 
   # --- SCHEMA.md / ALGORITHM.md 规范示例与经典回归测试实体 ---
   claude-opus-4-5@2025-11:

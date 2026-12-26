@@ -293,7 +293,7 @@ def fetch(proxy: str | None = None, cache_dir: Path | None = None) -> SourceFetc
         last_modified: str | None = None
         errors: list[str] = []
 
-        with make_client(proxy=proxy, timeout=30.0) as client:
+        with make_client(proxy=proxy, timeout=45.0) as client:
             # 1. Primary V3.0 benchmark JSON (37 models)
             try:
                 bench, b_headers = fetch_json(

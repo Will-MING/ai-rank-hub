@@ -1,8 +1,8 @@
 # AI 智榜 · PrismRank（`ai-rank-hub`）数据契约与 Schema 规范
 
-- **文档版本**：`1.1.0`
+- **文档版本**：`1.2.0`
 - **对应 Schema 版本**：`schema_version: "1.0.0"`
-- **对应评分规范版本**：`scoring_version: "2026-Q4-v2"`
+- **对应评分规范版本**：`scoring_version: "2026-Q4-v3"`
 - **对应类型定义**：[`rankings.d.ts`](./rankings.d.ts)（严格 1:1 映射，任何字段变更必须同步修改两份文件并触发校验）
 - **对应算法规范**：[`ALGORITHM.md`](./ALGORITHM.md)
 - **对应产品文档**：[`PRD.md`](./PRD.md)
@@ -109,7 +109,7 @@ ai-rank-hub/
 | 字段名 | 类型 | 必填 | 语义说明 |
 | --- | --- | --- | --- |
 | `schema_version` | `string` | 是 | Schema 契约版本，当前固定 `"1.0.0"` |
-| `scoring_version` | `string` | 是 | 评分算法版本，当前 `"2026-Q4-v1"` |
+| `scoring_version` | `string` | 是 | 评分算法版本，当前 `"2026-Q4-v3"` |
 | `anchors_version` | `string` | 是 | 冻结锚点版本，源自 `config/anchors.json` |
 | `generated_at` | `string` | 是 | ISO-8601 UTC 构建时间，如 `"2026-12-26T02:00:15Z"` |
 | `snapshot_date` | `string` | 是 | UTC 快照日期 `"YYYY-MM-DD"`，与 `history/YYYY-MM-DD.json` 对齐 |
@@ -137,6 +137,11 @@ ai-rank-hub/
 | `main_min_buckets` | `number` | `3` | 主榜要求的最少已覆盖核心桶数（活跃桶数 < 3 时取 `min(3, active_buckets)`） |
 | `bucket_covered_min` | `number` | `0.20` | 判定某桶为“已覆盖”所需的桶内最小 `coverage` |
 | `corr_lambda` | `number` | `1.0` | 桶内相关性软折扣系数 |
+| `eb_prior` | `EbPriorConfig` | `{ mu0: 69.0, tau2: 165.0 }` | v3 经验贝叶斯全局先验 |
+| `source_sigma2` | `Partial<Record<SourceId, number>>` | 冻结源误差方差表 | v3 源精度加权 EB 方差 $\sigma_s^2$ |
+| `bucket_sigma` | `Partial<Record<BucketId, number>>` | `{7.0, 5.5, 5.5, 6.5, 5.5}` | v3 Formula F2 缺失桶残差标准差 $\sigma_b$ |
+| `bucket_corr_r` | `number` | `0.40` | v3 缺失桶相关系数 $r$ |
+| `preliminary` | `PreliminaryConfig` | `{ min_core_sources: 2, high_signal_single_sources: [...], max_score_se: 6.5 }` | v3 初步评估准入门槛 |
 | `value_utility` | `ValueUtilityConfig` | `{ beta: 10.0, price_ref_usd: 1.0, price_floor_usd: 0.05, exclude_zero_price_from_pareto: true }` | 对数性价比效用 $U_m$ 与帕累托参数 |
 | `drift_tolerance` | `number` | `0.01` | 前后端默认权重最大允许绝对误差 |
 
@@ -207,6 +212,8 @@ ai-rank-hub/
 | `main_count` | `number` | 是 | 默认权重下主榜变体数 |
 | `preview_count` | `number` | 是 | 默认权重下预览区变体数 |
 | `library_count` | `number` | 是 | 默认权重下保留在 `latest.json` 的资料库变体数 |
+| `preliminary_count` | `number` | 否 | `latest.json` 中独立初步评估（非同检查点多档）变体数 |
+| `sibling_effort_count` | `number` | 否 | `latest.json` 中同检查点多档思考锚定变体数 |
 | `archive_count` | `number` | 是 | 已分流至 `data/archive.json` 的模型数 |
 | `family_count` | `number` | 是 | `latest.json` 中去重后的 `family_id` 数量 |
 | `pareto_count` | `number` | 是 | `pareto_frontier_ids.length` |
@@ -241,8 +248,16 @@ ai-rank-hub/
 | `obs_weighted_mean` | `number \| null` | 是 | 收缩前的观测加权均分 $\bar{S}_m^{\text{obs}}$ |
 | `coverage` | `number` | 是 | 默认权重下的有效权重覆盖率 $C_m \in [0, 1]$（保留 4 位小数） |
 | `covered_buckets` | `number` | 是 | 已覆盖核心桶数（满足桶内 `coverage >= 0.20`） |
-| `shrinkage_alpha` | `number` | 是 | 自适应收缩强度 $\alpha(C_m) \in [0.15, 0.75]$ |
-| `shrinkage_delta` | `number` | 是 | 收缩修正量 `composite_score - obs_weighted_mean`（恒 $\le 0$） |
+| `shrinkage_alpha` | `number` | 是 | 自适应收缩或经验贝叶斯插补权重 $\alpha(C_m)$ |
+| `shrinkage_delta` | `number` | 是 | 修正量 `composite_score - obs_weighted_mean` |
+| `eb_theta` | `number \| null` | 否 | v3 源精度经验贝叶斯潜在能力 $\theta_m^{\text{EB}}$（3 位小数） |
+| `eb_se_theta` | `number \| null` | 否 | v3 $\theta_m^{\text{EB}}$ 后验标准误（3 位小数） |
+| `core_source_count` | `number` | 否 | 命中核心指标的不同数据源数量 |
+| `preliminary_eligible` | `boolean` | 否 | 是否满足初步评估源覆盖/高信号源准入条件 |
+| `score_se` | `number \| null` | 否 | v3 校准综合分标准误 `±SE`（满覆盖为 `0.0`） |
+| `estimation_method` | `EstimationMethod` | 否 | `"direct" \| "eb_blend" \| "sibling_anchor"` |
+| `is_preliminary` | `boolean` | 否 | 是否为合规非主榜初步评估或多档锚定变体 |
+| `sibling_anchor` | `SiblingAnchorInfo` | 否 | 同检查点主榜父模型锚定信息 `{ parent_id, delta, se_base, n_sources }`（无则省略） |
 | `rank_delta_7d` | `number \| null` | 是 | 相对 7 日前快照的主榜名次变化（正数 = 上升，如 `+2`；无历史或非主榜为 `null`） |
 | `rank_delta_30d` | `number \| null` | 是 | 相对 30 日前快照的主榜名次变化 |
 | `value_utility` | `number \| null` | 是 | 性价比对数效用分 $U_m$；缺总分或缺有效价格时为 `null` |

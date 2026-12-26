@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -188,10 +189,9 @@ def _load_sparse_submissions(
     warning: str | None = None
     try:
         if not offline:
-            if (repo_dir / ".git").exists():
-                _run_git(["fetch", "--depth", "1", "origin", "main"], cwd=repo_dir, proxy=proxy, timeout=30)
-                _run_git(["reset", "--hard", "FETCH_HEAD"], cwd=repo_dir, proxy=proxy, timeout=20)
-            else:
+            def _fresh_sparse_clone() -> None:
+                if repo_dir.exists():
+                    shutil.rmtree(repo_dir, ignore_errors=True)
                 repo_dir.parent.mkdir(parents=True, exist_ok=True)
                 _run_git(
                     ["clone", "--depth", "1", "--filter=blob:none", "--sparse", TB_REPO_URL, str(repo_dir)],
@@ -199,6 +199,15 @@ def _load_sparse_submissions(
                     timeout=45,
                 )
                 _run_git(["sparse-checkout", "set", "leaderboard"], cwd=repo_dir, proxy=proxy, timeout=30)
+
+            if (repo_dir / ".git").exists():
+                try:
+                    _run_git(["fetch", "--depth", "1", "origin", "main"], cwd=repo_dir, proxy=proxy, timeout=30)
+                    _run_git(["reset", "--hard", "FETCH_HEAD"], cwd=repo_dir, proxy=proxy, timeout=20)
+                except Exception:
+                    _fresh_sparse_clone()
+            else:
+                _fresh_sparse_clone()
 
         sub_dir = repo_dir / "leaderboard" / "submissions"
         if not sub_dir.is_dir():

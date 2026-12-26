@@ -32,6 +32,36 @@ from pipeline.common import (
 EPS = 1e-9
 TIER_RANK = {"main": 3, "preview": 2, "library": 1}
 
+DEFAULT_EB_PRIOR: dict[str, float] = {"mu0": 69.0, "tau2": 165.0}
+DEFAULT_SOURCE_SIGMA2: dict[str, float] = {
+    "artificial_analysis": 15.0,
+    "livebench": 20.0,
+    "opencompass": 26.0,
+    "epoch_ai": 40.0,
+    "terminal_bench": 44.0,
+    "arc_prize": 62.0,
+    "lmarena": 65.0,
+    "design_arena": 150.0,
+}
+DEFAULT_BUCKET_SIGMA: dict[str, float] = {
+    "human_pref": 7.0,
+    "reasoning_math": 5.5,
+    "coding_agent": 5.5,
+    "chinese": 6.5,
+    "composite_scale": 5.5,
+}
+DEFAULT_BUCKET_CORR_R: float = 0.40
+DEFAULT_PRELIMINARY_CFG: dict[str, Any] = {
+    "min_core_sources": 2,
+    "high_signal_single_sources": [
+        "artificial_analysis",
+        "livebench",
+        "opencompass",
+        "epoch_ai",
+    ],
+    "max_score_se": 6.5,
+}
+
 
 def clip(x: float, lo: float, hi: float) -> float:
     return max(lo, min(hi, x))
@@ -679,20 +709,219 @@ def _extract_cost_metric(
     return (float(val) if is_finite_number(val) else None), ref, floor
 
 
+def _compute_score_se_eb(
+    model: dict[str, Any],
+    coverage: float,
+    W: dict[str, float],
+    cfg: dict[str, Any],
+) -> float | None:
+    """Calibrated Formula F2 standard error (correlated missing-bucket variance, r=0.40)."""
+    eb_se_theta = model.get("eb_se_theta")
+    if not is_finite_number(eb_se_theta):
+        return None
+    if coverage >= 1.0 - 1e-6:
+        return 0.0
+    bucket_order = cfg["bucket_order"]
+    bucket_sigma = cfg.get("bucket_sigma") or DEFAULT_BUCKET_SIGMA
+    r_corr = float(cfg.get("bucket_corr_r", DEFAULT_BUCKET_CORR_R))
+    terms: list[float] = []
+    for b in bucket_order:
+        w_b = W[b]
+        if w_b <= EPS:
+            continue
+        b_cov = float((model.get("buckets") or {}).get(b, {}).get("coverage", 0.0))
+        sig_b = float(bucket_sigma.get(b, 6.0))
+        terms.append(w_b * max(0.0, 1.0 - b_cov) * sig_b)
+    sum_sq = sum(t * t for t in terms)
+    sum_lin = sum(terms)
+    unobs_var = (1.0 - r_corr) * sum_sq + r_corr * (sum_lin * sum_lin)
+    return math.sqrt(((1.0 - coverage) ** 2) * (float(eb_se_theta) ** 2) + unobs_var)
+
+
+def compute_eb_stats(
+    models: list[dict[str, Any]],
+    metrics_cfg: dict[str, dict[str, Any]],
+    scoring_cfg: dict[str, Any],
+) -> None:
+    """Populate source-precision Empirical Bayes stats (eb_theta, eb_se_theta, core_source_count, preliminary_eligible)."""
+    W_def = normalize_weights(scoring_cfg["default_weights"], scoring_cfg)
+    eb_prior = scoring_cfg.get("eb_prior") or DEFAULT_EB_PRIOR
+    mu0 = float(eb_prior.get("mu0", 69.0))
+    tau2 = max(1.0, float(eb_prior.get("tau2", 165.0)))
+    src_sigma2 = scoring_cfg.get("source_sigma2") or DEFAULT_SOURCE_SIGMA2
+    prelim_cfg = scoring_cfg.get("preliminary") or DEFAULT_PRELIMINARY_CFG
+    min_core_sources = int(prelim_cfg.get("min_core_sources", 2))
+    high_signal = {str(s) for s in (prelim_cfg.get("high_signal_single_sources") or [])}
+
+    for m in models:
+        metrics = m.get("metrics") or {}
+        by_src_core: dict[str, list[tuple[float, float]]] = {}
+        by_src_all: dict[str, list[float]] = {}
+        for mid, obs in metrics.items():
+            mcfg = metrics_cfg.get(mid)
+            if not mcfg:
+                continue
+            sc = obs.get("scaled")
+            if not is_finite_number(sc):
+                continue
+            sid = str(mcfg.get("source_id", mid))
+            by_src_all.setdefault(sid, []).append(float(sc))
+            if bool(mcfg.get("counts_toward_coverage", mcfg.get("role") == "core")):
+                w_m = W_def.get(str(mcfg["bucket_id"]), 0.0) * float(mcfg.get("base_weight", 0.0))
+                by_src_core.setdefault(sid, []).append((max(1e-6, w_m), float(sc)))
+
+        core_sources = set(by_src_core.keys())
+        m["core_source_count"] = len(core_sources)
+        m["preliminary_eligible"] = (
+            len(core_sources) >= min_core_sources
+            or (len(core_sources) == 1 and bool(core_sources & high_signal))
+        )
+
+        if not by_src_all:
+            m["eb_theta"] = None
+            m["eb_se_theta"] = None
+            continue
+
+        prec_prior = 1.0 / tau2
+        num = mu0 * prec_prior
+        den = prec_prior
+        for sid, all_vals in sorted(by_src_all.items()):
+            if sid in by_src_core:
+                pairs = by_src_core[sid]
+                w_tot = sum(w for w, _ in pairs)
+                y_s = sum(w * v for w, v in pairs) / w_tot
+            else:
+                y_s = sum(all_vals) / len(all_vals)
+            var_s = max(4.0, float(src_sigma2.get(sid, 64.0)))
+            num += y_s / var_s
+            den += 1.0 / var_s
+
+        m["eb_theta"] = round(num / den, 3)
+        m["eb_se_theta"] = round(math.sqrt(1.0 / den), 3)
+
+
+def compute_sibling_anchors(
+    models: list[dict[str, Any]],
+    main_ids: set[str],
+    metrics_cfg: dict[str, dict[str, Any]],
+    scoring_cfg: dict[str, Any],
+) -> None:
+    """Attach within-checkpoint Main parent delta anchors for non-primary multi-effort variants."""
+    src_sigma2 = scoring_cfg.get("source_sigma2") or DEFAULT_SOURCE_SIGMA2
+    main_by_cp: dict[str, dict[str, Any]] = {}
+    for m in models:
+        if m["eval_variant_id"] not in main_ids:
+            continue
+        cp = m["checkpoint_id"]
+        prev = main_by_cp.get(cp)
+        if prev is None:
+            main_by_cp[cp] = m
+            continue
+        cur_key = (float(m.get("coverage", 0.0)), float(m.get("obs_weighted_mean") or -1.0), m["eval_variant_id"])
+        prev_key = (float(prev.get("coverage", 0.0)), float(prev.get("obs_weighted_mean") or -1.0), prev["eval_variant_id"])
+        if cur_key > prev_key:
+            main_by_cp[cp] = m
+
+    for m in models:
+        m.pop("sibling_anchor", None)
+        if m["eval_variant_id"] in main_ids:
+            continue
+        if m.get("effort") == "default":
+            continue
+        if int(m.get("core_source_count") or 0) < 1:
+            continue
+        parent = main_by_cp.get(m["checkpoint_id"])
+        if parent is None:
+            continue
+        m_metrics = m.get("metrics") or {}
+        p_metrics = parent.get("metrics") or {}
+        shared = sorted(set(m_metrics.keys()) & set(p_metrics.keys()))
+        if not shared:
+            continue
+
+        by_src_diffs: dict[str, list[float]] = {}
+        for mid in shared:
+            mcfg = metrics_cfg.get(mid)
+            if not mcfg:
+                continue
+            sid = str(mcfg.get("source_id", mid))
+            s_v = m_metrics[mid].get("scaled")
+            s_p = p_metrics[mid].get("scaled")
+            if is_finite_number(s_v) and is_finite_number(s_p):
+                by_src_diffs.setdefault(sid, []).append(float(s_v) - float(s_p))
+        if not by_src_diffs:
+            continue
+
+        d_num = 0.0
+        d_den = 0.0
+        for sid, diffs in sorted(by_src_diffs.items()):
+            var_s = max(4.0, float(src_sigma2.get(sid, 49.0)))
+            w_s = 1.0 / var_s
+            d_num += w_s * (sum(diffs) / len(diffs))
+            d_den += w_s
+        if d_den <= EPS:
+            continue
+
+        delta = d_num / d_den
+        se_base = math.sqrt(0.5 / d_den + 2.5 ** 2)
+        m["sibling_anchor"] = {
+            "parent_id": parent["eval_variant_id"],
+            "delta": round(delta, 3),
+            "se_base": round(se_base, 3),
+            "n_sources": len(by_src_diffs),
+        }
+
+
+def _compute_value_utilities(
+    model: dict[str, Any],
+    composite: float | None,
+    active_cost_mode: str,
+    vu_cfg: dict[str, Any],
+) -> tuple[float | None, float | None]:
+    beta = float(vu_cfg["beta"])
+    exclude_zero = bool(vu_cfg["exclude_zero_price_from_pareto"])
+    c_val, c_ref, c_floor = _extract_cost_metric(model, active_cost_mode, vu_cfg)
+    value_utility: float | None = None
+    if composite is not None and c_val is not None and c_ref > 0.0:
+        if not (exclude_zero and c_val <= 0.0 and active_cost_mode != "unit_price"):
+            c_eff = max(c_val, c_floor)
+            value_utility = composite - beta * math.log10(c_eff / c_ref)
+
+    u_unit: float | None = None
+    p_unit, p_ref, p_floor = _extract_cost_metric(model, "unit_price", vu_cfg)
+    if composite is not None and p_unit is not None and p_ref > 0.0:
+        u_unit = composite - beta * math.log10(max(p_unit, p_floor) / p_ref)
+    return value_utility, u_unit
+
+
+def _family_priority_rank(tier: str, is_preliminary: bool, estimation_method: str) -> int:
+    if tier == "main":
+        return 4
+    if is_preliminary and estimation_method != "sibling_anchor":
+        return 3
+    if tier == "preview":
+        return 2
+    if estimation_method == "sibling_anchor":
+        return 1
+    return 0
+
+
 def recompute_all(
     models: list[dict[str, Any]],
     raw_weights: dict[str, float],
     cfg: dict[str, Any],
     *,
     cost_mode: str | None = None,
+    include_preliminary: bool = False,
+    include_sibling_efforts: bool = False,
 ) -> dict[str, dict[str, Any]]:
-    """Exact Python mirror of ALGORITHM.md §7 TypeScript recomputeAll()."""
+    """Exact Python mirror of v3 TypeScript recomputeAll() (B4 Clean Blend EB + Sibling Anchor + +/-SE)."""
     bucket_order: list[str] = list(cfg["bucket_order"])
     W = normalize_weights(raw_weights, cfg)
     active_buckets = [b for b in bucket_order if W[b] > EPS]
     required_buckets = min(int(cfg["main_min_buckets"]), len(active_buckets))
 
-    # Pass 1: Coverage, observed weighted mean, and tier admission
+    # Pass 1: Coverage, observed weighted mean, tier admission, and calibrated F2 SE
     drafts: list[dict[str, Any]] = []
     for m in models:
         coverage = 0.0
@@ -729,6 +958,7 @@ def recompute_all(
         elif obs_mean is not None and coverage + EPS >= float(cfg["preview_min_coverage"]):
             tier = "preview"
 
+        score_se_eb = _compute_score_se_eb(m, coverage, W, cfg)
         drafts.append(
             {
                 "model": m,
@@ -737,6 +967,7 @@ def recompute_all(
                 "obs_mean": obs_mean,
                 "tier": tier,
                 "eff_by_bucket": eff_by_bucket,
+                "score_se_eb": score_se_eb,
             }
         )
 
@@ -755,36 +986,71 @@ def recompute_all(
     else:
         prior_p35 = float(cfg.get("default_prior_p35", 50.0))
 
-    # Pass 3: Adaptive two-sided conservative shrinkage, waterfall & value utility
+    # Pass 3a: Base scoring (B4 Clean Blend EB for Main & qualified Preliminary; conservative P35 fallback otherwise)
     vu_cfg = cfg["value_utility"]
-    beta = float(vu_cfg["beta"])
     exclude_zero = bool(vu_cfg["exclude_zero_price_from_pareto"])
     active_cost_mode = str(cost_mode or vu_cfg.get("default_cost_mode", "unit_price"))
-    # Graceful fallback for synthetic test models that only populate blended_3to1
     if active_cost_mode == "task_cost" and not any(
         is_finite_number((m.get("pricing") or {}).get("task_cost_usd")) for m in models
     ):
         active_cost_mode = "unit_price"
 
     bucket_covered_min = float(cfg["bucket_covered_min"])
+    prelim_cfg = cfg.get("preliminary") or DEFAULT_PRELIMINARY_CFG
+    max_prelim_se = float(prelim_cfg.get("max_score_se", DEFAULT_PRELIMINARY_CFG["max_score_se"]))
 
     results: dict[str, dict[str, Any]] = {}
     for d in drafts:
         m = d["model"]
-        alpha = _compute_shrinkage_alpha(d["coverage"], cfg)
+        cov = d["coverage"]
+        obs_mean = d["obs_mean"]
+        eb_theta = m.get("eb_theta")
+        score_se_eb = d["score_se_eb"]
+        has_eb = is_finite_number(eb_theta) and score_se_eb is not None
+        prelim_elig = bool(m.get("preliminary_eligible", False))
+        is_prelim_eb = (
+            d["tier"] != "main"
+            and prelim_elig
+            and has_eb
+            and float(score_se_eb) <= max_prelim_se + EPS
+        )
+
         composite: float | None = None
         shrinkage_delta = 0.0
+        alpha = _compute_shrinkage_alpha(cov, cfg)
+        score_se: float | None = score_se_eb
+        estimation_method = "direct"
+        is_preliminary = False
 
-        if d["obs_mean"] is not None:
-            mu0 = min(prior_p35, d["obs_mean"])
-            composite = (1.0 - alpha) * d["obs_mean"] + alpha * mu0
-            shrinkage_delta = composite - d["obs_mean"]
+        if obs_mean is not None:
+            if cov >= 1.0 - 1e-6:
+                alpha = 0.0
+                composite = obs_mean
+                shrinkage_delta = 0.0
+                score_se = 0.0 if has_eb else None
+                estimation_method = "direct"
+                is_preliminary = False
+            elif has_eb and (d["tier"] == "main" or is_prelim_eb):
+                alpha = 1.0 - cov
+                composite = max(0.0, cov * obs_mean + alpha * float(eb_theta))
+                shrinkage_delta = composite - obs_mean
+                score_se = score_se_eb
+                estimation_method = "eb_blend"
+                is_preliminary = d["tier"] != "main"
+            else:
+                alpha = _compute_shrinkage_alpha(cov, cfg)
+                mu0 = min(prior_p35, obs_mean)
+                composite = (1.0 - alpha) * obs_mean + alpha * mu0
+                shrinkage_delta = composite - obs_mean
+                score_se = score_se_eb
+                estimation_method = "direct"
+                is_preliminary = False
 
         waterfall: list[dict[str, Any]] = []
         for b in bucket_order:
             bs = m["buckets"][b]
             eff = d["eff_by_bucket"][b]
-            eff_w = (eff / d["coverage"]) if (d["coverage"] > 1e-12 and eff > 0.0) else 0.0
+            eff_w = (eff / cov) if (cov > 1e-12 and eff > 0.0) else 0.0
             score = bs.get("score")
             obs_contrib = (eff_w * float(score)) if (score is not None and eff_w > 0.0) else 0.0
             waterfall.append(
@@ -800,17 +1066,7 @@ def recompute_all(
                 }
             )
 
-        c_val, c_ref, c_floor = _extract_cost_metric(m, active_cost_mode, vu_cfg)
-        value_utility: float | None = None
-        if composite is not None and c_val is not None and c_ref > 0.0:
-            if not (exclude_zero and c_val <= 0.0 and active_cost_mode != "unit_price"):
-                c_eff = max(c_val, c_floor)
-                value_utility = composite - beta * math.log10(c_eff / c_ref)
-
-        u_unit: float | None = None
-        p_unit, p_ref, p_floor = _extract_cost_metric(m, "unit_price", vu_cfg)
-        if composite is not None and p_unit is not None and p_ref > 0.0:
-            u_unit = composite - beta * math.log10(max(p_unit, p_floor) / p_ref)
+        value_utility, u_unit = _compute_value_utilities(m, composite, active_cost_mode, vu_cfg)
 
         results[m["eval_variant_id"]] = {
             "eval_variant_id": m["eval_variant_id"],
@@ -818,12 +1074,15 @@ def recompute_all(
             "rank": None,
             "is_family_best": False,
             "composite_score": composite,
-            "obs_weighted_mean": d["obs_mean"],
-            "coverage": d["coverage"],
+            "obs_weighted_mean": obs_mean,
+            "coverage": cov,
             "covered_buckets": d["covered_buckets"],
             "shrinkage_alpha": alpha,
             "prior_p35": prior_p35,
             "shrinkage_delta": shrinkage_delta,
+            "score_se": score_se,
+            "estimation_method": estimation_method,
+            "is_preliminary": is_preliminary,
             "value_utility": value_utility,
             "value_utility_unit": u_unit,
             "cost_mode": active_cost_mode,
@@ -831,11 +1090,49 @@ def recompute_all(
             "waterfall": waterfall,
         }
 
-    # Pass 4: Main ranks (deterministic tie-break)
-    main_list = [
-        r for r in results.values() if r["tier"] == "main" and r["composite_score"] is not None
-    ]
-    main_list.sort(
+    # Pass 3b: Within-checkpoint Sibling-Anchored multi-effort override (tracks parent live under sliders!)
+    for d in drafts:
+        m = d["model"]
+        if d["tier"] == "main":
+            continue
+        sib = m.get("sibling_anchor")
+        if not isinstance(sib, dict):
+            continue
+        parent_id = str(sib.get("parent_id") or "")
+        delta = sib.get("delta")
+        se_base = sib.get("se_base")
+        if not (parent_id and is_finite_number(delta) and is_finite_number(se_base)):
+            continue
+        parent_r = results.get(parent_id)
+        if parent_r is None or parent_r["composite_score"] is None:
+            continue
+        comp_sib = max(0.0, float(parent_r["composite_score"]) + float(delta))
+        se_sib = (1.0 - d["coverage"]) * float(se_base)
+        r = results[m["eval_variant_id"]]
+        r["composite_score"] = comp_sib
+        r["score_se"] = se_sib
+        r["estimation_method"] = "sibling_anchor"
+        r["is_preliminary"] = True
+        r["shrinkage_alpha"] = 1.0 - d["coverage"]
+        r["shrinkage_delta"] = (comp_sib - d["obs_mean"]) if d["obs_mean"] is not None else 0.0
+        vu, u_unit = _compute_value_utilities(m, comp_sib, active_cost_mode, vu_cfg)
+        r["value_utility"] = vu
+        r["value_utility_unit"] = u_unit
+
+    # Pass 4: Dynamic ranks (deterministic tie-break; optional Preliminary & Sibling Effort inclusion)
+    def _in_ranked_pool(r: dict[str, Any]) -> bool:
+        if r["composite_score"] is None:
+            return False
+        if r["tier"] == "main":
+            return True
+        if include_sibling_efforts and r["estimation_method"] == "sibling_anchor":
+            return True
+        if include_preliminary and r["is_preliminary"] and r["estimation_method"] != "sibling_anchor":
+            return True
+        return False
+
+    ranked_list = [r for r in results.values() if _in_ranked_pool(r)]
+    ranked_list.sort(
         key=lambda r: (
             -round(r["composite_score"] * 1e6),
             -round(r["coverage"], 12),
@@ -843,10 +1140,10 @@ def recompute_all(
             r["eval_variant_id"],
         )
     )
-    for idx, r in enumerate(main_list):
+    for idx, r in enumerate(ranked_list):
         r["rank"] = idx + 1
 
-    # Pass 5: Family-best folding marker (priority: main > preview > library, then score)
+    # Pass 5: Family-best folding marker (main > standalone preliminary > preview > sibling_anchor > library)
     best_by_family: dict[str, dict[str, Any]] = {}
     for m in models:
         cur = results[m["eval_variant_id"]]
@@ -855,12 +1152,14 @@ def recompute_all(
         if prev is None:
             best_by_family[fam] = cur
             continue
+        cur_tr = _family_priority_rank(cur["tier"], cur["is_preliminary"], cur["estimation_method"])
+        prev_tr = _family_priority_rank(prev["tier"], prev["is_preliminary"], prev["estimation_method"])
         cur_s = cur["composite_score"] if cur["composite_score"] is not None else -math.inf
         prev_s = prev["composite_score"] if prev["composite_score"] is not None else -math.inf
         better = (
-            TIER_RANK[cur["tier"]] > TIER_RANK[prev["tier"]]
+            cur_tr > prev_tr
             or (
-                TIER_RANK[cur["tier"]] == TIER_RANK[prev["tier"]]
+                cur_tr == prev_tr
                 and (
                     cur_s > prev_s + EPS
                     or (abs(cur_s - prev_s) <= EPS and cur["coverage"] > prev["coverage"] + EPS)
@@ -880,7 +1179,7 @@ def recompute_all(
     # Pass 6: Commercial API Pareto frontier O(N log N) on active cost_mode
     model_by_id = {m["eval_variant_id"]: m for m in models}
     pareto_pool: list[tuple[float, float, dict[str, Any]]] = []
-    for r in main_list:
+    for r in ranked_list:
         m = model_by_id[r["eval_variant_id"]]
         c_val, _, c_floor = _extract_cost_metric(m, active_cost_mode, vu_cfg)
         if c_val is None:
@@ -1022,6 +1321,10 @@ def build_scoring_config_dict(
 ) -> dict[str, Any]:
     s = copy.deepcopy(sources_cfg.get("scoring") or {})
     vu = s.get("value_utility") or {}
+    eb_p = s.get("eb_prior") or DEFAULT_EB_PRIOR
+    src_s2 = s.get("source_sigma2") or DEFAULT_SOURCE_SIGMA2
+    bkt_s = s.get("bucket_sigma") or DEFAULT_BUCKET_SIGMA
+    prelim = s.get("preliminary") or DEFAULT_PRELIMINARY_CFG
     return {
         "bucket_order": list(s.get("bucket_order") or BUCKET_ORDER),
         "default_weights": {
@@ -1039,6 +1342,20 @@ def build_scoring_config_dict(
         "main_min_buckets": int(s.get("main_min_buckets", 3)),
         "bucket_covered_min": float(s.get("bucket_covered_min", 0.20)),
         "corr_lambda": float(s.get("corr_lambda", 1.0)),
+        "eb_prior": {
+            "mu0": float(eb_p.get("mu0", DEFAULT_EB_PRIOR["mu0"])),
+            "tau2": float(eb_p.get("tau2", DEFAULT_EB_PRIOR["tau2"])),
+        },
+        "source_sigma2": {str(k): float(v) for k, v in src_s2.items()},
+        "bucket_sigma": {str(k): float(v) for k, v in bkt_s.items()},
+        "bucket_corr_r": float(s.get("bucket_corr_r", DEFAULT_BUCKET_CORR_R)),
+        "preliminary": {
+            "min_core_sources": int(prelim.get("min_core_sources", 2)),
+            "high_signal_single_sources": [
+                str(x) for x in (prelim.get("high_signal_single_sources") or [])
+            ],
+            "max_score_se": float(prelim.get("max_score_se", DEFAULT_PRELIMINARY_CFG["max_score_se"])),
+        },
         "value_utility": {
             "beta": float(vu.get("beta", 10.0)),
             "default_cost_mode": str(vu.get("default_cost_mode", "task_cost")),
@@ -1100,53 +1417,118 @@ def apply_budget_and_split_archive(
     base_payload: dict[str, Any],
     warn_bytes: int = 250_000,
     max_bytes: int = 300_000,
-    max_preview: int = 80,
-    max_library_initial: int = 16,
+    max_preview: int = 24,
+    max_prelim_standalone: int = 18,
+    max_sibling_efforts: int = 56,
+    max_library_initial: int = 12,
     strict_budget: bool = True,
 ) -> tuple[dict[str, Any], dict[str, Any], list[str]]:
-    """Split long-tail models into archive.json so latest.json stays cleanly < warn_bytes (hard cap max_bytes)."""
+    """Split long-tail models into archive.json with v3 4-tier priority retention (< warn_bytes / < max_bytes).
+
+    Priority retained in latest.json:
+      1. All Main models (never evicted)
+      2. Q4-2026+ standalone Preliminary early-release models (high-signal 1-source or >=2-source)
+      3. Active Flagship Multi-Effort Siblings (same-checkpoint AA / >=2-source variants of Top Main parents)
+      4. Recent H2-2026 Preview models (filling remaining budget cleanly below warn_bytes)
+    """
     warnings: list[str] = []
 
     main_models = sorted(
         [m for m in all_models if m.get("tier") == "main"],
         key=_model_display_sort_key,
     )
-    preview_models = sorted(
-        [m for m in all_models if m.get("tier") == "preview"],
-        key=_model_display_sort_key,
-    )
-    library_models = sorted(
-        [m for m in all_models if m.get("tier") == "library"],
-        key=_model_display_sort_key,
-    )
+    parent_rank_map = {m["eval_variant_id"]: int(m.get("rank") or 999) for m in main_models}
+
+    prelim_standalone: list[dict[str, Any]] = []
+    sibling_efforts: list[dict[str, Any]] = []
+    other_previews: list[dict[str, Any]] = []
+    other_library: list[dict[str, Any]] = []
+
+    for m in all_models:
+        if m.get("tier") == "main":
+            continue
+        method = str(m.get("estimation_method") or "direct")
+        is_prelim = bool(m.get("is_preliminary", False))
+        if method == "sibling_anchor" and isinstance(m.get("sibling_anchor"), dict):
+            sibling_efforts.append(m)
+        elif is_prelim:
+            prelim_standalone.append(m)
+        elif m.get("tier") == "preview":
+            other_previews.append(m)
+        else:
+            other_library.append(m)
 
     archived: list[dict[str, Any]] = []
 
-    # Default retention policy: main all, preview cap 80 (prioritizing high-coverage/multi-bucket/recent
-    # previews over legacy sparse rows), library trimmed first to stay comfortably < 250 KB.
-    if len(preview_models) > max_preview:
-        keep_preview = sorted(
-            preview_models,
-            key=lambda m: (
-                m.get("covered_buckets", 0) >= 4,
-                float(m.get("coverage", 0.0)) >= 0.40,
-                round(float(m.get("coverage", 0.0)), 2),
-                m.get("release_date") or "0000-00-00",
-                float(m["composite_score"]) if m.get("composite_score") is not None else -1.0,
-                m["eval_variant_id"],
-            ),
-            reverse=True,
-        )[:max_preview]
-        keep_preview_ids = {m["eval_variant_id"] for m in keep_preview}
-        archived.extend([m for m in preview_models if m["eval_variant_id"] not in keep_preview_ids])
-        preview_models = sorted(keep_preview, key=_model_display_sort_key)
+    main_families = {m["family_id"] for m in main_models}
 
-    if len(library_models) > max_library_initial:
-        # Keep newest/highest-coverage library entries; archive oldest/sparsest
-        keep_lib = sorted(library_models, key=_archive_sort_key, reverse=True)[:max_library_initial]
-        keep_ids = {m["eval_variant_id"] for m in keep_lib}
-        archived.extend([m for m in library_models if m["eval_variant_id"] not in keep_ids])
-        library_models = sorted(keep_lib, key=_model_display_sort_key)
+    def _prelim_priority(m: dict[str, Any]) -> tuple[Any, ...]:
+        rel = m.get("release_date") or "0000-00-00"
+        is_new_family = m["family_id"] not in main_families
+        is_fam_best = bool(m.get("is_family_best", False))
+        return (
+            is_new_family and is_fam_best,
+            rel >= "2026-10-01",
+            is_fam_best,
+            rel >= "2026-07-01",
+            float(m["composite_score"]) if m.get("composite_score") is not None else -1.0,
+            int(m.get("core_source_count") or 0) >= 2,
+            rel,
+            m["eval_variant_id"],
+        )
+
+    def _sibling_priority(m: dict[str, Any]) -> tuple[Any, ...]:
+        sib = m.get("sibling_anchor") or {}
+        prk = parent_rank_map.get(str(sib.get("parent_id", "")), 999)
+        metrics = m.get("metrics") or {}
+        has_aa = "aa_intelligence_index" in metrics
+        has_tb = "terminal_bench_4" in metrics
+        has_lma = any(k.startswith("lmarena_") for k in metrics)
+        n_src = int(sib.get("n_sources") or 0)
+        has_primary_cost = bool((m.get("pricing") or {}).get("task_cost_basis") == "primary")
+        return (
+            has_aa or n_src >= 2 or has_primary_cost,
+            has_aa,
+            prk <= 20,
+            prk <= 30,
+            -prk,
+            n_src,
+            has_tb or has_lma,
+            float(m["composite_score"]) if m.get("composite_score") is not None else -1.0,
+            m["eval_variant_id"],
+        )
+
+    def _preview_priority(m: dict[str, Any]) -> tuple[Any, ...]:
+        rel = m.get("release_date") or "0000-00-00"
+        return (
+            rel >= "2026-07-01",
+            m.get("covered_buckets", 0) >= 4,
+            round(float(m.get("coverage", 0.0)), 2),
+            rel,
+            float(m["composite_score"]) if m.get("composite_score") is not None else -1.0,
+            m["eval_variant_id"],
+        )
+
+    # Cap each non-main pool by priority first (keep highest priority, archive excess)
+    if len(prelim_standalone) > max_prelim_standalone:
+        ranked_ps = sorted(prelim_standalone, key=_prelim_priority, reverse=True)
+        prelim_standalone = ranked_ps[:max_prelim_standalone]
+        archived.extend(ranked_ps[max_prelim_standalone:])
+
+    if len(sibling_efforts) > max_sibling_efforts:
+        ranked_sib = sorted(sibling_efforts, key=_sibling_priority, reverse=True)
+        sibling_efforts = ranked_sib[:max_sibling_efforts]
+        archived.extend(ranked_sib[max_sibling_efforts:])
+
+    if len(other_previews) > max_preview:
+        ranked_pv = sorted(other_previews, key=_preview_priority, reverse=True)
+        other_previews = ranked_pv[:max_preview]
+        archived.extend(ranked_pv[max_preview:])
+
+    if len(other_library) > max_library_initial:
+        ranked_lib = sorted(other_library, key=_archive_sort_key, reverse=True)
+        other_library = ranked_lib[:max_library_initial]
+        archived.extend(ranked_lib[max_library_initial:])
 
     def _pareto_sort_cost(m: dict[str, Any]) -> float:
         p = m.get("pricing") or {}
@@ -1176,62 +1558,64 @@ def apply_budget_and_split_archive(
         payload["stats"]["main_count"] = sum(1 for m in active_sorted if m.get("tier") == "main")
         payload["stats"]["preview_count"] = sum(1 for m in active_sorted if m.get("tier") == "preview")
         payload["stats"]["library_count"] = sum(1 for m in active_sorted if m.get("tier") == "library")
+        payload["stats"]["preliminary_count"] = sum(
+            1
+            for m in active_sorted
+            if m.get("is_preliminary") and m.get("estimation_method") != "sibling_anchor"
+        )
+        payload["stats"]["sibling_effort_count"] = sum(
+            1 for m in active_sorted if m.get("estimation_method") == "sibling_anchor"
+        )
         payload["stats"]["archive_count"] = len(arch)
         payload["stats"]["family_count"] = len({m["family_id"] for m in active_sorted})
         payload["stats"]["pareto_count"] = len(pareto_ids)
         payload["stats"]["payload_bytes"] = byte_est
         return payload
 
-    # Evict library entries oldest-first, then lowest-priority preview entries if needed,
-    # keeping latest.json cleanly under warn_bytes (soft_target) and hard cap max_bytes.
-    soft_target = min(max_bytes, max(180_000, warn_bytes - 10_000))
-    evictable_lib = sorted(library_models, key=_archive_sort_key)
-    lib_kept_ids = {m["eval_variant_id"] for m in library_models}
-    evictable_prev = sorted(preview_models, key=_archive_sort_key)
-    prev_kept_ids = {m["eval_variant_id"] for m in preview_models}
+    # Evict lowest-priority pools in strict priority order to stay cleanly below soft_target (~248 KB)
+    soft_target = min(max_bytes, max(180_000, warn_bytes - 2_000))
+    eviction_queues: list[tuple[list[dict[str, Any]], set[str]]] = [
+        (sorted(other_library, key=_archive_sort_key), {m["eval_variant_id"] for m in other_library}),
+        (sorted(other_previews, key=_preview_priority), {m["eval_variant_id"] for m in other_previews}),
+        (sorted(sibling_efforts, key=_sibling_priority), {m["eval_variant_id"] for m in sibling_efforts}),
+        (sorted(prelim_standalone, key=_prelim_priority), {m["eval_variant_id"] for m in prelim_standalone}),
+    ]
+    pool_lists = [other_library, other_previews, sibling_efforts, prelim_standalone]
+
+    def _collect_active() -> list[dict[str, Any]]:
+        out = list(main_models)
+        for plist, (_, kept) in zip(pool_lists, eviction_queues):
+            out.extend(m for m in plist if m["eval_variant_id"] in kept)
+        return out
 
     while True:
-        active = (
-            main_models
-            + [m for m in preview_models if m["eval_variant_id"] in prev_kept_ids]
-            + [m for m in library_models if m["eval_variant_id"] in lib_kept_ids]
-        )
+        active = _collect_active()
         candidate = _assemble(active, archived, 0)
         size = _payload_utf8_bytes(candidate)
         if size <= soft_target:
             break
-        if evictable_lib:
+        evicted_any = False
+        for q_list, kept_ids in eviction_queues:
+            if not q_list:
+                continue
             overshoot = size - soft_target
-            drop_n = min(len(evictable_lib), max(1, overshoot // 1000))
+            drop_n = min(len(q_list), max(1, overshoot // 1800))
             for _ in range(drop_n):
-                victim = evictable_lib.pop(0)
-                lib_kept_ids.discard(victim["eval_variant_id"])
+                victim = q_list.pop(0)
+                kept_ids.discard(victim["eval_variant_id"])
                 archived.append(victim)
-        elif evictable_prev:
-            overshoot = size - soft_target
-            drop_n = min(len(evictable_prev), max(1, overshoot // 2000))
-            for _ in range(drop_n):
-                victim = evictable_prev.pop(0)
-                prev_kept_ids.discard(victim["eval_variant_id"])
-                archived.append(victim)
-        else:
+            evicted_any = True
+            break
+        if not evicted_any:
             if size > max_bytes:
-                msg = f"latest.json remains {size} bytes (> {max_bytes}) even after archiving all library & preview models"
+                msg = f"latest.json remains {size} bytes (> {max_bytes}) even after archiving all non-main models"
                 if strict_budget:
                     raise RuntimeError(msg)
                 warnings.append(msg)
             break
 
-    active_final = [
-        copy.deepcopy(m)
-        for m in (
-            main_models
-            + [m for m in preview_models if m["eval_variant_id"] in prev_kept_ids]
-            + [m for m in library_models if m["eval_variant_id"] in lib_kept_ids]
-        )
-    ]
-    # Re-evaluate is_family_best over the retained latest.json cohort so no family is orphaned
-    # when a higher-scoring lower-coverage preview sibling is archived, matching TS recomputeAll().
+    active_final = [copy.deepcopy(m) for m in _collect_active()]
+    # Re-evaluate is_family_best over the retained latest.json cohort matching TS recomputeAll()
     best_by_family: dict[str, dict[str, Any]] = {}
     for m in active_final:
         m["is_family_best"] = False
@@ -1240,8 +1624,16 @@ def apply_budget_and_split_archive(
         if prev is None:
             best_by_family[fam] = m
             continue
-        cur_tr = TIER_RANK.get(str(m.get("tier", "library")), 0)
-        prev_tr = TIER_RANK.get(str(prev.get("tier", "library")), 0)
+        cur_tr = _family_priority_rank(
+            str(m.get("tier", "library")),
+            bool(m.get("is_preliminary", False)),
+            str(m.get("estimation_method") or "direct"),
+        )
+        prev_tr = _family_priority_rank(
+            str(prev.get("tier", "library")),
+            bool(prev.get("is_preliminary", False)),
+            str(prev.get("estimation_method") or "direct"),
+        )
         cur_s = float(m["composite_score"]) if m.get("composite_score") is not None else -math.inf
         prev_s = float(prev["composite_score"]) if prev.get("composite_score") is not None else -math.inf
         cur_c = float(m.get("coverage", 0.0))
@@ -1253,6 +1645,11 @@ def apply_budget_and_split_archive(
                 and (
                     cur_s > prev_s + EPS
                     or (abs(cur_s - prev_s) <= EPS and cur_c > prev_c + EPS)
+                    or (
+                        abs(cur_s - prev_s) <= EPS
+                        and abs(cur_c - prev_c) <= EPS
+                        and m["eval_variant_id"] < prev["eval_variant_id"]
+                    )
                 )
             )
         ):
@@ -1344,8 +1741,11 @@ def score_dataset(
         )
         models_list.append(base)
 
+    # Stage 4.5: Compute source-precision Empirical Bayes stats (eb_theta, eb_se_theta, preliminary_eligible)
+    compute_eb_stats(models_list, metrics_cfg, scoring_cfg)
+
     # Stage 5 & 6: Compute default_prior_p35, standardize per-task cost & output tokens on Main cohort,
-    # then compute final isomorphic scores & Pareto frontier.
+    # attach within-checkpoint sibling anchors, then compute final isomorphic v3 scores & Pareto frontier.
     first_pass = recompute_all(models_list, scoring_cfg["default_weights"], scoring_cfg)
     prior_p35 = (
         next(iter(first_pass.values()))["prior_p35"]
@@ -1355,6 +1755,7 @@ def score_dataset(
     scoring_cfg["default_prior_p35"] = round(float(prior_p35), 4)
     main_ids = {eid for eid, r in first_pass.items() if r["tier"] == "main"}
     compute_task_cost_and_verbosity(models_list, main_ids, scoring_cfg)
+    compute_sibling_anchors(models_list, main_ids, metrics_cfg, scoring_cfg)
     final_scores = recompute_all(models_list, scoring_cfg["default_weights"], scoring_cfg)
 
     for m in models_list:
@@ -1370,6 +1771,9 @@ def score_dataset(
         m["covered_buckets"] = int(r["covered_buckets"])
         m["shrinkage_alpha"] = round(r["shrinkage_alpha"], 4)
         m["shrinkage_delta"] = round(r["shrinkage_delta"], 2)
+        m["score_se"] = round(r["score_se"], 2) if r.get("score_se") is not None else None
+        m["estimation_method"] = str(r.get("estimation_method") or "direct")
+        m["is_preliminary"] = bool(r.get("is_preliminary", False))
         m["value_utility"] = round(r["value_utility"], 2) if r["value_utility"] is not None else None
         m["value_utility_unit"] = (
             round(r["value_utility_unit"], 2) if r.get("value_utility_unit") is not None else None
@@ -1410,6 +1814,8 @@ def score_dataset(
             "main_count": 0,
             "preview_count": 0,
             "library_count": 0,
+            "preliminary_count": 0,
+            "sibling_effort_count": 0,
             "archive_count": 0,
             "family_count": 0,
             "pareto_count": 0,

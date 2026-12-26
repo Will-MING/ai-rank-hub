@@ -3,7 +3,7 @@
  * TypeScript Data Contract Definitions
  *
  * Strictly 1:1 aligned with docs/SCHEMA.md (schema_version: "1.0.0")
- * and docs/ALGORITHM.md (scoring_version: "2026-Q4-v1").
+ * and docs/ALGORITHM.md (scoring_version: "2026-Q4-v3").
  *
  * Zero runtime dependencies. Safe to drop directly into Vite / Next / AIS Build.
  */
@@ -67,6 +67,9 @@ export type SourceStatus = "ok" | "stale" | "degraded" | "error" | "disabled";
 
 /** Three-tier leaderboard admission rule (Iron Law 3). */
 export type AdmissionTier = "main" | "preview" | "library";
+
+/** Composite score estimation provenance (v3). */
+export type EstimationMethod = "direct" | "eb_blend" | "sibling_anchor";
 
 /** Canonical 21 active atomic / capped-composite metrics (17 core + 4 optional). */
 export type MetricId =
@@ -155,6 +158,22 @@ export interface ValueUtilityConfig {
   exclude_zero_price_from_pareto: boolean;
 }
 
+export interface EbPriorConfig {
+  /** Empirical Bayes cohort prior mean mu_0. */
+  mu0: number;
+  /** Empirical Bayes between-model prior variance tau^2. */
+  tau2: number;
+}
+
+export interface PreliminaryConfig {
+  /** Minimum distinct core benchmark sources for preliminary qualification (default: 2). */
+  min_core_sources: number;
+  /** Single high-reliability core sources permitted to qualify on n=1. */
+  high_signal_single_sources: SourceId[];
+  /** Maximum calibrated standard error SE permitted for preliminary badge (default: 6.5). */
+  max_score_se: number;
+}
+
 export interface ScoringConfig {
   bucket_order: readonly BucketId[];
   default_weights: WeightVector;
@@ -180,6 +199,16 @@ export interface ScoringConfig {
   bucket_covered_min: number;
   /** Within-bucket correlation redundancy discount coefficient (default: 1.0). */
   corr_lambda: number;
+  /** Empirical Bayes global prior for v3 Clean Blend EB estimation. */
+  eb_prior?: EbPriorConfig;
+  /** Frozen source-level prediction error variances sigma_s^2 for precision-weighted EB. */
+  source_sigma2?: Partial<Record<SourceId, number>>;
+  /** Frozen bucket-level residual SDs sigma_b for calibrated +/-SE (Formula F2). */
+  bucket_sigma?: Partial<Record<BucketId, number>>;
+  /** Correlated missing-bucket variance coefficient r (default: 0.40). */
+  bucket_corr_r?: number;
+  /** Preliminary early-release qualification thresholds. */
+  preliminary?: PreliminaryConfig;
   value_utility: ValueUtilityConfig;
   /** Maximum permitted |TS - Python| score drift on default weights (default: 0.01). */
   drift_tolerance: number;
@@ -253,6 +282,8 @@ export interface DatasetStats {
   main_count: number;
   preview_count: number;
   library_count: number;
+  preliminary_count?: number;
+  sibling_effort_count?: number;
   archive_count: number;
   family_count: number;
   pareto_count: number;
@@ -352,6 +383,17 @@ export interface ExternalIds {
   openrouter?: string;
 }
 
+export interface SiblingAnchorInfo {
+  /** eval_variant_id of same-checkpoint Main parent model. */
+  parent_id: string;
+  /** Precision-weighted scaled score delta vs parent on overlapping sources. */
+  delta: number;
+  /** Base uncertainty multiplier: live score_se = (1 - coverage) * se_base. */
+  se_base: number;
+  /** Count of shared benchmark sources anchoring this delta. */
+  n_sources: number;
+}
+
 export interface ModelEntry {
   // --- Three-tier identity keys (Iron Law 4) ---
   /** Globally unique primary key: "<checkpoint_id>::<effort>". */
@@ -393,10 +435,26 @@ export interface ModelEntry {
   coverage: number;
   /** Count of active buckets meeting bucket_covered_min (default 0.20). */
   covered_buckets: number;
-  /** Adaptive shrinkage strength alpha(C_m) = clip(1 - C_m, alpha_min, alpha_max). */
+  /** Adaptive shrinkage / imputation blend weight alpha(C_m). */
   shrinkage_alpha: number;
-  /** Shrinkage adjustment = composite_score - obs_weighted_mean (always <= 0). */
+  /** Score adjustment = composite_score - obs_weighted_mean. */
   shrinkage_delta: number;
+  /** Source-precision Empirical Bayes latent ability theta_EB (stored to 3 decimals). */
+  eb_theta?: number | null;
+  /** Posterior SD of theta_EB (stored to 3 decimals). */
+  eb_se_theta?: number | null;
+  /** Distinct core benchmark sources observed on this variant. */
+  core_source_count?: number;
+  /** True if source breadth/reliability qualifies for Preliminary early-scoring. */
+  preliminary_eligible?: boolean;
+  /** Calibrated composite standard error +/-SE (Formula F2; 0.0 at full coverage). */
+  score_se?: number | null;
+  /** Provenance of composite_score: direct, eb_blend, or sibling_anchor. */
+  estimation_method?: EstimationMethod;
+  /** True for qualified non-Main early-release or sibling-anchored variants. */
+  is_preliminary?: boolean;
+  /** Optional same-checkpoint Main parent anchor for multi-effort variants (omitted when absent). */
+  sibling_anchor?: SiblingAnchorInfo;
   /** Main-rank change vs 7 days ago (+N means climbed N spots). null if unavailable/non-main. */
   rank_delta_7d: number | null;
   /** Main-rank change vs 30 days ago (+N means climbed N spots). null if unavailable/non-main. */
@@ -559,10 +617,17 @@ export interface RecomputedBucketContribution {
   is_covered: boolean;
 }
 
+export interface RecomputeOptions {
+  /** Include standalone Preliminary early-release models in dynamic ranks & Pareto. */
+  includePreliminary?: boolean;
+  /** Include Sibling-Anchored multi-effort variants in dynamic ranks & Pareto. */
+  includeSiblingEfforts?: boolean;
+}
+
 export interface RecomputedModelResult {
   eval_variant_id: string;
   tier: AdmissionTier;
-  /** 1-based dynamic rank inside main tier; null otherwise. */
+  /** 1-based dynamic rank inside active ranked pool; null otherwise. */
   rank: number | null;
   is_family_best: boolean;
   composite_score: number | null;
@@ -572,9 +637,15 @@ export interface RecomputedModelResult {
   shrinkage_alpha: number;
   /** Prior P35 used for this weight vector. */
   prior_p35: number;
-  /** Shrinkage adjustment = composite_score - obs_weighted_mean (always <= 0). */
+  /** Score adjustment = composite_score - obs_weighted_mean. */
   shrinkage_delta: number;
+  /** Calibrated +/-SE uncertainty under current weights (0.0 at full coverage). */
+  score_se?: number | null;
+  estimation_method?: EstimationMethod;
+  is_preliminary?: boolean;
   value_utility: number | null;
+  value_utility_unit?: number | null;
+  cost_mode?: CostMode;
   is_pareto: boolean;
   waterfall: RecomputedBucketContribution[];
 }

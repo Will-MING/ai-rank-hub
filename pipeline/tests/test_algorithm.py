@@ -569,12 +569,14 @@ def test_t11_python_vs_ts_zero_drift(configs, tmp_path: Path):
     assert latest["stats"]["drift_max_abs"] < latest["scoring"]["drift_tolerance"]
     py_recomp = recompute_all(latest["models"], latest["scoring"]["default_weights"], latest["scoring"])
 
-    # Run ALGORITHM.md §7 exact JS mirror via Node.js
+    # Run v3 exact JS mirror via Node.js
     js_script = r"""
 const fs = require("fs");
 const payload = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
 const EPS = 1e-9;
 const clip = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+const isFiniteNum = (v) => typeof v === "number" && Number.isFinite(v);
+const DEFAULT_BUCKET_SIGMA = { human_pref: 7.0, reasoning_math: 5.5, coding_agent: 5.5, chinese: 6.5, composite_scale: 5.5 };
 function percentileType7(values, q) {
   if (!values.length) return 0;
   const s = [...values].sort((a, b) => a - b);
@@ -590,20 +592,33 @@ function normalizeWeights(raw, cfg) {
   for (const b of cfg.bucket_order) out[b] = Math.max(0, raw[b] ?? 0) / sum;
   return out;
 }
+function computeScoreSeEb(m, coverage, W, cfg) {
+  if (!isFiniteNum(m.eb_se_theta)) return null;
+  if (coverage >= 1 - 1e-6) return 0;
+  const bSigma = cfg.bucket_sigma ?? DEFAULT_BUCKET_SIGMA;
+  const rCorr = isFiniteNum(cfg.bucket_corr_r) ? cfg.bucket_corr_r : 0.4;
+  let sumSq = 0, sumLin = 0;
+  for (const b of cfg.bucket_order) {
+    if (W[b] <= EPS) continue;
+    const t = W[b] * Math.max(0, 1 - (m.buckets[b]?.coverage ?? 0)) * (bSigma[b] ?? 6.0);
+    sumSq += t * t;
+    sumLin += t;
+  }
+  return Math.sqrt((1 - coverage) ** 2 * (m.eb_se_theta ** 2) + (1 - rCorr) * sumSq + rCorr * (sumLin ** 2));
+}
 function recomputeAll(models, rawWeights, cfg) {
   const W = normalizeWeights(rawWeights, cfg);
   const active = cfg.bucket_order.filter((b) => W[b] > EPS);
   const reqBuckets = Math.min(cfg.main_min_buckets, active.length);
+  const maxPrelimSe = cfg.preliminary?.max_score_se ?? 6.5;
   const drafts = models.map((m) => {
     let coverage = 0, coveredBuckets = 0, ws = 0;
-    const effBy = {};
     for (const b of cfg.bucket_order) {
       const bs = m.buckets[b];
       const wB = W[b];
       const valid = wB > EPS && bs.score !== null && bs.coverage > 0;
-      if (!valid) { effBy[b] = 0; continue; }
+      if (!valid) continue;
       const eff = wB * bs.coverage;
-      effBy[b] = eff;
       coverage += eff;
       ws += eff * bs.score;
       if (bs.coverage + EPS >= cfg.bucket_covered_min) coveredBuckets += 1;
@@ -613,7 +628,7 @@ function recomputeAll(models, rawWeights, cfg) {
     let tier = "library";
     if (obsMean !== null && coverage + EPS >= cfg.main_min_coverage && coveredBuckets >= reqBuckets) tier = "main";
     else if (obsMean !== null && coverage + EPS >= cfg.preview_min_coverage) tier = "preview";
-    return { model: m, coverage, coveredBuckets, obsMean, tier, effBy };
+    return { model: m, coverage, coveredBuckets, obsMean, tier, scoreSeEb: computeScoreSeEb(m, coverage, W, cfg) };
   });
   const mainObs = drafts.filter((d) => d.tier === "main" && d.obsMean !== null).map((d) => d.obsMean);
   const prevObs = drafts.filter((d) => d.obsMean !== null && d.coverage + EPS >= cfg.preview_min_coverage).map((d) => d.obsMean);
@@ -624,38 +639,58 @@ function recomputeAll(models, rawWeights, cfg) {
   const vu = cfg.value_utility;
   const excludeZero = vu.exclude_zero_price_from_pareto;
   let activeMode = vu.default_cost_mode ?? "unit_price";
-  if (activeMode === "task_cost" && !models.some((m) => typeof m.pricing?.task_cost_usd === "number" && Number.isFinite(m.pricing.task_cost_usd))) {
+  if (activeMode === "task_cost" && !models.some((m) => isFiniteNum(m.pricing?.task_cost_usd))) {
     activeMode = "unit_price";
   }
   const getCost = (m, mode) => {
-    if (mode === "task_cost") return { val: m.pricing?.task_cost_usd ?? null, ref: vu.task_cost_ref_usd ?? 2.0, floor: vu.task_cost_floor_usd ?? 0.05 };
-    if (mode === "task_tokens") return { val: m.pricing?.out_tokens_k ?? null, ref: vu.task_tokens_ref_k ?? 80.0, floor: vu.task_tokens_floor_k ?? 2.0 };
-    return { val: m.pricing?.blended_3to1 ?? null, ref: vu.price_ref_usd ?? 1.0, floor: vu.price_floor_usd ?? 0.05 };
+    if (mode === "task_cost") return { val: isFiniteNum(m.pricing?.task_cost_usd) ? m.pricing.task_cost_usd : null, ref: vu.task_cost_ref_usd ?? 2.0, floor: vu.task_cost_floor_usd ?? 0.05 };
+    if (mode === "task_tokens") return { val: isFiniteNum(m.pricing?.out_tokens_k) ? m.pricing.out_tokens_k : null, ref: vu.task_tokens_ref_k ?? 80.0, floor: vu.task_tokens_floor_k ?? 2.0 };
+    return { val: isFiniteNum(m.pricing?.blended_3to1) ? m.pricing.blended_3to1 : null, ref: vu.price_ref_usd ?? 1.0, floor: vu.price_floor_usd ?? 0.05 };
+  };
+  const calcVu = (m, comp) => {
+    const { val: cVal, ref: cRef, floor: cFloor } = getCost(m, activeMode);
+    if (comp !== null && cVal !== null && cRef > 0 && !(excludeZero && cVal <= 0 && activeMode !== "unit_price")) {
+      return comp - vu.beta * Math.log10(Math.max(cVal, cFloor) / cRef);
+    }
+    return null;
   };
   for (const d of drafts) {
-    let alpha;
-    if (cfg.shrinkage_curve === "quadratic") {
-      const bias = Math.max(1e-6, cfg.shrinkage_denom_bias ?? 0.15);
-      alpha = clip(((1 - d.coverage) ** 2) / (d.coverage + bias), cfg.alpha_min, cfg.alpha_max);
-    } else {
-      alpha = clip(1 - d.coverage, cfg.alpha_min, cfg.alpha_max);
-    }
-    let comp = null;
+    const m = d.model;
+    const cov = d.coverage;
+    const hasEb = isFiniteNum(m.eb_theta) && d.scoreSeEb !== null;
+    const isPrelimEb = d.tier !== "main" && Boolean(m.preliminary_eligible) && hasEb && d.scoreSeEb <= maxPrelimSe + EPS;
+    let comp = null, scoreSe = d.scoreSeEb, method = "direct", isPrelim = false;
     if (d.obsMean !== null) {
-      const mu0 = Math.min(priorP35, d.obsMean);
-      comp = (1 - alpha) * d.obsMean + alpha * mu0;
-    }
-    const { val: cVal, ref: cRef, floor: cFloor } = getCost(d.model, activeMode);
-    let valUtil = null;
-    if (comp !== null && cVal !== null && cRef > 0) {
-      if (!(excludeZero && cVal <= 0 && activeMode !== "unit_price")) {
-        valUtil = comp - vu.beta * Math.log10(Math.max(cVal, cFloor) / cRef);
+      if (cov >= 1 - 1e-6) { comp = d.obsMean; scoreSe = hasEb ? 0 : null; }
+      else if (hasEb && (d.tier === "main" || isPrelimEb)) {
+        comp = Math.max(0, cov * d.obsMean + (1 - cov) * m.eb_theta);
+        method = "eb_blend";
+        isPrelim = d.tier !== "main";
+      } else {
+        const alpha = cfg.shrinkage_curve === "quadratic"
+          ? clip(((1 - cov) ** 2) / (cov + Math.max(1e-6, cfg.shrinkage_denom_bias ?? 0.15)), cfg.alpha_min, cfg.alpha_max)
+          : clip(1 - cov, cfg.alpha_min, cfg.alpha_max);
+        comp = (1 - alpha) * d.obsMean + alpha * Math.min(priorP35, d.obsMean);
       }
     }
-    out.set(d.model.eval_variant_id, {
-      id: d.model.eval_variant_id, tier: d.tier, rank: null, composite: comp,
-      coverage: d.coverage, value_utility: valUtil, is_pareto: false,
+    out.set(m.eval_variant_id, {
+      id: m.eval_variant_id, tier: d.tier, rank: null, composite: comp,
+      coverage: cov, score_se: scoreSe, estimation_method: method, is_preliminary: isPrelim,
+      value_utility: calcVu(m, comp), is_pareto: false,
     });
+  }
+  for (const d of drafts) {
+    const m = d.model;
+    if (d.tier === "main" || !m.sibling_anchor) continue;
+    const p = out.get(m.sibling_anchor.parent_id);
+    if (!p || p.composite === null) continue;
+    const compSib = Math.max(0, p.composite + m.sibling_anchor.delta);
+    const r = out.get(m.eval_variant_id);
+    r.composite = compSib;
+    r.score_se = (1 - d.coverage) * m.sibling_anchor.se_base;
+    r.estimation_method = "sibling_anchor";
+    r.is_preliminary = true;
+    r.value_utility = calcVu(m, compSib);
   }
   const mainList = [...out.values()].filter((r) => r.tier === "main" && r.composite !== null)
     .sort((a, b) => {
@@ -1026,4 +1061,158 @@ def test_t13_task_cost_pareto_and_monotone_kish(configs):
     }
     _, m_hp = aggregate_model_buckets("m", hp_no_arena, hp_no_arena, {}, metrics_cfg, {})
     assert (m_hp["lmarena_webdev"]["w"] + m_hp["design_arena_elo"]["w"]) <= 0.25 + 1e-4
+
+
+# ============================================================================
+# T14: v3 Clean Blend EB, Calibrated F2 +/-SE, Preliminary & Sibling Anchors
+# ============================================================================
+
+def test_t14_v3_eb_blend_preliminary_and_sibling_anchors(configs):
+    from pipeline.scoring import compute_eb_stats, compute_sibling_anchors
+
+    sources_cfg, _, anchors_cfg = configs
+    metrics_cfg = anchors_cfg["metrics"]
+    cfg = build_scoring_config_dict(sources_cfg, default_prior_p35=65.0)
+
+    # Full-coverage flagship parent (cov = 1.0, strong on AA=92, weaker on LMA=76 -> overall 84)
+    parent = _make_synthetic_model(
+        "flagship-v3::max",
+        {
+            "human_pref": (76.0, 1.0, 2),
+            "reasoning_math": (84.0, 1.0, 4),
+            "coding_agent": (86.0, 1.0, 4),
+            "chinese": (82.0, 1.0, 2),
+            "composite_scale": (92.0, 1.0, 2),
+        },
+        price=10.0,
+    )
+    parent["pricing"]["task_cost_usd"] = 10.0
+    parent["metrics"] = {
+        "lmarena_overall": {"raw": 1490.0, "scaled": 76.0, "w": 0.7},
+        "aa_intelligence_index": {"raw": 62.0, "scaled": 92.0, "w": 0.65},
+        "arc_agi_2": {"raw": 92.0, "scaled": 84.0, "w": 0.25},
+    }
+
+    # Lower-effort sibling (High) with AA=88 (-4 vs parent) and ARC2=82 (-2 vs parent), cheaper $2.0/task!
+    # Without sibling anchoring, AA=88 alone would invert above parent's 84.0!
+    sib_high = _make_synthetic_model(
+        "flagship-v3::high",
+        {
+            "reasoning_math": (82.0, 0.25, 1),
+            "composite_scale": (88.0, 0.65, 1),
+        },
+        family_id="flagship-v3",
+        price=10.0,
+    )
+    sib_high["pricing"]["task_cost_usd"] = 2.0
+    sib_high["metrics"] = {
+        "aa_intelligence_index": {"raw": 58.5, "scaled": 88.0, "w": 1.0},
+        "arc_agi_2": {"raw": 90.0, "scaled": 82.0, "w": 1.0},
+    }
+
+    # Brand-new early release with AA only (high-signal single source, AA=90) -> Preliminary!
+    early_aa = _make_synthetic_model(
+        "fresh-new-model::max",
+        {"composite_scale": (90.0, 0.65, 1)},
+        price=3.0,
+        release_date="2026-12-25",
+    )
+    early_aa["pricing"]["task_cost_usd"] = 3.0
+    early_aa["metrics"] = {
+        "aa_intelligence_index": {"raw": 60.5, "scaled": 90.0, "w": 1.0},
+    }
+
+    # Noisy single-source model (ARC only -> NOT high-signal single source) -> stays conservatively shrunk!
+    noisy_arc = _make_synthetic_model(
+        "noisy-gamer::max",
+        {"reasoning_math": (94.0, 0.25, 1)},
+        price=1.0,
+        release_date="2026-12-25",
+    )
+    noisy_arc["pricing"]["task_cost_usd"] = 1.0
+    noisy_arc["metrics"] = {
+        "arc_agi_2": {"raw": 98.0, "scaled": 94.0, "w": 1.0},
+    }
+
+    # Partial-coverage Main model (cov=0.675, missing LMArena) -> EB Blend, zero harsh P35 penalty!
+    partial_main = _make_synthetic_model(
+        "partial-main::max",
+        {
+            "human_pref": (88.0, 0.30, 1),
+            "reasoning_math": (88.0, 0.65, 3),
+            "coding_agent": (90.0, 0.85, 4),
+            "chinese": (91.0, 0.60, 1),
+            "composite_scale": (93.0, 1.00, 2),
+        },
+        price=6.0,
+    )
+    partial_main["pricing"]["task_cost_usd"] = 6.0
+    partial_main["metrics"] = {
+        "livebench_design": {"raw": 84.0, "scaled": 88.0, "w": 1.0},
+        "terminal_bench_4": {"raw": 70.0, "scaled": 90.0, "w": 0.45},
+        "opencompass_cn_overall": {"raw": 76.0, "scaled": 91.0, "w": 1.0},
+        "aa_intelligence_index": {"raw": 63.0, "scaled": 93.0, "w": 0.65},
+    }
+
+    models = [parent, sib_high, early_aa, noisy_arc, partial_main]
+    compute_eb_stats(models, metrics_cfg, cfg)
+    first = recompute_all(models, cfg["default_weights"], cfg)
+    main_ids = {eid for eid, r in first.items() if r["tier"] == "main"}
+    assert main_ids == {"flagship-v3::max", "partial-main::max"}
+
+    compute_sibling_anchors(models, main_ids, metrics_cfg, cfg)
+    assert "sibling_anchor" in sib_high
+    assert sib_high["sibling_anchor"]["parent_id"] == "flagship-v3::max"
+    assert sib_high["sibling_anchor"]["delta"] < 0.0
+
+    # Default recompute (Main-only ranking/Pareto)
+    res_def = recompute_all(models, cfg["default_weights"], cfg)
+    assert res_def["flagship-v3::max"]["estimation_method"] == "direct"
+    assert res_def["flagship-v3::max"]["score_se"] == pytest.approx(0.0)
+    assert res_def["partial-main::max"]["estimation_method"] == "eb_blend"
+    assert res_def["partial-main::max"]["score_se"] is not None and 0.0 < res_def["partial-main::max"]["score_se"] < 3.0
+    assert res_def["partial-main::max"]["composite_score"] > 88.0
+
+    # Sibling monotonicity: flagship-v3::high MUST stay strictly below flagship-v3::max!
+    assert res_def["flagship-v3::high"]["estimation_method"] == "sibling_anchor"
+    assert res_def["flagship-v3::high"]["is_preliminary"] is True
+    assert res_def["flagship-v3::high"]["rank"] is None
+    assert res_def["flagship-v3::high"]["composite_score"] < res_def["flagship-v3::max"]["composite_score"]
+    assert res_def["flagship-v3::high"]["composite_score"] == pytest.approx(
+        res_def["flagship-v3::max"]["composite_score"] + sib_high["sibling_anchor"]["delta"], abs=1e-6
+    )
+    assert res_def["flagship-v3::high"]["value_utility"] > res_def["flagship-v3::max"]["value_utility"]
+
+    # Preliminary early AA model qualifies (rank=None in default mode, ranked when include_preliminary=True!)
+    assert res_def["fresh-new-model::max"]["is_preliminary"] is True
+    assert res_def["fresh-new-model::max"]["estimation_method"] == "eb_blend"
+    assert res_def["fresh-new-model::max"]["score_se"] <= cfg["preliminary"]["max_score_se"]
+    assert res_def["fresh-new-model::max"]["rank"] is None
+    assert res_def["fresh-new-model::max"]["composite_score"] > 84.0
+
+    # Anti-gaming: ARC-only single noisy source does NOT qualify for Preliminary & stays shrunk!
+    assert res_def["noisy-gamer::max"]["is_preliminary"] is False
+    assert res_def["noisy-gamer::max"]["composite_score"] < 75.0
+
+    # Toggle include_preliminary & include_sibling_efforts -> live ranks & Pareto include sibling!
+    res_full = recompute_all(
+        models,
+        cfg["default_weights"],
+        cfg,
+        cost_mode="task_cost",
+        include_preliminary=True,
+        include_sibling_efforts=True,
+    )
+    assert res_full["fresh-new-model::max"]["rank"] is not None
+    assert res_full["flagship-v3::high"]["rank"] is not None
+    assert res_full["noisy-gamer::max"]["rank"] is None
+    assert res_full["flagship-v3::high"]["is_pareto"] is True
+
+    # Custom slider live propagation: shifting to coding_agent=100% updates parent & sibling identically!
+    coding_w = {"human_pref": 0.0, "reasoning_math": 0.0, "coding_agent": 1.0, "chinese": 0.0, "composite_scale": 0.0}
+    res_code = recompute_all(models, coding_w, cfg)
+    assert res_code["flagship-v3::max"]["composite_score"] == pytest.approx(86.0)
+    assert res_code["flagship-v3::high"]["composite_score"] == pytest.approx(
+        86.0 + sib_high["sibling_anchor"]["delta"], abs=1e-6
+    )
 

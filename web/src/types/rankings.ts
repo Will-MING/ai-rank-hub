@@ -1,6 +1,6 @@
 /**
  * AI 智榜 · PrismRank (ai-rank-hub) — Canonical TypeScript Data Contract
- * 1:1 aligned with docs/rankings.d.ts (schema_version: "1.0.0", scoring_version: "2026-Q4-v1").
+ * 1:1 aligned with docs/rankings.d.ts (schema_version: "1.0.0", scoring_version: "2026-Q4-v3").
  */
 export type BucketOrder = readonly [
   "human_pref",
@@ -21,6 +21,7 @@ export type SourceKind = "benchmark" | "metadata";
 export type SourceTier = "core" | "optional" | "metadata";
 export type SourceStatus = "ok" | "stale" | "degraded" | "error" | "disabled";
 export type AdmissionTier = "main" | "preview" | "library";
+export type EstimationMethod = "direct" | "eb_blend" | "sibling_anchor";
 export type MetricId =
   | "lmarena_overall" | "livebench_design" | "lmarena_webdev" | "design_arena_elo"
   | "livebench_reasoning" | "livebench_research" | "frontiermath" | "arc_agi_2" | "lmarena_math" | "arc_agi_3"
@@ -51,6 +52,15 @@ export interface ValueUtilityConfig {
   task_tokens_medians_k?: Record<string, number>;
   exclude_zero_price_from_pareto: boolean;
 }
+export interface EbPriorConfig {
+  mu0: number;
+  tau2: number;
+}
+export interface PreliminaryConfig {
+  min_core_sources: number;
+  high_signal_single_sources: SourceId[];
+  max_score_se: number;
+}
 export interface ScoringConfig {
   bucket_order: readonly BucketId[];
   default_weights: WeightVector;
@@ -65,6 +75,11 @@ export interface ScoringConfig {
   main_min_buckets: number;
   bucket_covered_min: number;
   corr_lambda: number;
+  eb_prior?: EbPriorConfig;
+  source_sigma2?: Partial<Record<SourceId, number>>;
+  bucket_sigma?: Partial<Record<BucketId, number>>;
+  bucket_corr_r?: number;
+  preliminary?: PreliminaryConfig;
   value_utility: ValueUtilityConfig;
   drift_tolerance: number;
 }
@@ -127,6 +142,8 @@ export interface DatasetStats {
   main_count: number;
   preview_count: number;
   library_count: number;
+  preliminary_count?: number;
+  sibling_effort_count?: number;
   archive_count: number;
   family_count: number;
   pareto_count: number;
@@ -188,6 +205,12 @@ export interface ExternalIds {
   models_dev?: string;
   openrouter?: string;
 }
+export interface SiblingAnchorInfo {
+  parent_id: string;
+  delta: number;
+  se_base: number;
+  n_sources: number;
+}
 export interface ModelEntry {
   eval_variant_id: string;
   checkpoint_id: string;
@@ -213,6 +236,14 @@ export interface ModelEntry {
   covered_buckets: number;
   shrinkage_alpha: number;
   shrinkage_delta: number;
+  eb_theta?: number | null;
+  eb_se_theta?: number | null;
+  core_source_count?: number;
+  preliminary_eligible?: boolean;
+  score_se?: number | null;
+  estimation_method?: EstimationMethod;
+  is_preliminary?: boolean;
+  sibling_anchor?: SiblingAnchorInfo;
   rank_delta_7d: number | null;
   rank_delta_30d: number | null;
   value_utility: number | null;
@@ -322,6 +353,10 @@ export interface RecomputedBucketContribution {
   obs_contribution: number;
   is_covered: boolean;
 }
+export interface RecomputeOptions {
+  includePreliminary?: boolean;
+  includeSiblingEfforts?: boolean;
+}
 export interface RecomputedModelResult {
   eval_variant_id: string;
   tier: AdmissionTier;
@@ -334,6 +369,9 @@ export interface RecomputedModelResult {
   shrinkage_alpha: number;
   prior_p35: number;
   shrinkage_delta: number;
+  score_se?: number | null;
+  estimation_method?: EstimationMethod;
+  is_preliminary?: boolean;
   value_utility: number | null;
   value_utility_unit?: number | null;
   cost_mode?: CostMode;

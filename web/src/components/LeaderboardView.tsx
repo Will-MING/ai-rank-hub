@@ -10,6 +10,7 @@ import {
   Layers,
   Loader2,
   Search,
+  Sparkles,
   X,
 } from "lucide-react";
 import type {
@@ -33,14 +34,17 @@ import {
   formatPct,
   formatPrice,
   formatScore,
+  formatScoreSe,
   formatShortPrice,
   formatSpeed,
   formatTaskCost,
   formatTaskTokens,
   formatTtft,
+  getEstimationBadgeMeta,
   getScoreBandClass,
   getVerbosityColorClass,
 } from "../lib/formatters";
+import { ProviderIcon } from "./ProviderIcon";
 
 interface LeaderboardViewProps {
   models: ModelEntry[];
@@ -64,6 +68,10 @@ interface LeaderboardViewProps {
   onCycleReasoning: () => void;
   onlyPareto: boolean;
   onTogglePareto: () => void;
+  includePreliminary: boolean;
+  onTogglePreliminary: () => void;
+  includeSiblingEfforts: boolean;
+  onToggleSiblingEfforts: () => void;
   selectedProviders: string[];
   onProvidersChange: (providers: string[]) => void;
   maxPrice: number | null;
@@ -170,6 +178,10 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
   onCycleReasoning,
   onlyPareto,
   onTogglePareto,
+  includePreliminary,
+  onTogglePreliminary,
+  includeSiblingEfforts,
+  onToggleSiblingEfforts,
   selectedProviders,
   onProvidersChange,
   maxPrice,
@@ -202,6 +214,11 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [providerDropdownOpen]);
 
+  const modelNameMap = useMemo(
+    () => new Map(models.map((m) => [m.eval_variant_id, m.display_name])),
+    [models]
+  );
+
   // All sibling variants map across ALL loaded models (never merge effort/checkpoint)
   const siblingsByFamily = useMemo(() => {
     const map = new Map<string, ModelEntry[]>();
@@ -210,14 +227,20 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
       list.push(m);
       map.set(m.family_id, list);
     }
-    // Sort siblings deterministically: main > preview > library, then score desc
-    const tRank: Record<AdmissionTier, number> = { main: 3, preview: 2, library: 1 };
+    const variantPriority = (r: RecomputedModelResult | undefined): number => {
+      if (!r) return 0;
+      if (r.tier === "main") return 4;
+      if (r.is_preliminary && r.estimation_method !== "sibling_anchor") return 3;
+      if (r.estimation_method === "sibling_anchor") return 2;
+      if (r.tier === "preview") return 1;
+      return 0;
+    };
     map.forEach((list) => {
       list.sort((a, b) => {
         const ra = recomputedMap.get(a.eval_variant_id);
         const rb = recomputedMap.get(b.eval_variant_id);
-        const ta = ra ? tRank[ra.tier] : 0;
-        const tb = rb ? tRank[rb.tier] : 0;
+        const ta = variantPriority(ra);
+        const tb = variantPriority(rb);
         if (tb !== ta) return tb - ta;
         return (rb?.composite_score ?? -Infinity) - (ra?.composite_score ?? -Infinity);
       });
@@ -239,20 +262,44 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
     return [...counts.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
   }, [models]);
 
-  // Live tier counts
+  // Live tier & v3 cohort counts
   const tierCounts = useMemo(() => {
-    let main = 0;
-    let preview = 0;
+    let mainFormal = 0;
+    let mainTabTotal = 0;
+    let preliminary = 0;
+    let siblingEfforts = 0;
+    let previewTabTotal = 0;
     let library = 0;
     for (const m of models) {
       const r = recomputedMap.get(m.eval_variant_id);
       if (!r) continue;
-      if (r.tier === "main") main++;
-      else if (r.tier === "preview") preview++;
-      else library++;
+      const isStandalonePrelim = Boolean(r.is_preliminary) && r.estimation_method !== "sibling_anchor";
+      const isSibling = r.estimation_method === "sibling_anchor";
+      if (r.tier === "main") mainFormal++;
+      if (isStandalonePrelim) preliminary++;
+      if (isSibling) siblingEfforts++;
+
+      if (
+        r.tier === "main" ||
+        (includePreliminary && isStandalonePrelim) ||
+        (includeSiblingEfforts && isSibling)
+      ) {
+        mainTabTotal++;
+      }
+      if (r.tier === "preview" || (r.tier !== "main" && isStandalonePrelim)) {
+        previewTabTotal++;
+      }
+      if (r.tier === "library") library++;
     }
-    return { main, preview, library };
-  }, [models, recomputedMap]);
+    return {
+      mainFormal,
+      main: mainTabTotal,
+      preliminary,
+      siblingEfforts,
+      preview: previewTabTotal,
+      library,
+    };
+  }, [models, recomputedMap, includePreliminary, includeSiblingEfforts]);
 
   const activeFilterCount =
     (onlyOpen ? 1 : 0) +
@@ -269,7 +316,19 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
     const q = searchQuery.trim().toLowerCase();
 
     const matchesFilters = (m: ModelEntry, r: RecomputedModelResult) => {
-      if (r.tier !== tierTab) return false;
+      const isStandalonePrelim = Boolean(r.is_preliminary) && r.estimation_method !== "sibling_anchor";
+      const isSibling = r.estimation_method === "sibling_anchor";
+      if (tierTab === "main") {
+        const allowed =
+          r.tier === "main" ||
+          (includePreliminary && isStandalonePrelim) ||
+          (includeSiblingEfforts && isSibling);
+        if (!allowed) return false;
+      } else if (tierTab === "preview") {
+        if (!(r.tier === "preview" || (r.tier !== "main" && isStandalonePrelim))) return false;
+      } else {
+        if (r.tier !== "library") return false;
+      }
       if (onlyOpen && !m.is_open_weights) return false;
       if (onlyDomestic && !m.is_domestic) return false;
       if (reasoningFilter === "yes" && !m.is_reasoning) return false;
@@ -302,9 +361,10 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
       .map((m) => ({ model: m, res: recomputedMap.get(m.eval_variant_id)! }))
       .filter((x) => Boolean(x.res) && matchesFilters(x.model, x.res));
 
-    // Family folding when expandAllVariants is false
+    // Family folding when expandAllVariants / includeSiblingEfforts is false
+    const shouldExpand = expandAllVariants || includeSiblingEfforts;
     let folded = filtered;
-    if (!expandAllVariants) {
+    if (!shouldExpand) {
       const byFamily = new Map<string, { model: ModelEntry; res: RecomputedModelResult }>();
       for (const item of filtered) {
         const prev = byFamily.get(item.model.family_id);
@@ -370,6 +430,8 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
     minCtx,
     searchQuery,
     expandAllVariants,
+    includePreliminary,
+    includeSiblingEfforts,
     sortKey,
     sortDir,
   ]);
@@ -430,6 +492,42 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
     );
   };
 
+  const renderEstimationPill = (
+    model: ModelEntry,
+    res: RecomputedModelResult,
+    compact = false
+  ) => {
+    const parentName = model.sibling_anchor?.parent_id
+      ? modelNameMap.get(model.sibling_anchor.parent_id)
+      : undefined;
+    const meta = getEstimationBadgeMeta(res, model, parentName);
+    const seStr = compact ? null : formatScoreSe(res.score_se, 1);
+
+    if (meta.kind === "preliminary") {
+      return (
+        <span
+          title={meta.tooltip}
+          className="inline-flex items-center gap-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-500/14 text-amber-700 dark:text-amber-300 border border-amber-500/25 shrink-0"
+        >
+          <span>初步</span>
+          {seStr && <span className="font-mono tabular-nums opacity-85">{seStr}</span>}
+        </span>
+      );
+    }
+    if (meta.kind === "sibling_anchor") {
+      return (
+        <span
+          title={meta.tooltip}
+          className="inline-flex items-center gap-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded bg-indigo-500/14 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25 shrink-0"
+        >
+          <span>估算</span>
+          {seStr && <span className="font-mono tabular-nums opacity-85">{seStr}</span>}
+        </span>
+      );
+    }
+    return null;
+  };
+
   const renderDesktopRow = (
     model: ModelEntry,
     res: RecomputedModelResult,
@@ -437,11 +535,15 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
   ) => {
     const siblings = siblingsByFamily.get(model.family_id) ?? [];
     const otherSiblings = siblings.filter((s) => s.eval_variant_id !== model.eval_variant_id);
-    const hasSiblings = !expandAllVariants && !isSiblingChild && otherSiblings.length > 0;
+    const shouldExpand = expandAllVariants || includeSiblingEfforts;
+    const hasSiblings = !shouldExpand && !isSiblingChild && otherSiblings.length > 0;
     const isExpanded = expandedFamilies.has(model.family_id);
     const isCompared = compareIds.includes(model.eval_variant_id);
     const compareDisabled = !isCompared && compareIds.length >= 4;
     const missingBuckets = tierTab === "preview" ? getMissingBuckets(model) : [];
+    const seStr = formatScoreSe(res.score_se, 1);
+    const isPrelimRow = Boolean(res.is_preliminary) && res.estimation_method !== "sibling_anchor";
+    const isSiblingRow = res.estimation_method === "sibling_anchor";
 
     return (
       <React.Fragment key={`${isSiblingChild ? "sib-" : ""}${model.eval_variant_id}`}>
@@ -455,13 +557,17 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
         >
           {/* # Rank */}
           <td className="pl-3 pr-2 py-2.5 text-right font-mono tabular-nums text-xs whitespace-nowrap w-14">
-            {res.tier === "main" && res.rank !== null ? (
+            {tierTab === "main" && !isSiblingChild && res.rank !== null ? (
               <div className="flex flex-col items-end">
                 <span
                   className={`font-semibold ${
-                    res.rank <= 3
-                      ? "text-zinc-950 dark:text-zinc-50"
-                      : "text-zinc-600 dark:text-zinc-400"
+                    isSiblingRow
+                      ? "text-indigo-600 dark:text-indigo-400"
+                      : isPrelimRow
+                        ? "text-amber-600 dark:text-amber-400"
+                        : res.rank <= 3
+                          ? "text-zinc-950 dark:text-zinc-50"
+                          : "text-zinc-600 dark:text-zinc-400"
                   }`}
                 >
                   {res.rank}
@@ -484,89 +590,131 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
           </td>
 
           {/* Model Name & Tags */}
-          <td className={`px-3 py-2.5 min-w-[230px] max-w-[300px] ${isSiblingChild ? "pl-8" : ""}`}>
-            <div className="flex items-center gap-1.5 flex-wrap">
+          <td className={`px-3 py-2.5 min-w-[275px] max-w-[360px] ${isSiblingChild ? "pl-7" : ""}`}>
+            <div className="flex items-center gap-2.5">
               {isSiblingChild && (
-                <span className="text-zinc-400 dark:text-zinc-600 font-mono text-xs select-none">
+                <span className="text-zinc-400 dark:text-zinc-600 font-mono text-xs select-none shrink-0">
                   └
                 </span>
               )}
-              <span className="text-[13px] font-semibold text-zinc-950 dark:text-zinc-100 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors truncate">
-                {model.display_name}
-              </span>
-              <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800/90 text-zinc-600 dark:text-zinc-400 shrink-0">
-                {EFFORT_LABELS[model.effort] ?? model.effort}
-              </span>
-              {isSiblingChild && renderTierBadge(res.tier)}
-              {hasSiblings && (
-                <button
-                  type="button"
-                  onClick={(e) => toggleFamilyExpand(model.family_id, e)}
-                  title={`展开/收起同家族其他 ${otherSiblings.length} 个档位或快照`}
-                  className={`inline-flex items-center gap-0.5 text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded border transition-colors cursor-pointer shrink-0 ${
-                    isExpanded
-                      ? "border-sky-500/40 bg-sky-500/12 text-sky-700 dark:text-sky-300"
-                      : "border-zinc-200 dark:border-zinc-700/80 bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 hover:border-sky-500/40 hover:text-sky-600 dark:hover:text-sky-400"
-                  }`}
-                >
-                  {isExpanded ? (
-                    <ChevronDown className="w-2.5 h-2.5" />
-                  ) : (
-                    <ChevronRight className="w-2.5 h-2.5" />
-                  )}
-                  <span>+{otherSiblings.length} 档</span>
-                </button>
-              )}
-            </div>
-
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
-              <span>{model.provider_label}</span>
-              {model.is_open_weights && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className="text-emerald-600 dark:text-emerald-400">开源</span>
-                </>
-              )}
-              {model.is_domestic && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className="text-sky-600 dark:text-sky-400">国产</span>
-                </>
-              )}
-              {model.context_k && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className="font-mono tabular-nums">{formatContext(model.context_k)}</span>
-                </>
-              )}
-              {tierTab === "preview" && missingBuckets.length > 0 && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className="text-amber-600 dark:text-amber-400">
-                    缺/低覆盖: {missingBuckets.map((b) => BUCKET_SHORT_LABELS[b]).join("、")}
+              <ProviderIcon
+                provider={model.provider}
+                familyId={model.family_id}
+                displayName={model.display_name}
+                providerLabel={model.provider_label}
+                size={isSiblingChild ? 16 : 18}
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-[13px] font-semibold text-zinc-950 dark:text-zinc-100 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors truncate">
+                    {model.display_name}
                   </span>
-                </>
-              )}
+                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800/90 text-zinc-600 dark:text-zinc-400 shrink-0">
+                    {EFFORT_LABELS[model.effort] ?? model.effort}
+                  </span>
+                  {!isSiblingChild && renderEstimationPill(model, res)}
+                  {isSiblingChild && !res.is_preliminary && renderTierBadge(res.tier)}
+                </div>
+
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                  <span>{model.provider_label}</span>
+                  {isSiblingChild && renderEstimationPill(model, res, true)}
+                  {model.is_open_weights && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="text-emerald-600 dark:text-emerald-400">开源</span>
+                    </>
+                  )}
+                  {model.is_domestic && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="text-sky-600 dark:text-sky-400">国产</span>
+                    </>
+                  )}
+                  {model.context_k && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-mono tabular-nums">{formatContext(model.context_k)}</span>
+                    </>
+                  )}
+                  {hasSiblings && (
+                    <button
+                      type="button"
+                      onClick={(e) => toggleFamilyExpand(model.family_id, e)}
+                      title={`展开/收起同家族其他 ${otherSiblings.length} 个思考档位或快照`}
+                      className={`inline-flex items-center gap-0.5 text-[10px] font-mono tabular-nums px-1.5 py-0.2 rounded border transition-colors cursor-pointer shrink-0 ${
+                        isExpanded
+                          ? "border-sky-500/40 bg-sky-500/12 text-sky-700 dark:text-sky-300"
+                          : "border-zinc-200 dark:border-zinc-700/80 bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 hover:border-sky-500/40 hover:text-sky-600 dark:hover:text-sky-400"
+                      }`}
+                    >
+                      {isExpanded ? (
+                        <ChevronDown className="w-2.5 h-2.5" />
+                      ) : (
+                        <ChevronRight className="w-2.5 h-2.5" />
+                      )}
+                      <span>+{otherSiblings.length} 档</span>
+                    </button>
+                  )}
+                  {tierTab === "preview" && missingBuckets.length > 0 && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="text-amber-600 dark:text-amber-400">
+                        缺/低覆盖: {missingBuckets.map((b) => BUCKET_SHORT_LABELS[b]).join("、")}
+                      </span>
+                    </>
+                  )}
+                </div>
+              </div>
             </div>
           </td>
 
-          {/* Composite Score + Coverage */}
-          <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap w-28">
+          {/* Composite Score + ±SE + Coverage */}
+          <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap w-32">
             <div className="flex flex-col items-end">
-              <div className="flex items-baseline gap-1.5">
+              <div className="flex items-baseline gap-1">
                 <span className="text-[13px] font-bold text-zinc-950 dark:text-zinc-50">
                   {formatScore(res.composite_score, 2)}
                 </span>
+                {seStr && (
+                  <span
+                    title={`统计不确定度 ${seStr}（基于实测覆盖率与源间方差标定）`}
+                    className={`text-[10px] font-normal ${
+                      isSiblingRow
+                        ? "text-indigo-500 dark:text-indigo-400"
+                        : isPrelimRow
+                          ? "text-amber-600 dark:text-amber-400"
+                          : "text-zinc-400 dark:text-zinc-500"
+                    }`}
+                  >
+                    {seStr}
+                  </span>
+                )}
               </div>
               <div className="mt-1 w-20 h-1 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-sky-500"
+                  className={`h-full rounded-full ${
+                    isSiblingRow
+                      ? "bg-indigo-500"
+                      : isPrelimRow
+                        ? "bg-amber-500"
+                        : "bg-sky-500"
+                  }`}
                   style={{ width: `${Math.min(100, Math.max(0, res.composite_score ?? 0))}%` }}
                 />
               </div>
               <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-zinc-500 dark:text-zinc-400">
                 <span>覆盖 {formatPct(res.coverage, 0)}</span>
-                {tierTab === "preview" && res.shrinkage_delta < -0.005 && (
+                {isSiblingRow && model.sibling_anchor && (
+                  <span
+                    title={`相对父档位 ${modelNameMap.get(model.sibling_anchor.parent_id) ?? model.sibling_anchor.parent_id} 落差`}
+                    className="text-indigo-600 dark:text-indigo-400"
+                  >
+                    Δ{model.sibling_anchor.delta >= 0 ? "+" : ""}
+                    {model.sibling_anchor.delta.toFixed(1)}
+                  </span>
+                )}
+                {!isSiblingRow && tierTab === "preview" && res.shrinkage_delta < -0.005 && (
                   <span className="text-rose-600 dark:text-rose-400">
                     {res.shrinkage_delta.toFixed(2)}
                   </span>
@@ -872,15 +1020,40 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
 
             <button
               type="button"
-              onClick={onToggleExpandAll}
+              onClick={onTogglePreliminary}
+              title="开启后在主榜纳入带「初步」徽章的新发早期估分模型（Empirical Bayes 跨源融合）"
               className={`h-8 px-2.5 text-xs font-medium rounded-md border transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                expandAllVariants
-                  ? "border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300"
+                includePreliminary
+                  ? "border-amber-500/45 bg-amber-500/12 text-amber-700 dark:text-amber-300"
+                  : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111114] text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-100"
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>含初步评估</span>
+              {tierCounts.preliminary > 0 && (
+                <span className="font-mono tabular-nums text-[10px] opacity-80">
+                  {tierCounts.preliminary}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleSiblingEfforts}
+              title="展开所有旗舰模型的 Low/Med/High/xHigh 同族锚定思考档位并计入实时排名与帕累托"
+              className={`h-8 px-2.5 text-xs font-medium rounded-md border transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                includeSiblingEfforts || expandAllVariants
+                  ? "border-indigo-500/45 bg-indigo-500/12 text-indigo-700 dark:text-indigo-300"
                   : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111114] text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-100"
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
-              <span>展开全部档位</span>
+              <span>展开多档思考</span>
+              {tierCounts.siblingEfforts > 0 && (
+                <span className="font-mono tabular-nums text-[10px] opacity-80">
+                  {tierCounts.siblingEfforts}
+                </span>
+              )}
             </button>
           </div>
         </div>
@@ -946,22 +1119,27 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
             <button
               type="button"
               onClick={() => setProviderDropdownOpen((v) => !v)}
-              className={`h-7 px-2.5 text-xs rounded-md border transition-colors inline-flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+              className={`h-7 px-2.5 text-xs rounded-md border transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                 selectedProviders.length > 0
                   ? "border-sky-500/50 bg-sky-500/12 text-sky-700 dark:text-sky-300 font-medium"
                   : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111114] text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
               }`}
             >
+              {selectedProviders.length === 1 && (
+                <ProviderIcon provider={selectedProviders[0]} size={13} />
+              )}
               <span>
                 {selectedProviders.length === 0
                   ? "全部厂商"
-                  : `厂商 (${selectedProviders.length})`}
+                  : selectedProviders.length === 1
+                    ? (providerList.find((p) => p.id === selectedProviders[0])?.label ?? selectedProviders[0])
+                    : `厂商 (${selectedProviders.length})`}
               </span>
               <ChevronDown className="w-3 h-3" />
             </button>
 
             {providerDropdownOpen && (
-              <div className="absolute left-0 mt-1 w-52 max-h-64 overflow-y-auto rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] shadow-lg z-20 p-1.5 space-y-0.5">
+              <div className="absolute left-0 mt-1 w-60 max-h-64 overflow-y-auto rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] shadow-lg z-20 p-1.5 space-y-0.5">
                 {selectedProviders.length > 0 && (
                   <button
                     type="button"
@@ -990,6 +1168,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                         >
                           {checked && <Check className="w-2.5 h-2.5" />}
                         </span>
+                        <ProviderIcon provider={p.id} providerLabel={p.label} size={15} />
                         <span className="truncate">{p.label}</span>
                       </span>
                       <span className="font-mono tabular-nums text-[11px] text-zinc-400">
@@ -1078,8 +1257,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
       {tierTab === "preview" && (
         <div className="px-3 py-2 rounded-md border border-amber-500/25 bg-amber-500/6 dark:bg-amber-500/8 text-xs text-amber-800 dark:text-amber-300 flex flex-wrap items-center justify-between gap-2">
           <span>
-            预览区收录加权覆盖率介于 {Math.round(scoring.preview_min_coverage * 100)}%–
-            {Math.round(scoring.main_min_coverage * 100)}% 或激活桶不足的模型，不分配主榜排名（排名显示为 —），已施加双侧保守 P35 收缩。
+            预览区收录尚未达主榜全量覆盖门槛（{Math.round(scoring.main_min_coverage * 100)}% / {scoring.main_min_buckets} 桶）的新发与初步评估模型；满足 Empirical Bayes 准入条件者附带「初步 ±SE」徽章，并支持在主榜一键叠加。
           </span>
         </div>
       )}
@@ -1268,9 +1446,11 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
             {displayedRows.map(({ model, res }) => {
               const siblings = siblingsByFamily.get(model.family_id) ?? [];
               const otherSiblings = siblings.filter((s) => s.eval_variant_id !== model.eval_variant_id);
+              const shouldExpand = expandAllVariants || includeSiblingEfforts;
               const isExpanded = expandedFamilies.has(model.family_id);
               const isCompared = compareIds.includes(model.eval_variant_id);
               const compareDisabled = !isCompared && compareIds.length >= 4;
+              const mobileSe = formatScoreSe(res.score_se, 1);
 
               return (
                 <div
@@ -1280,37 +1460,52 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                 >
                   {/* Top Line: Rank + Name + Effort + Score/Cov */}
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-mono tabular-nums text-xs font-bold text-zinc-500 dark:text-zinc-400">
-                          {res.tier === "main" && res.rank !== null ? `#${res.rank}` : "—"}
-                        </span>
-                        <span className="text-sm font-semibold text-zinc-950 dark:text-zinc-50 truncate">
-                          {model.display_name}
-                        </span>
-                        <span className="font-mono text-[10px] px-1 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
-                          {EFFORT_LABELS[model.effort] ?? model.effort}
-                        </span>
-                      </div>
-                      <div className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5">
-                        <span>{model.provider_label}</span>
-                        {model.is_open_weights && <span className="text-emerald-500">· 开源</span>}
-                        {model.is_domestic && <span className="text-sky-500">· 国产</span>}
-                        {!expandAllVariants && otherSiblings.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={(e) => toggleFamilyExpand(model.family_id, e)}
-                            className="font-mono text-[10px] text-sky-600 dark:text-sky-400 underline underline-offset-2"
-                          >
-                            +{otherSiblings.length} 档
-                          </button>
-                        )}
+                    <div className="min-w-0 flex-1 flex items-center gap-2">
+                      <ProviderIcon
+                        provider={model.provider}
+                        familyId={model.family_id}
+                        displayName={model.display_name}
+                        providerLabel={model.provider_label}
+                        size={18}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-mono tabular-nums text-xs font-bold text-zinc-500 dark:text-zinc-400">
+                            {tierTab === "main" && res.rank !== null ? `#${res.rank}` : "—"}
+                          </span>
+                          <span className="text-sm font-semibold text-zinc-950 dark:text-zinc-50 truncate">
+                            {model.display_name}
+                          </span>
+                          <span className="font-mono text-[10px] px-1 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
+                            {EFFORT_LABELS[model.effort] ?? model.effort}
+                          </span>
+                          {renderEstimationPill(model, res)}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5 flex-wrap">
+                          <span>{model.provider_label}</span>
+                          {model.is_open_weights && <span className="text-emerald-500">· 开源</span>}
+                          {model.is_domestic && <span className="text-sky-500">· 国产</span>}
+                          {!shouldExpand && otherSiblings.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={(e) => toggleFamilyExpand(model.family_id, e)}
+                              className="font-mono text-[10px] text-sky-600 dark:text-sky-400 underline underline-offset-2"
+                            >
+                              +{otherSiblings.length} 档
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
 
                     <div className="text-right font-mono tabular-nums shrink-0">
                       <div className="text-sm font-bold text-zinc-950 dark:text-zinc-50">
                         {formatScore(res.composite_score, 2)}
+                        {mobileSe && (
+                          <span className="ml-0.5 text-[10px] font-normal text-zinc-400 dark:text-zinc-500">
+                            {mobileSe}
+                          </span>
+                        )}
                       </div>
                       <div className="text-[10px] text-zinc-500 dark:text-zinc-400">
                         覆盖 {formatPct(res.coverage, 0)}
@@ -1420,7 +1615,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                   </div>
 
                   {/* Mobile Expanded Sibling Variants */}
-                  {!expandAllVariants && isExpanded && otherSiblings.length > 0 && (
+                  {!shouldExpand && isExpanded && otherSiblings.length > 0 && (
                     <div
                       className="pt-2 border-t border-zinc-200/70 dark:border-zinc-800 space-y-1.5"
                       onClick={(e) => e.stopPropagation()}
@@ -1428,22 +1623,40 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                       {otherSiblings.map((sib) => {
                         const sibRes = recomputedMap.get(sib.eval_variant_id);
                         if (!sibRes) return null;
+                        const sibSe = formatScoreSe(sibRes.score_se, 1);
                         return (
                           <button
                             key={sib.eval_variant_id}
                             type="button"
                             onClick={() => onSelectDetail(sib.eval_variant_id)}
-                            className="w-full px-2.5 py-1.5 rounded bg-zinc-50 dark:bg-[#18181B] flex items-center justify-between text-left text-xs"
+                            className="w-full px-2.5 py-1.5 rounded bg-zinc-50 dark:bg-[#18181B] flex items-center justify-between gap-2 text-left text-xs"
                           >
                             <span className="flex items-center gap-1.5 truncate">
                               <span className="text-zinc-400">└</span>
+                              <ProviderIcon
+                                provider={sib.provider}
+                                familyId={sib.family_id}
+                                displayName={sib.display_name}
+                                providerLabel={sib.provider_label}
+                                size={14}
+                              />
                               <span className="font-medium text-zinc-800 dark:text-zinc-200 truncate">
                                 {sib.display_name}
                               </span>
-                              {renderTierBadge(sibRes.tier)}
+                              {renderEstimationPill(sib, sibRes) ?? renderTierBadge(sibRes.tier)}
                             </span>
                             <span className="font-mono tabular-nums font-semibold text-zinc-700 dark:text-zinc-300 shrink-0">
                               {formatScore(sibRes.composite_score, 2)}
+                              {sibSe && (
+                                <span className="ml-0.5 text-[10px] font-normal text-zinc-400">
+                                  {sibSe}
+                                </span>
+                              )}
+                              {sib.pricing.task_cost_usd !== null && sib.pricing.task_cost_usd !== undefined && (
+                                <span className="ml-1.5 text-[10px] font-normal text-zinc-400">
+                                  {formatTaskCost(sib.pricing.task_cost_usd)}
+                                </span>
+                              )}
                             </span>
                           </button>
                         );

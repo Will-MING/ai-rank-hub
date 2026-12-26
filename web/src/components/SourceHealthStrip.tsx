@@ -7,6 +7,8 @@ interface SourceHealthStripProps {
   snapshotDate: string;
   isLiveData: boolean;
   mainCount: number;
+  preliminaryCount?: number;
+  siblingEffortCount?: number;
   previewCount: number;
   archiveCount: number;
   sources: SourceHealth[];
@@ -17,6 +19,8 @@ export const SourceHealthStrip: React.FC<SourceHealthStripProps> = ({
   snapshotDate,
   isLiveData,
   mainCount,
+  preliminaryCount,
+  siblingEffortCount,
   previewCount,
   archiveCount,
   sources,
@@ -65,8 +69,23 @@ export const SourceHealthStrip: React.FC<SourceHealthStripProps> = ({
 
             <span className="font-mono tabular-nums text-[11px] sm:text-xs text-zinc-600 dark:text-zinc-400">
               主榜 <strong className="text-zinc-900 dark:text-zinc-100 font-semibold">{mainCount}</strong>
-              {" · "}
-              预览 <strong className="text-zinc-900 dark:text-zinc-100 font-semibold">{previewCount}</strong>
+              {typeof preliminaryCount === "number" && preliminaryCount > 0 ? (
+                <>
+                  {" · "}
+                  初步 <strong className="text-amber-700 dark:text-amber-400 font-semibold">{preliminaryCount}</strong>
+                </>
+              ) : (
+                <>
+                  {" · "}
+                  预览 <strong className="text-zinc-900 dark:text-zinc-100 font-semibold">{previewCount}</strong>
+                </>
+              )}
+              {typeof siblingEffortCount === "number" && siblingEffortCount > 0 && (
+                <>
+                  {" · "}
+                  多档 <strong className="text-sky-700 dark:text-sky-400 font-semibold">{siblingEffortCount}</strong>
+                </>
+              )}
               {" · "}
               归档 <strong className="text-zinc-900 dark:text-zinc-100 font-semibold">{archiveCount}</strong>
             </span>

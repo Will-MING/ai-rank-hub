@@ -217,14 +217,41 @@ export default function App() {
 
   // Single isomorphic scoring engine driving ALL views (<1ms)
   const recomputedMap = useMemo(
-    () => recomputeAll(allModels, recipe.rawWeights, payload.scoring, recipe.costMode),
-    [allModels, recipe.rawWeights, payload.scoring, recipe.costMode]
+    () =>
+      recomputeAll(allModels, recipe.rawWeights, payload.scoring, recipe.costMode, {
+        includePreliminary: recipe.includePreliminary,
+        includeSiblingEfforts: recipe.includeSiblingEfforts,
+      }),
+    [
+      allModels,
+      recipe.rawWeights,
+      payload.scoring,
+      recipe.costMode,
+      recipe.includePreliminary,
+      recipe.includeSiblingEfforts,
+    ]
   );
 
   // Baseline default weights recomputation to compute preview-shifted count
   const defaultRecomputedMap = useMemo(
-    () => recomputeAll(allModels, payload.scoring.default_weights, payload.scoring, recipe.costMode),
-    [allModels, payload.scoring, recipe.costMode]
+    () =>
+      recomputeAll(
+        allModels,
+        payload.scoring.default_weights,
+        payload.scoring,
+        recipe.costMode,
+        {
+          includePreliminary: recipe.includePreliminary,
+          includeSiblingEfforts: recipe.includeSiblingEfforts,
+        }
+      ),
+    [
+      allModels,
+      payload.scoring,
+      recipe.costMode,
+      recipe.includePreliminary,
+      recipe.includeSiblingEfforts,
+    ]
   );
 
   const shiftedCount = useMemo(() => {
@@ -242,15 +269,21 @@ export default function App() {
   // Live counts for header health strip
   const liveCounts = useMemo(() => {
     let main = 0;
+    let preliminary = 0;
+    let siblingEfforts = 0;
     let preview = 0;
     let library = 0;
     recomputedMap.forEach((r) => {
       if (r.tier === "main") main++;
-      else if (r.tier === "preview") preview++;
-      else library++;
+      else if (r.estimation_method === "sibling_anchor") siblingEfforts++;
+      else if (r.is_preliminary) preliminary++;
+      if (r.tier === "preview") preview++;
+      else if (r.tier === "library") library++;
     });
     return {
       main,
+      preliminary,
+      siblingEfforts,
       preview,
       archive: archiveLoaded ? library : payload.stats.archive_count,
     };
@@ -415,11 +448,21 @@ export default function App() {
 
   const detailFamilyVariants = useMemo(() => {
     if (!detailModel) return [];
+    const tierOrder = (r: ReturnType<typeof recomputedMap.get>) => {
+      if (!r) return 0;
+      if (r.tier === "main") return 4;
+      if (r.is_preliminary && r.estimation_method !== "sibling_anchor") return 3;
+      if (r.estimation_method === "sibling_anchor") return 2;
+      return r.tier === "preview" ? 1 : 0;
+    };
     return allModels
       .filter((m) => m.family_id === detailModel.family_id)
       .sort((a, b) => {
         const ra = recomputedMap.get(a.eval_variant_id);
         const rb = recomputedMap.get(b.eval_variant_id);
+        const ta = tierOrder(ra);
+        const tb = tierOrder(rb);
+        if (tb !== ta) return tb - ta;
         return (rb?.composite_score ?? -Infinity) - (ra?.composite_score ?? -Infinity);
       });
   }, [allModels, detailModel, recomputedMap]);
@@ -459,6 +502,8 @@ export default function App() {
         snapshotDate={payload.snapshot_date}
         isLiveData={isLiveData}
         mainCount={liveCounts.main}
+        preliminaryCount={liveCounts.preliminary}
+        siblingEffortCount={liveCounts.siblingEfforts}
         previewCount={liveCounts.preview}
         archiveCount={liveCounts.archive}
         sources={payload.sources}
@@ -521,6 +566,21 @@ export default function App() {
             onTogglePareto={() =>
               setRecipe((prev) => ({ ...prev, onlyPareto: !prev.onlyPareto }))
             }
+            includePreliminary={recipe.includePreliminary}
+            onTogglePreliminary={() =>
+              setRecipe((prev) => ({ ...prev, includePreliminary: !prev.includePreliminary }))
+            }
+            includeSiblingEfforts={recipe.includeSiblingEfforts}
+            onToggleSiblingEfforts={() =>
+              setRecipe((prev) => {
+                const next = !prev.includeSiblingEfforts;
+                return {
+                  ...prev,
+                  includeSiblingEfforts: next,
+                  expandAllVariants: next,
+                };
+              })
+            }
             selectedProviders={selectedProviders}
             onProvidersChange={setSelectedProviders}
             maxPrice={recipe.maxPrice}
@@ -529,7 +589,14 @@ export default function App() {
             onMinCtxChange={(minCtx) => setRecipe((prev) => ({ ...prev, minCtx }))}
             expandAllVariants={recipe.expandAllVariants}
             onToggleExpandAll={() =>
-              setRecipe((prev) => ({ ...prev, expandAllVariants: !prev.expandAllVariants }))
+              setRecipe((prev) => {
+                const next = !prev.includeSiblingEfforts;
+                return {
+                  ...prev,
+                  includeSiblingEfforts: next,
+                  expandAllVariants: next,
+                };
+              })
             }
             compareIds={recipe.compareIds}
             onToggleCompare={handleToggleCompare}
@@ -554,9 +621,14 @@ export default function App() {
             <ParetoView
               models={allModels}
               recomputedMap={recomputedMap}
+              rawWeights={recipe.rawWeights}
               scoring={payload.scoring}
               costMode={recipe.costMode}
               onCostModeChange={handleCostModeChange}
+              includePreliminary={recipe.includePreliminary}
+              onTogglePreliminary={() =>
+                setRecipe((prev) => ({ ...prev, includePreliminary: !prev.includePreliminary }))
+              }
               theme={theme}
               onSelectDetail={(id) => setRecipe((prev) => ({ ...prev, detailId: id }))}
             />

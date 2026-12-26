@@ -145,7 +145,7 @@ def calibrate_anchors(
     _sync_metric_metadata(updated, sources_cfg)
 
     today = frozen_date or utc_today_str()
-    ver = scale_version or str(updated.get("scale_version") or updated.get("anchors_version") or f"{today[:7]}-v2")
+    ver = scale_version or str(updated.get("scale_version") or updated.get("anchors_version") or f"{today[:7]}-v3")
     updated["scale_version"] = ver
     updated["anchors_version"] = ver
     updated["frozen_at"] = today
@@ -408,7 +408,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--low-pct", type=float, default=20.0)
     parser.add_argument("--high-pct", type=float, default=95.0)
     parser.add_argument("--min-samples", type=int, default=10)
-    parser.add_argument("--scale-version", type=str, default="2026-12-v2")
+    parser.add_argument("--scale-version", type=str, default="2026-12-v3")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
 

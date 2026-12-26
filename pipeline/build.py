@@ -730,7 +730,7 @@ def run_pipeline(
             raw_metric_values,
             anchors_cfg,
             sources_cfg=sources_cfg,
-            scale_version=f"{sdate[:7]}-v2",
+            scale_version=f"{sdate[:7]}-v3",
             frozen_date=sdate,
         )
         atomic_write_json(anchors_path, anchors_cfg, compact=False)

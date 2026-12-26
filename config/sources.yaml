@@ -1,5 +1,5 @@
 schema_version: "1.0.0"
-scoring_version: "2026-Q4-v2"
+scoring_version: "2026-Q4-v3"
 
 defaults:
   timeout_seconds: 25
@@ -31,6 +31,33 @@ scoring:
   main_min_buckets: 3
   bucket_covered_min: 0.20
   corr_lambda: 1.0
+  eb_prior:
+    mu0: 69.0
+    tau2: 165.0
+  source_sigma2:
+    artificial_analysis: 15.0
+    livebench: 20.0
+    opencompass: 26.0
+    epoch_ai: 40.0
+    terminal_bench: 44.0
+    arc_prize: 62.0
+    lmarena: 65.0
+    design_arena: 150.0
+  bucket_sigma:
+    human_pref: 7.0
+    reasoning_math: 5.5
+    coding_agent: 5.5
+    chinese: 6.5
+    composite_scale: 5.5
+  bucket_corr_r: 0.40
+  preliminary:
+    min_core_sources: 2
+    high_signal_single_sources:
+      - artificial_analysis
+      - livebench
+      - opencompass
+      - epoch_ai
+    max_score_se: 6.5
   value_utility:
     beta: 10.0
     default_cost_mode: "task_cost"

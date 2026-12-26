@@ -2,8 +2,11 @@ import type {
   BucketId,
   CostMode,
   EffortTier,
+  EstimationMethod,
   MetricUnit,
+  ModelEntry,
   PricingInfo,
+  RecomputedModelResult,
   SourceHealth,
   SourceStatus,
   SourceTier,
@@ -100,18 +103,36 @@ const TASK_TOKEN_TOOLTIP_LABELS: Record<keyof TaskTokenBreakdown, string> = {
 
 export const PROVIDER_COLORS: Record<string, string> = {
   openai: "#10B981",
-  google: "#0EA5E9",
-  anthropic: "#F59E0B",
-  deepseek: "#06B6D4",
-  qwen: "#3B82F6",
-  alibaba: "#3B82F6",
-  meta: "#0284C7",
-  mistral: "#F97316",
+  google: "#4285F4",
+  anthropic: "#D97706",
+  deepseek: "#4D6BFE",
+  qwen: "#615CED",
+  alibaba: "#615CED",
+  meta: "#0081FB",
+  mistral: "#FA500F",
   xai: "#71717A",
   zhipu: "#14B8A6",
-  minimax: "#EC4899",
-  moonshot: "#84CC16",
-  bytedance: "#2563EB",
+  zai: "#14B8A6",
+  minimax: "#F43F5E",
+  moonshot: "#38BDF8",
+  kimi: "#38BDF8",
+  bytedance: "#3C8CFF",
+  tencent: "#0070F3",
+  xiaomi: "#FF6900",
+  stepfun: "#2563EB",
+  amazon: "#FF9900",
+  nvidia: "#76B900",
+  cohere: "#FF7759",
+  thinkingmachines: "#A1A1AA",
+  reflection: "#818CF8",
+  baidu: "#3B82F6",
+  ibm: "#0F62FE",
+  "01ai": "#10B981",
+  ai21: "#EC4899",
+  upstage: "#8B5CF6",
+  microsoft: "#00A4EF",
+  subquadratic: "#6366F1",
+  inclusionai: "#10B981",
 };
 
 export function getProviderColor(provider: string): string {
@@ -128,6 +149,78 @@ export function getProviderColor(provider: string): string {
 export function formatScore(val: number | null | undefined, digits = 2): string {
   if (val === null || val === undefined || Number.isNaN(val)) return "—";
   return val.toFixed(digits);
+}
+
+export function formatScoreSe(
+  se: number | null | undefined,
+  digits = 1
+): string | null {
+  if (se === null || se === undefined || !Number.isFinite(se) || se <= 0.05) return null;
+  return `±${se.toFixed(digits)}`;
+}
+
+export type EstimationBadgeKind = "direct" | "main_eb" | "preliminary" | "sibling_anchor";
+
+export interface EstimationBadgeMeta {
+  kind: EstimationBadgeKind;
+  shortLabel: string;
+  fullLabel: string;
+  tooltip: string;
+}
+
+export function getEstimationBadgeMeta(
+  res: Pick<RecomputedModelResult, "tier" | "estimation_method" | "is_preliminary" | "score_se">,
+  model?: Pick<ModelEntry, "core_source_count" | "sibling_anchor">,
+  parentName?: string
+): EstimationBadgeMeta {
+  const method: EstimationMethod = res.estimation_method ?? "direct";
+  const seStr = formatScoreSe(res.score_se, 1);
+
+  if (method === "sibling_anchor") {
+    const anchor = model?.sibling_anchor;
+    const parentLabel = parentName || anchor?.parent_id || "同家族主档位";
+    const deltaStr =
+      anchor && Number.isFinite(anchor.delta)
+        ? `${anchor.delta >= 0 ? "+" : ""}${anchor.delta.toFixed(2)}`
+        : "—";
+    const srcPart = anchor?.n_sources ? ` · ${anchor.n_sources} 个共测源` : "";
+    const sePart = seStr ? ` · 不确定度 ${seStr}` : "";
+    return {
+      kind: "sibling_anchor",
+      shortLabel: "估算",
+      fullLabel: "同族锚定估算",
+      tooltip: `同族锚定估算：基于 ${parentLabel} 推算 (Δ ${deltaStr}${srcPart}${sePart})`,
+    };
+  }
+
+  if (res.is_preliminary) {
+    const srcPart = model?.core_source_count ? `${model.core_source_count} 个核心源` : "多源融合";
+    const sePart = seStr ? ` · 不确定度 ${seStr}` : "";
+    return {
+      kind: "preliminary",
+      shortLabel: "初步",
+      fullLabel: "初步评估",
+      tooltip: `初步评估（Empirical Bayes 跨源早期估分 · ${srcPart}${sePart}）`,
+    };
+  }
+
+  if (res.tier === "main" && method === "eb_blend") {
+    const srcPart = model?.core_source_count ? `${model.core_source_count} 个核心源` : "部分缺测";
+    const sePart = seStr ? ` · 不确定度 ${seStr}` : "";
+    return {
+      kind: "main_eb",
+      shortLabel: "EB融合",
+      fullLabel: "正式主榜 (EB补齐)",
+      tooltip: `正式主榜（Empirical Bayes 补齐未测桶 · ${srcPart}${sePart}）`,
+    };
+  }
+
+  return {
+    kind: "direct",
+    shortLabel: "实测",
+    fullLabel: "正式主榜 (全量实测)",
+    tooltip: "全量实测得分（5 能力桶全部核心基准完整覆盖，不确定度 ±0.0）",
+  };
 }
 
 export function formatPct(val: number | null | undefined, digits = 0): string {

@@ -10,12 +10,14 @@ import {
   YAxis,
   ZAxis,
 } from "recharts";
-import { Diamond } from "lucide-react";
+import { Diamond, Layers, Sparkles } from "lucide-react";
 import type {
   CostMode,
+  EstimationMethod,
   ModelEntry,
   RecomputedModelResult,
   ScoringConfig,
+  WeightVector,
 } from "../types/rankings";
 import {
   COST_MODE_LABELS,
@@ -24,19 +26,24 @@ import {
   formatPrice,
   formatRelMult,
   formatScore,
+  formatScoreSe,
   formatTaskCost,
   formatTaskTokens,
   getProviderColor,
   getVerbosityColorClass,
 } from "../lib/formatters";
-import { extractCostMetric } from "../lib/scoring";
+import { extractCostMetric, recomputeAll } from "../lib/scoring";
+import { ProviderIcon } from "./ProviderIcon";
 
 interface ParetoViewProps {
   models: ModelEntry[];
   recomputedMap: Map<string, RecomputedModelResult>;
+  rawWeights: WeightVector;
   scoring: ScoringConfig;
   costMode: CostMode;
   onCostModeChange: (mode: CostMode) => void;
+  includePreliminary: boolean;
+  onTogglePreliminary: () => void;
   theme: "dark" | "light";
   onSelectDetail: (id: string) => void;
 }
@@ -45,11 +52,18 @@ type ColorMode = "category" | "provider";
 
 interface ScatterPoint {
   id: string;
+  checkpointId: string;
+  familyId: string;
   name: string;
   provider: string;
   providerLabel: string;
   effort: string;
   tier: "main" | "preview" | "library";
+  estimationMethod: EstimationMethod;
+  isPreliminary: boolean;
+  scoreSe: number | null;
+  siblingParentName: string | null;
+  siblingDelta: number | null;
   xValue: number;
   rawX: number;
   taskCostUsd: number | null;
@@ -124,8 +138,37 @@ const DotShape: React.FC<{
     );
   }
 
-  const isPreview = payload.tier === "preview";
-  const r = payload.isPareto ? 6.5 : isPreview ? 4.5 : 5.2;
+  const isSibling = payload.estimationMethod === "sibling_anchor";
+  const isPrelim = payload.isPreliminary && !isSibling;
+  const r = payload.isPareto ? 6.4 : isSibling ? 4.4 : isPrelim ? 4.8 : 5.2;
+
+  if (isSibling) {
+    // Crisp hollow diamond for sibling-anchored multi-effort variants
+    const d = payload.isPareto ? 6.2 : 4.9;
+    const pts = `${cx},${cy - d} ${cx + d},${cy} ${cx},${cy + d} ${cx - d},${cy}`;
+    return (
+      <g onClick={() => onSelect(payload.id)} className="cursor-pointer">
+        {payload.isPareto && (
+          <circle
+            cx={cx}
+            cy={cy}
+            r={d + 3.2}
+            fill="none"
+            stroke="#10B981"
+            strokeWidth={1.5}
+            strokeOpacity={0.75}
+          />
+        )}
+        <polygon
+          points={pts}
+          fill={payload.color}
+          fillOpacity={0.2}
+          stroke={payload.isPareto ? "#10B981" : payload.color}
+          strokeWidth={1.8}
+        />
+      </g>
+    );
+  }
 
   return (
     <g
@@ -140,18 +183,18 @@ const DotShape: React.FC<{
           fill="none"
           stroke="#10B981"
           strokeWidth={1.5}
-          strokeOpacity={0.7}
+          strokeOpacity={0.75}
         />
       )}
       <circle
         cx={cx}
         cy={cy}
         r={r}
-        fill={isPreview ? "transparent" : payload.color}
-        fillOpacity={isPreview ? 0 : 0.88}
-        stroke={payload.isPareto ? "#10B981" : payload.color}
-        strokeWidth={isPreview ? 1.8 : 1.5}
-        strokeDasharray={isPreview ? "2 2" : undefined}
+        fill={payload.color}
+        fillOpacity={isPrelim ? 0.25 : 0.88}
+        stroke={payload.isPareto ? "#10B981" : isPrelim ? "#F59E0B" : payload.color}
+        strokeWidth={isPrelim ? 1.8 : 1.5}
+        strokeDasharray={isPrelim ? "2.5 1.5" : undefined}
       />
     </g>
   );
@@ -159,34 +202,60 @@ const DotShape: React.FC<{
 
 export const ParetoView: React.FC<ParetoViewProps> = ({
   models,
-  recomputedMap,
+  rawWeights,
   scoring,
   costMode,
   onCostModeChange,
+  includePreliminary,
+  onTogglePreliminary,
   theme,
   onSelectDetail,
 }) => {
   const [colorMode, setColorMode] = useState<ColorMode>("category");
-  const [showPreview, setShowPreview] = useState(false);
+  const [showMultiEffort, setShowMultiEffort] = useState(true);
+
+  const paretoRecomputedMap = useMemo(
+    () =>
+      recomputeAll(models, rawWeights, scoring, costMode, {
+        includePreliminary,
+        includeSiblingEfforts: showMultiEffort,
+      }),
+    [models, rawWeights, scoring, costMode, includePreliminary, showMultiEffort]
+  );
 
   const {
     commercialPoints,
     freePoints,
     paretoLine,
+    effortLadders,
+    prelimCount,
+    siblingCount,
     unpricedCount,
     yDomain,
     xDomain,
     providers,
   } = useMemo(() => {
+    const modelNameMap = new Map(models.map((m) => [m.eval_variant_id, m.display_name]));
     const commercial: ScatterPoint[] = [];
     const free: ScatterPoint[] = [];
     let unpriced = 0;
+    let prelimAvail = 0;
+    let siblingAvail = 0;
 
     for (const m of models) {
-      const res = recomputedMap.get(m.eval_variant_id);
+      const res = paretoRecomputedMap.get(m.eval_variant_id);
       if (!res || res.composite_score === null) continue;
-      if (res.tier === "library") continue;
-      if (res.tier === "preview" && !showPreview) continue;
+      const isSibling = res.estimation_method === "sibling_anchor";
+      const isStandalonePrelim = Boolean(res.is_preliminary) && !isSibling;
+
+      if (isStandalonePrelim) prelimAvail += 1;
+      if (isSibling) siblingAvail += 1;
+
+      const included =
+        res.tier === "main" ||
+        (includePreliminary && isStandalonePrelim) ||
+        (showMultiEffort && isSibling);
+      if (!included) continue;
 
       const { value: rawX, floor } = extractCostMetric(m, costMode, scoring.value_utility);
       if (rawX === null) {
@@ -199,11 +268,20 @@ export const ParetoView: React.FC<ParetoViewProps> = ({
         (m.pricing.is_free_tier || rawX <= 0);
       const point: ScatterPoint = {
         id: m.eval_variant_id,
+        checkpointId: m.checkpoint_id,
+        familyId: m.family_id,
         name: m.display_name,
         provider: m.provider,
         providerLabel: m.provider_label,
         effort: EFFORT_LABELS[m.effort] ?? m.effort,
         tier: res.tier,
+        estimationMethod: res.estimation_method ?? "direct",
+        isPreliminary: Boolean(res.is_preliminary),
+        scoreSe: res.score_se ?? null,
+        siblingParentName: m.sibling_anchor?.parent_id
+          ? modelNameMap.get(m.sibling_anchor.parent_id) ?? m.sibling_anchor.parent_id
+          : null,
+        siblingDelta: m.sibling_anchor?.delta ?? null,
         xValue: isFree ? floor : Math.max(floor, rawX),
         rawX,
         taskCostUsd: m.pricing.task_cost_usd ?? null,
@@ -226,8 +304,29 @@ export const ParetoView: React.FC<ParetoViewProps> = ({
     }
 
     const frontier = commercial
-      .filter((p) => p.isPareto && p.tier === "main")
+      .filter((p) => p.isPareto)
       .sort((a, b) => a.xValue - b.xValue);
+
+    // Group same-checkpoint effort ladders (Low -> Med -> High -> xHigh -> Max)
+    const ladders: { checkpointId: string; color: string; points: ScatterPoint[] }[] = [];
+    if (showMultiEffort) {
+      const byCp = new Map<string, ScatterPoint[]>();
+      for (const pt of commercial) {
+        const list = byCp.get(pt.checkpointId) ?? [];
+        list.push(pt);
+        byCp.set(pt.checkpointId, list);
+      }
+      byCp.forEach((pts, cpId) => {
+        if (pts.length >= 2) {
+          const sorted = [...pts].sort((a, b) => a.xValue - b.xValue || a.yScore - b.yScore);
+          ladders.push({
+            checkpointId: cpId,
+            color: sorted[sorted.length - 1].color,
+            points: sorted,
+          });
+        }
+      });
+    }
 
     const allPts = [...commercial, ...free];
     const allScores = allPts.map((p) => p.yScore);
@@ -241,7 +340,7 @@ export const ParetoView: React.FC<ParetoViewProps> = ({
     if (costMode === "task_tokens") {
       domainX = [Math.max(2, Math.min(15, Math.floor(minX * 0.85))), "auto"];
     } else if (costMode === "task_cost") {
-      domainX = [minX < 0.09 || free.length > 0 ? 0.04 : 0.08, "auto"];
+      domainX = [minX < 0.08 || free.length > 0 ? 0.025 : 0.08, "auto"];
     } else {
       domainX = [0.04, "auto"];
     }
@@ -259,12 +358,23 @@ export const ParetoView: React.FC<ParetoViewProps> = ({
       commercialPoints: commercial,
       freePoints: free,
       paretoLine: frontier,
+      effortLadders: ladders,
+      prelimCount: prelimAvail,
+      siblingCount: siblingAvail,
       unpricedCount: unpriced,
       yDomain: domainY,
       xDomain: domainX,
       providers: providerLegend,
     };
-  }, [models, recomputedMap, scoring.value_utility, costMode, colorMode, showPreview]);
+  }, [
+    models,
+    paretoRecomputedMap,
+    scoring.value_utility,
+    costMode,
+    colorMode,
+    includePreliminary,
+    showMultiEffort,
+  ]);
 
   const gridColor = theme === "dark" ? "#27272A" : "#E4E4E7";
   const axisTextColor = theme === "dark" ? "#A1A1AA" : "#71717A";
@@ -391,17 +501,39 @@ export const ParetoView: React.FC<ParetoViewProps> = ({
             </button>
           </div>
 
-          {/* Overlay Preview Toggle */}
+          {/* Preliminary Toggle (synced with App) */}
           <button
             type="button"
-            onClick={() => setShowPreview((v) => !v)}
-            className={`h-8 px-2.5 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
-              showPreview
+            onClick={onTogglePreliminary}
+            className={`h-8 px-2.5 text-xs font-medium rounded-md border transition-colors inline-flex items-center gap-1.5 cursor-pointer ${
+              includePreliminary
                 ? "border-amber-500/50 bg-amber-500/12 text-amber-700 dark:text-amber-300"
                 : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111114] text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
             }`}
           >
-            {showPreview ? "已叠加预览区模型" : "叠加预览区模型"}
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>含初步评估</span>
+            {prelimCount > 0 && (
+              <span className="font-mono tabular-nums text-[10px] opacity-80">{prelimCount}</span>
+            )}
+          </button>
+
+          {/* Multi-Effort Toggle (default ON in Pareto) */}
+          <button
+            type="button"
+            onClick={() => setShowMultiEffort((v) => !v)}
+            title="显示旗舰同族 Low/Med/High/xHigh 思考档位及虚线梯度曲线，揭示省费甜点"
+            className={`h-8 px-2.5 text-xs font-medium rounded-md border transition-colors inline-flex items-center gap-1.5 cursor-pointer ${
+              showMultiEffort
+                ? "border-indigo-500/50 bg-indigo-500/12 text-indigo-700 dark:text-indigo-300"
+                : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111114] text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
+            }`}
+          >
+            <Layers className="w-3.5 h-3.5" />
+            <span>显示多档思考</span>
+            {siblingCount > 0 && (
+              <span className="font-mono tabular-nums text-[10px] opacity-80">{siblingCount}</span>
+            )}
           </button>
         </div>
       </div>
@@ -429,7 +561,8 @@ export const ParetoView: React.FC<ParetoViewProps> = ({
             ) : (
               providers.map((p) => (
                 <span key={p.id} className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: p.color }} />
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: p.color }} />
+                  <ProviderIcon provider={p.id} providerLabel={p.label} size={14} />
                   <span>{p.label}</span>
                 </span>
               ))
@@ -438,6 +571,18 @@ export const ParetoView: React.FC<ParetoViewProps> = ({
               <span className="w-4 h-0.5 bg-emerald-500" />
               <span>帕累托前沿 ({paretoLine.length})</span>
             </span>
+            {includePreliminary && (
+              <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                <span className="w-2.5 h-2.5 rounded-full border border-dashed border-amber-500 bg-amber-500/20" />
+                <span>初步评估</span>
+              </span>
+            )}
+            {showMultiEffort && (
+              <span className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400">
+                <span className="w-2 h-2 rotate-45 border border-indigo-400 bg-indigo-500/20" />
+                <span>多档思考 ({effortLadders.length} 族阶梯)</span>
+              </span>
+            )}
             {freePoints.length > 0 && (
               <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
                 <span>☆ 免费层 ({freePoints.length})</span>
@@ -531,26 +676,56 @@ export const ParetoView: React.FC<ParetoViewProps> = ({
                   if (!active || !payload || payload.length === 0) return null;
                   const pt = payload[0].payload as ScatterPoint | undefined;
                   if (!pt || !pt.id) return null;
+                  const seStr = formatScoreSe(pt.scoreSe, 1);
+                  const badge =
+                    pt.estimationMethod === "sibling_anchor"
+                      ? { label: "同族估算", cls: "bg-indigo-500/14 text-indigo-700 dark:text-indigo-300" }
+                      : pt.isPreliminary
+                        ? { label: "初步", cls: "bg-amber-500/14 text-amber-700 dark:text-amber-300" }
+                        : { label: "正式", cls: "bg-emerald-500/14 text-emerald-700 dark:text-emerald-300" };
                   return (
-                    <div className="p-3 rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#18181B] shadow-lg text-xs space-y-1.5 min-w-[236px]">
+                    <div className="p-3 rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#18181B] shadow-lg text-xs space-y-1.5 min-w-[248px]">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-zinc-950 dark:text-zinc-50">
-                          {pt.name}
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-zinc-950 dark:text-zinc-50">
+                          <ProviderIcon
+                            provider={pt.provider}
+                            familyId={pt.familyId}
+                            displayName={pt.name}
+                            providerLabel={pt.providerLabel}
+                            size={16}
+                          />
+                          <span>{pt.name}</span>
                         </span>
-                        {pt.isPareto && (
-                          <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
-                            <Diamond className="w-2.5 h-2.5 fill-current" />
-                            <span>前沿</span>
+                        <span className="inline-flex items-center gap-1 shrink-0">
+                          <span className={`text-[10px] font-medium px-1.5 py-0.2 rounded ${badge.cls}`}>
+                            {badge.label}
                           </span>
-                        )}
+                          {pt.isPareto && (
+                            <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                              <Diamond className="w-2.5 h-2.5 fill-current" />
+                              <span>前沿</span>
+                            </span>
+                          )}
+                        </span>
                       </div>
                       <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                        {pt.providerLabel} · {pt.effort} · {pt.tier === "main" ? "主榜" : "预览区"}
+                        {pt.providerLabel} · {pt.effort}
+                        {pt.siblingParentName && pt.siblingDelta !== null && (
+                          <span className="block text-[10px] text-indigo-600 dark:text-indigo-400 mt-0.5">
+                            锚定自 {pt.siblingParentName} (Δ {pt.siblingDelta >= 0 ? "+" : ""}
+                            {pt.siblingDelta.toFixed(2)})
+                          </span>
+                        )}
                       </div>
                       <div className="pt-1 border-t border-zinc-200 dark:border-zinc-800 grid grid-cols-2 gap-x-4 gap-y-1 font-mono tabular-nums text-[11px]">
                         <span className="text-zinc-400">综合分</span>
                         <span className="text-right font-semibold text-zinc-900 dark:text-zinc-100">
                           {formatScore(pt.yScore, 2)}
+                          {seStr && (
+                            <span className="ml-1 text-[10px] font-normal text-zinc-400">
+                              {seStr}
+                            </span>
+                          )}
                         </span>
                         <span className="text-zinc-400">每任务成本</span>
                         <span className="text-right text-zinc-900 dark:text-zinc-100">
@@ -611,6 +786,23 @@ export const ParetoView: React.FC<ParetoViewProps> = ({
                 }}
               />
 
+              {/* Faint Dashed Multi-Effort Ladder Guide Lines (Low -> Med -> High -> xHigh -> Max) */}
+              {effortLadders.map((ladder) => (
+                <Scatter
+                  key={`ladder-${ladder.checkpointId}`}
+                  data={ladder.points}
+                  line={{
+                    stroke: ladder.color,
+                    strokeWidth: 1.35,
+                    strokeDasharray: "3 3",
+                    strokeOpacity: 0.45,
+                  }}
+                  lineType="joint"
+                  shape={() => <g />}
+                  isAnimationActive={false}
+                />
+              ))}
+
               {/* Emerald Pareto Frontier Polyline */}
               {paretoLine.length >= 2 && (
                 <Scatter
@@ -669,9 +861,16 @@ export const ParetoView: React.FC<ParetoViewProps> = ({
                 key={pt.id}
                 type="button"
                 onClick={() => onSelectDetail(pt.id)}
-                className="font-mono text-[11px] text-zinc-700 dark:text-zinc-300 hover:text-sky-600 dark:hover:text-sky-400 underline decoration-zinc-300 dark:decoration-zinc-700 underline-offset-2 cursor-pointer"
+                className="inline-flex items-center gap-1 font-mono text-[11px] text-zinc-700 dark:text-zinc-300 hover:text-sky-600 dark:hover:text-sky-400 underline decoration-zinc-300 dark:decoration-zinc-700 underline-offset-2 cursor-pointer"
               >
-                {pt.name} ({xAxisMeta.formatChip(pt.rawX)})
+                <ProviderIcon
+                  provider={pt.provider}
+                  familyId={pt.familyId}
+                  displayName={pt.name}
+                  providerLabel={pt.providerLabel}
+                  size={13}
+                />
+                <span>{pt.name} ({xAxisMeta.formatChip(pt.rawX)})</span>
               </button>
             ))}
           </div>

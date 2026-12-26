@@ -292,7 +292,7 @@
     "normalized_slug": "kimi-k2-thinking-turbo",
     "assigned_eval_variant_id": "kimi-k2-thinking-turbo::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "klingai-kling-v2-5-turbo-i2v",
+    "top_candidate": "klingai-kling-v2-5-turbo-t2v",
     "similarity": 0.3356
   },
   {
@@ -1952,7 +1952,7 @@
     "normalized_slug": "hunyuan-turbos",
     "assigned_eval_variant_id": "hunyuan-turbos@2025-02-26::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "lynkr-lynkr-auto",
+    "top_candidate": "hyper-prism",
     "similarity": 0.2
   },
   {
@@ -1968,7 +1968,7 @@
     "normalized_slug": "hunyuan-turbos",
     "assigned_eval_variant_id": "hunyuan-turbos@2025-04-16::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "lynkr-lynkr-auto",
+    "top_candidate": "hyper-prism",
     "similarity": 0.2
   },
   {
@@ -5017,19 +5017,6 @@
   },
   {
     "source_id": "artificial_analysis",
-    "raw_model_name": "Ling 3.3 Flash",
-    "count": 2,
-    "metrics": [
-      "aa_intelligence_index"
-    ],
-    "normalized_slug": "ling-3-3-flash",
-    "assigned_eval_variant_id": "ling-3-3-flash::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
-  },
-  {
-    "source_id": "artificial_analysis",
     "raw_model_name": "Mistral Large 4 (High)",
     "count": 2,
     "metrics": [
@@ -6561,19 +6548,6 @@
     "reason": "unmatched_new_model",
     "top_candidate": "gpt-4o",
     "similarity": 0.5227
-  },
-  {
-    "source_id": "epoch_ai",
-    "raw_model_name": "GPT-Ada",
-    "count": 2,
-    "metrics": [
-      "epoch_eci"
-    ],
-    "normalized_slug": "gpt-ada",
-    "assigned_eval_variant_id": "gpt-ada::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "gpt-audio",
-    "similarity": 0.5417
   },
   {
     "source_id": "epoch_ai",
@@ -8239,7 +8213,7 @@
     "normalized_slug": "apodex-1-1",
     "assigned_eval_variant_id": "apodex-1-1::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "muse-spark-1-1",
+    "top_candidate": "muse-ember-1-1",
     "similarity": 0.3333
   },
   {
@@ -8283,7 +8257,7 @@
     "normalized_slug": "celeris-1",
     "assigned_eval_variant_id": "celeris-1::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "arlen-1",
+    "top_candidate": "particle-particle-1",
     "similarity": 0.4167
   },
   {
@@ -8437,7 +8411,7 @@
     "normalized_slug": "g9v3-39a5b",
     "assigned_eval_variant_id": "g9v3-39a5b::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "veo-3-fast",
+    "top_candidate": "veo-3",
     "similarity": 0.2
   },
   {
@@ -9971,6 +9945,17 @@
   },
   {
     "source_id": "artificial_analysis",
+    "raw_model_name": "Sarvam 105B (High)",
+    "count": 1,
+    "metrics": [],
+    "normalized_slug": "sarvam-105b",
+    "assigned_eval_variant_id": "sarvam-105b::high",
+    "reason": "tier2_candidate_below_auto_threshold",
+    "top_candidate": "sarvam-sarvam-105b",
+    "similarity": 0.8793
+  },
+  {
+    "source_id": "artificial_analysis",
     "raw_model_name": "Sarvam 30B (High)",
     "count": 1,
     "metrics": [],
@@ -10081,17 +10066,6 @@
   },
   {
     "source_id": "design_arena",
-    "raw_model_name": "hy4.1-flash",
-    "count": 1,
-    "metrics": [],
-    "normalized_slug": "hy4-1-flash",
-    "assigned_eval_variant_id": "hy4-1-flash::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "hy4-flash",
-    "similarity": 0.7833
-  },
-  {
-    "source_id": "design_arena",
     "raw_model_name": "ideogram-vector-1",
     "count": 1,
     "metrics": [],
@@ -10159,19 +10133,6 @@
     "reason": "unmatched_new_model",
     "top_candidate": "gemma-4-31b-it",
     "similarity": 0.6833
-  },
-  {
-    "source_id": "epoch_ai",
-    "raw_model_name": "gpt-ada_max",
-    "count": 1,
-    "metrics": [
-      "frontiermath"
-    ],
-    "normalized_slug": "gpt-ada",
-    "assigned_eval_variant_id": "gpt-ada::max",
-    "reason": "unmatched_new_model",
-    "top_candidate": "gpt-audio",
-    "similarity": 0.5417
   },
   {
     "source_id": "epoch_ai",

@@ -39,7 +39,7 @@ CORRELATION_AUDIT_JSON: Path = REPORTS_DIR / "correlation_audit.json"
 ALIAS_MATCHES_JSON: Path = REPORTS_DIR / "alias_matches.json"
 
 SCHEMA_VERSION: str = "1.0.0"
-SCORING_VERSION: str = "2026-Q4-v2"
+SCORING_VERSION: str = "2026-Q4-v3"
 
 BUCKET_ORDER: tuple[str, ...] = (
     "human_pref",
@@ -399,8 +399,12 @@ def reconcile_source_result(
       - Successful fresh fetch with sharp drop (> max_record_drop_ratio vs cached >= 5) ->
         block dirty overwrite, keep cached, status='degraded'.
       - Successful fresh fetch -> status='ok' (or 'stale' if timestamp itself exceeds threshold).
-      - Failed/missing fresh fetch + usable cached snapshot -> fallback to cached, status='stale'.
-      - Failed/missing fresh fetch + no cache -> empty result, status='error'.
+      - Skipped fetch (fresh is None, e.g. --skip-fetch or subset --sources) + usable cached
+        snapshot -> status='ok' with no error when cached.ok and within stale_after_hours;
+        status='stale' only if cached snapshot is older than stale_after_hours or unhealthy.
+      - Failed fresh fetch (fresh is not None and not fresh.ok) + usable cached snapshot ->
+        fallback to cached, status='stale' with underlying error preserved.
+      - Failed/missing fresh fetch + no usable cache -> empty result, status='error'.
     """
     if not enabled:
         return (
@@ -430,15 +434,37 @@ def reconcile_source_result(
         status = "stale" if is_timestamp_stale(fresh.fetched_at, stale_after_hours) else "ok"
         return fresh, status, None, True
 
-    # Fresh fetch failed or was skipped
-    fresh_err = fresh.error if (fresh is not None and fresh.error) else "No fresh fetch available"
+    # Intentional cache reuse (e.g. --skip-fetch or unselected source in --sources subset)
+    if fresh is None:
+        if cached is not None and (cached.observations or cached.metadata):
+            if not cached.ok:
+                cached_err = cached.error or "ok=False"
+                return cached, "stale", f"Cached snapshot unhealthy: {cached_err}", False
+            if is_timestamp_stale(cached.fetched_at, stale_after_hours):
+                dt = parse_iso_utc(cached.fetched_at)
+                if dt is not None:
+                    age_hours = (utc_now() - dt).total_seconds() / 3600.0
+                    stale_err = (
+                        f"Cached snapshot expired ({age_hours:.1f}h old > "
+                        f"{stale_after_hours:g}h threshold)"
+                    )
+                else:
+                    stale_err = "Cached snapshot missing valid fetched_at timestamp"
+                return cached, "stale", stale_err, False
+            return cached, "ok", None, False
+
+        no_fetch_err = "No fresh fetch available"
+        empty = SourceFetchResult(
+            source_id=source_id,
+            ok=False,
+            fetched_at=utc_now_iso(),
+            error=no_fetch_err,
+        )
+        return empty, "error", no_fetch_err, False
+
+    # Actual fresh fetch failure (fresh is not None and not fresh.ok)
+    fresh_err = fresh.error or "Fresh fetch failed"
     if cached is not None and (cached.observations or cached.metadata):
         return cached, "stale", f"Fallback to cached snapshot: {fresh_err}", False
 
-    empty = fresh or SourceFetchResult(
-        source_id=source_id,
-        ok=False,
-        fetched_at=utc_now_iso(),
-        error=fresh_err,
-    )
-    return empty, "error", fresh_err, False
+    return fresh, "error", fresh_err, False

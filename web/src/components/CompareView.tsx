@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Legend,
   PolarAngleAxis,
@@ -9,7 +9,7 @@ import {
   ResponsiveContainer,
   Tooltip,
 } from "recharts";
-import { Plus, Trash2, X } from "lucide-react";
+import { ChevronDown, Plus, Search, Trash2, X } from "lucide-react";
 import type {
   CatalogMeta,
   CostMode,
@@ -27,11 +27,13 @@ import {
   formatPrice,
   formatRelMult,
   formatScore,
+  formatScoreSe,
   formatSpeed,
   formatTaskCost,
   formatTaskTokens,
   formatTtft,
 } from "../lib/formatters";
+import { ProviderIcon } from "./ProviderIcon";
 
 interface CompareViewProps {
   allModels: ModelEntry[];
@@ -64,7 +66,27 @@ export const CompareView: React.FC<CompareViewProps> = ({
   onSetCompareIds,
   onSelectDetail,
 }) => {
-  const [selectedToAdd, setSelectedToAdd] = useState("");
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [optionQuery, setOptionQuery] = useState("");
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!dropdownOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDropdownOpen(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    window.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleKey);
+    };
+  }, [dropdownOpen]);
 
   const modelMap = useMemo(
     () => new Map(allModels.map((m) => [m.eval_variant_id, m])),
@@ -85,14 +107,21 @@ export const CompareView: React.FC<CompareViewProps> = ({
 
   // Sorted options for quick-add dropdown
   const availableOptions = useMemo(() => {
+    const q = optionQuery.trim().toLowerCase();
     return [...allModels]
       .filter((m) => !compareIds.includes(m.eval_variant_id))
+      .filter((m) => {
+        if (!q) return true;
+        return `${m.display_name} ${m.provider_label} ${m.family_name} ${m.eval_variant_id}`
+          .toLowerCase()
+          .includes(q);
+      })
       .sort((a, b) => {
         const ra = recomputedMap.get(a.eval_variant_id);
         const rb = recomputedMap.get(b.eval_variant_id);
         return (rb?.composite_score ?? -Infinity) - (ra?.composite_score ?? -Infinity);
       });
-  }, [allModels, compareIds, recomputedMap]);
+  }, [allModels, compareIds, optionQuery, recomputedMap]);
 
   // Quick comparison presets
   const quickPresets = useMemo(() => {
@@ -104,11 +133,18 @@ export const CompareView: React.FC<CompareViewProps> = ({
     const top3 = mainSorted.slice(0, 3).map((x) => x.m.eval_variant_id);
     const opusPair = allModels
       .filter((m) => m.family_id === "claude-opus-5-6")
+      .sort((a, b) => {
+        const ra = recomputedMap.get(a.eval_variant_id);
+        const rb = recomputedMap.get(b.eval_variant_id);
+        return (rb?.composite_score ?? -Infinity) - (ra?.composite_score ?? -Infinity);
+      })
+      .slice(0, 4)
       .map((m) => m.eval_variant_id);
 
     const list: { label: string; ids: string[] }[] = [];
     if (top3.length >= 2) list.push({ label: "对比 Top 3 主榜旗舰", ids: top3 });
-    if (opusPair.length >= 2) list.push({ label: "同家族多档位：Claude Opus 5.6 (Max vs Med)", ids: opusPair });
+    if (opusPair.length >= 2)
+      list.push({ label: `同家族多档位：Claude Opus 5.6 (${opusPair.length} 档)`, ids: opusPair });
     return list;
   }, [allModels, recomputedMap]);
 
@@ -147,10 +183,14 @@ export const CompareView: React.FC<CompareViewProps> = ({
       format: (item: { model: ModelEntry; res: RecomputedModelResult }) => string;
     }[] = [
       {
-        label: "综合分 (composite_score)",
+        label: "综合分 (composite_score ±SE)",
         higherIsBetter: true,
         rawVal: (x) => x.res.composite_score,
-        format: (x) => formatScore(x.res.composite_score, 2),
+        format: (x) => {
+          const base = formatScore(x.res.composite_score, 2);
+          const se = formatScoreSe(x.res.score_se, 1);
+          return se ? `${base} (${se})` : base;
+        },
       },
       {
         label: "观测均分 (obs_weighted_mean)",
@@ -165,11 +205,15 @@ export const CompareView: React.FC<CompareViewProps> = ({
         format: (x) => `${formatPct(x.res.coverage, 1)} (${x.res.covered_buckets}/5桶)`,
       },
       {
-        label: "保守收缩项 (shrinkage_delta)",
+        label: "EB 补齐 / 锚定校准 (Δ)",
         higherIsBetter: true,
         rawVal: (x) => x.res.shrinkage_delta,
         format: (x) =>
-          x.res.shrinkage_delta < -1e-6 ? x.res.shrinkage_delta.toFixed(2) : "0.00",
+          x.res.shrinkage_delta > 1e-6
+            ? `+${x.res.shrinkage_delta.toFixed(2)}`
+            : x.res.shrinkage_delta < -1e-6
+              ? x.res.shrinkage_delta.toFixed(2)
+              : "0.00",
       },
       {
         label: `性价比效用分 (U_m · ${COST_MODE_LABELS[costMode].uHint})`,
@@ -249,10 +293,13 @@ export const CompareView: React.FC<CompareViewProps> = ({
     });
   }, [selectedItems, costMode]);
 
-  const handleAdd = () => {
-    if (!selectedToAdd || compareIds.length >= 4) return;
-    onAddCompare(selectedToAdd);
-    setSelectedToAdd("");
+  const handlePickModel = (id: string) => {
+    if (compareIds.length >= 4) return;
+    onAddCompare(id);
+    setOptionQuery("");
+    if (compareIds.length + 1 >= 4) {
+      setDropdownOpen(false);
+    }
   };
 
   const gridStroke = theme === "dark" ? "#27272A" : "#E4E4E7";
@@ -273,33 +320,81 @@ export const CompareView: React.FC<CompareViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="选择要添加对比的模型"
-              value={selectedToAdd}
-              onChange={(e) => setSelectedToAdd(e.target.value)}
-              disabled={compareIds.length >= 4}
-              className="h-8 max-w-[260px] px-2.5 text-xs rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#18181B] text-zinc-800 dark:text-zinc-200 focus:outline-none focus:border-sky-500"
-            >
-              <option value="">选择模型加入对比...</option>
-              {availableOptions.map((m) => {
-                const r = recomputedMap.get(m.eval_variant_id);
-                return (
-                  <option key={m.eval_variant_id} value={m.eval_variant_id}>
-                    {m.display_name} ({r?.tier === "preview" ? "预览" : `#${r?.rank ?? "—"}`} ·{" "}
-                    {formatScore(r?.composite_score, 1)})
-                  </option>
-                );
-              })}
-            </select>
-            <button
-              type="button"
-              onClick={handleAdd}
-              disabled={!selectedToAdd || compareIds.length >= 4}
-              className="h-8 px-3 text-xs font-medium rounded-md bg-sky-500 text-white hover:bg-sky-600 disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>添加</span>
-            </button>
+            <div className="relative" ref={dropdownRef}>
+              <button
+                type="button"
+                aria-label="选择要添加对比的模型"
+                aria-expanded={dropdownOpen}
+                disabled={compareIds.length >= 4}
+                onClick={() => setDropdownOpen((v) => !v)}
+                className="h-8 min-w-[230px] max-w-[280px] px-2.5 text-xs rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#18181B] text-zinc-800 dark:text-zinc-200 hover:border-sky-500/60 focus:outline-none focus:border-sky-500 inline-flex items-center justify-between gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400 truncate">
+                  <Plus className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                  <span>{compareIds.length >= 4 ? "已满 4 个模型" : "选择模型加入对比..."}</span>
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+              </button>
+
+              {dropdownOpen && compareIds.length < 4 && (
+                <div className="absolute right-0 sm:left-0 mt-1 w-80 max-w-[90vw] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] shadow-xl z-30 overflow-hidden">
+                  <div className="p-2 border-b border-zinc-200 dark:border-zinc-800">
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={optionQuery}
+                        onChange={(e) => setOptionQuery(e.target.value)}
+                        placeholder="筛选模型或厂商..."
+                        autoFocus
+                        className="w-full h-7 pl-7 pr-2 text-xs rounded border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-[#09090B] text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-sky-500"
+                      />
+                    </div>
+                  </div>
+                  <div className="max-h-64 overflow-y-auto p-1 space-y-0.5">
+                    {availableOptions.slice(0, 60).map((m) => {
+                      const r = recomputedMap.get(m.eval_variant_id);
+                      return (
+                        <button
+                          key={m.eval_variant_id}
+                          type="button"
+                          onClick={() => handlePickModel(m.eval_variant_id)}
+                          className="w-full px-2 py-1.5 rounded text-left text-xs flex items-center justify-between gap-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                        >
+                          <span className="flex items-center gap-2 min-w-0">
+                            <ProviderIcon
+                              provider={m.provider}
+                              familyId={m.family_id}
+                              displayName={m.display_name}
+                              providerLabel={m.provider_label}
+                              size={16}
+                            />
+                            <span className="truncate font-medium text-zinc-900 dark:text-zinc-100">
+                              {m.display_name}
+                            </span>
+                          </span>
+                          <span className="font-mono tabular-nums text-[11px] text-zinc-400 shrink-0">
+                            {r?.estimation_method === "sibling_anchor"
+                              ? "估算"
+                              : r?.is_preliminary
+                                ? "初步"
+                                : r?.rank !== null && r?.rank !== undefined
+                                  ? `#${r.rank}`
+                                  : "归档"}{" "}
+                            · {formatScore(r?.composite_score, 1)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                    {availableOptions.length === 0 && (
+                      <div className="px-2 py-4 text-center text-xs text-zinc-400">
+                        无匹配模型
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
             {compareIds.length > 0 && (
               <button
                 type="button"
@@ -319,11 +414,18 @@ export const CompareView: React.FC<CompareViewProps> = ({
             {selectedItems.map(({ model, res }, idx) => (
               <div
                 key={model.eval_variant_id}
-                className="inline-flex items-center gap-2 pl-2.5 pr-1.5 py-1 rounded-md border border-zinc-200 dark:border-zinc-700/80 bg-zinc-50 dark:bg-[#18181B] text-xs"
+                className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-md border border-zinc-200 dark:border-zinc-700/80 bg-zinc-50 dark:bg-[#18181B] text-xs"
               >
                 <span
-                  className="w-2.5 h-2.5 rounded-full shrink-0"
+                  className="w-2 h-2 rounded-full shrink-0"
                   style={{ backgroundColor: COMPARE_COLORS[idx % COMPARE_COLORS.length] }}
+                />
+                <ProviderIcon
+                  provider={model.provider}
+                  familyId={model.family_id}
+                  displayName={model.display_name}
+                  providerLabel={model.provider_label}
+                  size={15}
                 />
                 <button
                   type="button"
@@ -335,9 +437,15 @@ export const CompareView: React.FC<CompareViewProps> = ({
                 <span className="font-mono text-[10px] text-zinc-400">
                   {EFFORT_LABELS[model.effort] ?? model.effort}
                 </span>
-                {res.tier === "preview" && (
-                  <span className="text-[10px] text-amber-600 dark:text-amber-400">预览</span>
-                )}
+                {res.estimation_method === "sibling_anchor" ? (
+                  <span className="text-[10px] px-1 py-0.2 rounded bg-indigo-500/14 text-indigo-700 dark:text-indigo-300">
+                    估算
+                  </span>
+                ) : res.is_preliminary ? (
+                  <span className="text-[10px] px-1 py-0.2 rounded bg-amber-500/14 text-amber-700 dark:text-amber-300">
+                    初步
+                  </span>
+                ) : null}
                 <button
                   type="button"
                   onClick={() => onRemoveCompare(model.eval_variant_id)}
@@ -362,16 +470,33 @@ export const CompareView: React.FC<CompareViewProps> = ({
             你可以在总榜点击「+对比」，使用上方下拉框添加，或直接一键加载以下推荐组合：
           </p>
           <div className="flex flex-wrap justify-center gap-2 pt-1">
-            {quickPresets.map((p) => (
-              <button
-                key={p.label}
-                type="button"
-                onClick={() => onSetCompareIds(p.ids)}
-                className="px-3 py-1.5 text-xs font-medium rounded-md border border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 transition-colors cursor-pointer"
-              >
-                {p.label}
-              </button>
-            ))}
+            {quickPresets.map((p) => {
+              const presetModels = p.ids
+                .map((id) => modelMap.get(id))
+                .filter((m): m is ModelEntry => Boolean(m));
+              return (
+                <button
+                  key={p.label}
+                  type="button"
+                  onClick={() => onSetCompareIds(p.ids)}
+                  className="px-3 py-1.5 text-xs font-medium rounded-md border border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 transition-colors inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-1">
+                    {presetModels.slice(0, 3).map((pm) => (
+                      <ProviderIcon
+                        key={pm.eval_variant_id}
+                        provider={pm.provider}
+                        familyId={pm.family_id}
+                        displayName={pm.display_name}
+                        providerLabel={pm.provider_label}
+                        size={14}
+                      />
+                    ))}
+                  </span>
+                  <span>{p.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       ) : (
@@ -455,7 +580,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
                   <thead>
                     <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/80 dark:bg-[#18181B] text-zinc-500 dark:text-zinc-400">
                       <th className="px-3.5 py-2 text-left font-medium">维度</th>
-                      {selectedItems.map(({ model }, idx) => (
+                      {selectedItems.map(({ model, res }, idx) => (
                         <th key={model.eval_variant_id} className="px-3 py-2 text-right font-medium">
                           <button
                             type="button"
@@ -466,7 +591,23 @@ export const CompareView: React.FC<CompareViewProps> = ({
                               className="w-2 h-2 rounded-full shrink-0"
                               style={{ backgroundColor: COMPARE_COLORS[idx % COMPARE_COLORS.length] }}
                             />
+                            <ProviderIcon
+                              provider={model.provider}
+                              familyId={model.family_id}
+                              displayName={model.display_name}
+                              providerLabel={model.provider_label}
+                              size={15}
+                            />
                             <span className="truncate max-w-[140px]">{model.display_name}</span>
+                            {res.estimation_method === "sibling_anchor" ? (
+                              <span className="text-[9px] px-1 rounded bg-indigo-500/14 text-indigo-700 dark:text-indigo-300 shrink-0">
+                                估算
+                              </span>
+                            ) : res.is_preliminary ? (
+                              <span className="text-[9px] px-1 rounded bg-amber-500/14 text-amber-700 dark:text-amber-300 shrink-0">
+                                初步
+                              </span>
+                            ) : null}
                           </button>
                         </th>
                       ))}
@@ -520,6 +661,13 @@ export const CompareView: React.FC<CompareViewProps> = ({
                           <span
                             className="w-2 h-2 rounded-full"
                             style={{ backgroundColor: COMPARE_COLORS[idx % COMPARE_COLORS.length] }}
+                          />
+                          <ProviderIcon
+                            provider={model.provider}
+                            familyId={model.family_id}
+                            displayName={model.display_name}
+                            providerLabel={model.provider_label}
+                            size={15}
                           />
                           <span>{model.display_name}</span>
                         </span>

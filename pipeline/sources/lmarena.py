@@ -17,24 +17,29 @@ HF_PARQUET_TMPL = (
     "{config}/latest-00000-of-00001.parquet"
 )
 
+_TEXT_TRACK_METRICS: dict[str, str] = {
+    "overall": "lmarena_overall",
+    "coding": "lmarena_coding",
+    "math": "lmarena_math",
+    "chinese": "lmarena_chinese",
+}
+
 # (config, category_filter_map, kind)
 # kind == "elo" uses `rating`; "agent_score" uses 0~1 `score` (*100 pct);
 # "agent_index" uses Elo-scale `index_score`.
+# Primary 4 text tracks use `text_style_control` (controls for length/markdown formatting bias);
+# raw `text` emits diagnostic `lmarena_overall_raw` and acts as automatic fallback if
+# `text_style_control` fails or is missing any text category.
 _CONFIG_SPECS: list[tuple[str, dict[str, str], str]] = [
     (
-        "text",
-        {
-            "overall": "lmarena_overall",
-            "coding": "lmarena_coding",
-            "math": "lmarena_math",
-            "chinese": "lmarena_chinese",
-        },
+        "text_style_control",
+        dict(_TEXT_TRACK_METRICS),
         "elo",
     ),
     (
-        "text_style_control",
+        "text",
         {
-            "overall": "lmarena_overall_style_control",
+            "overall": "lmarena_overall_raw",
         },
         "elo",
     ),
@@ -146,6 +151,7 @@ def _parse_lmarena_parquets(
     raw_record_count = 0
     max_publish_date: str | None = None
     errs = list(config_errors or [])
+    covered_text_cats: set[str] = set()
 
     for config, cat_map, kind in _CONFIG_SPECS:
         p_bytes = parquet_bytes_by_config.get(config)
@@ -181,8 +187,21 @@ def _parse_lmarena_parquets(
                 "session_count",
             )
 
-        for cat, metric_id in cat_map.items():
+        effective_cat_map = dict(cat_map)
+        fallback_cats: set[str] = set()
+        if config == "text":
+            effective_cat_map = {}
+            for t_cat, t_metric in _TEXT_TRACK_METRICS.items():
+                if t_cat not in covered_text_cats:
+                    effective_cat_map[t_cat] = t_metric
+                    fallback_cats.add(t_cat)
+            if "overall" in covered_text_cats:
+                effective_cat_map["overall"] = "lmarena_overall_raw"
+
+        for cat, metric_id in effective_cat_map.items():
             kept, latest_date, dup_dropped = _dedup_and_filter_latest(rows, cat, score_col, count_col)
+            if config == "text_style_control" and kept:
+                covered_text_cats.add(cat)
             if latest_date and (max_publish_date is None or latest_date > max_publish_date):
                 max_publish_date = latest_date
 
@@ -238,6 +257,12 @@ def _parse_lmarena_parquets(
                     "score_kind": kind,
                     "license": lic,
                 }
+                if config == "text_style_control":
+                    extra["style_control"] = True
+                elif config == "text":
+                    extra["style_control"] = False
+                    if cat in fallback_cats:
+                        extra["style_control_fallback"] = True
                 if row.get("rank") is not None:
                     extra["rank"] = safe_int(row.get("rank"))
                 if dup_dropped:

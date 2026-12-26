@@ -33,6 +33,8 @@ export interface AppRecipeState {
   onlyDomestic: boolean;
   reasoningFilter: "all" | "yes" | "no";
   onlyPareto: boolean;
+  includePreliminary: boolean;
+  includeSiblingEfforts: boolean;
   expandAllVariants: boolean;
   maxPrice: number | null;
   minCtx: number | null;
@@ -128,7 +130,10 @@ export function parseUrlState(
   const reasoningFilter: "all" | "yes" | "no" =
     reasonRaw === "1" ? "yes" : reasonRaw === "0" ? "no" : "all";
   const onlyPareto = params.get("pareto") === "1";
-  const expandAllVariants = params.get("expand") === "1";
+  const includePreliminary = params.get("prelim") !== "0";
+  const includeSiblingEfforts =
+    params.get("efforts") === "1" || params.get("expand") === "1";
+  const expandAllVariants = includeSiblingEfforts;
 
   const maxpRaw = params.get("maxp");
   const maxPrice =
@@ -170,6 +175,8 @@ export function parseUrlState(
     onlyDomestic,
     reasoningFilter,
     onlyPareto,
+    includePreliminary,
+    includeSiblingEfforts,
     expandAllVariants,
     maxPrice,
     minCtx,
@@ -211,7 +218,8 @@ export function buildUrlSearch(
   if (state.reasoningFilter === "yes") params.set("reason", "1");
   if (state.reasoningFilter === "no") params.set("reason", "0");
   if (state.onlyPareto) params.set("pareto", "1");
-  if (state.expandAllVariants) params.set("expand", "1");
+  if (!state.includePreliminary) params.set("prelim", "0");
+  if (state.includeSiblingEfforts || state.expandAllVariants) params.set("efforts", "1");
   if (state.maxPrice !== null) params.set("maxp", String(state.maxPrice));
   if (state.minCtx !== null) params.set("minctx", String(state.minCtx));
   if (state.searchQuery.trim()) params.set("q", state.searchQuery.trim());

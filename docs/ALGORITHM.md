@@ -1,8 +1,8 @@
 # AI 智榜 · PrismRank（`ai-rank-hub`）评分算法与实体清洗规范
 
-- **文档版本**：`1.1.0`
-- **评分规范版本**：`scoring_version: "2026-Q4-v2"`
-- **锚点版本**：`anchors_version: "2026-12-v2"`
+- **文档版本**：`1.2.0`
+- **评分规范版本**：`scoring_version: "2026-Q4-v3"`
+- **锚点版本**：`anchors_version: "2026-12-v3"`
 - **对应契约**：[`SCHEMA.md`](./SCHEMA.md) | [`rankings.d.ts`](./rankings.d.ts) | [`PRD.md`](./PRD.md)
 
 本文档定义可直接逐行翻译为 **Python（构建引擎）** 与 **TypeScript（前端实时重算纯函数）** 的完整数学公式、伪代码、防刷榜机制、实体清洗规则与自动化单测验收标准。
@@ -15,7 +15,7 @@
 | --- | --- | --- |
 | 1. 防嵌套重复计票 | 5 能力桶架构（20/25/25/15/15）+ 原子/复合源隔离 + 桶内 Spearman 相关性 Kish 软折扣 + `group_cap` 上限 | §4 |
 | 2. 禁止动态 Min-Max | 多源共享队列线性等值校准（Shared-Cohort Linear Equating）后冻结的 40/85 双锚点线性缩放（含物理下界 $\ge 0$、顶部不封顶）+ 冷启动 Robust Z-score 兜底 | §3 |
-| 3. 防刷榜 & 防弱模型沾光 | 三层准入（`main` / `preview` / `library`）+ 双向保守收缩 $\mu_0(m)=\min(P_{35},\bar{S}_m^{\text{obs}})$ + 平滑二次收缩 $\alpha(C_m)=\text{clip}((1-C_m)^2/(C_m+0.15),0.0,0.75)$ | §5 |
+| 3. 防刷榜、早评与防弱模型沾光 | 三层准入（`main` / `preview` / `library`）+ v3 源精度经验贝叶斯混合 `B4 Clean Blend EB`（主榜与合规初步评估 `±SE`，Formula F2 相关缺失桶方差 `r=0.40`）+ 同检查点多档思考增量锚定 `sibling_anchor` + 对单弱源/非合规模型保留保守双向二次 P35 收缩 | §5, §5.5 |
 | 4. 三层 ID & 前后端零漂移 | `family_id` / `checkpoint_id` / `eval_variant_id` + 同构纯函数 `recomputeAll()`，默认权重误差 $< 0.01$（目标 $< 0.001$） | §6, §8 |
 
 ---
@@ -294,7 +294,36 @@ $$
 4. **确定性排序与并列规则（Tie-Breaking）**：
    `main` 榜单严格按以下元组降序/升序确定 `rank`（1-based，无跳号）：
    `(-round(composite_score, 6), -coverage, -obs_weighted_mean, eval_variant_id asc)`。
-   **家族折叠代表 `is_family_best`**：在每个 `family_id` 内，优先选 `tier === "main"` 中得分最高者；若无 `main` 则依次从 `preview` → `library` 中选得分最高者（再比 `coverage` 与 `eval_variant_id`）。
+   **家族折叠代表 `is_family_best`**：在每个 `family_id` 内，优先选 `tier === "main"` 中得分最高者；若无 `main` 则依次从独立 `preliminary` → `preview` → `sibling_anchor` → `library` 中选得分最高者（再比 `coverage` 与 `eval_variant_id`）。
+
+### 5.5 v3 升级：LMArena Style Control、源精度经验贝叶斯早评（`B4 Clean Blend EB`）、校准不确定度 `±SE` 与同检查点多档思考锚定
+
+在 `2026-Q4-v3`（`anchors_version: "2026-12-v3"`）中，针对实证留源交叉验证（LOMO-CV）与榜单法医诊断引入四项升级（与 `web/src/lib/scoring.ts` 100% 同构）：
+
+1. **LMArena Style Control 切换**：4 条文本赛道（`overall` / `coding` / `math` / `chinese`）改用官方 `text_style_control` 快照（故障自动回退原始 `text`），消除长度与 Markdown 排版偏差，24/24 客观基准 Spearman 相关性全面提升。
+2. **源精度经验贝叶斯混合（`B4 Clean Blend EB`）**：
+   - 使用冻结全局先验 $(\mu_0 = 69.0,\; \tau^2 = 165.0)$ 与各数据源实证误差方差 $\sigma_s^2$（AA `15.0`、LiveBench `20.0`、OpenCompass `26.0`、Epoch `40.0`、TB4 `44.0`、ARC `62.0`、LMArena `65.0`、DesignArena `150.0`），预计算每个变体的潜在能力 $\theta_m^{\text{EB}}$ 与后验标准误 $\text{SE}_{\theta,m}$：
+     $$
+     \theta_m^{\text{EB}} = \frac{\mu_0/\tau^2 + \sum_{s \in \mathcal{O}_m} y_{m,s}/\sigma_s^2}{1/\tau^2 + \sum_{s \in \mathcal{O}_m} 1/\sigma_s^2}, \qquad
+     \text{SE}_{\theta,m} = \sqrt{\frac{1}{1/\tau^2 + \sum_{s \in \mathcal{O}_m} 1/\sigma_s^2}}
+     $$
+   - 对全覆盖模型（$C_m = 1$）：$\hat{S}_m = \bar{S}_m^{\text{obs}}$，`SE = 0`，`estimation_method = "direct"`。
+   - 对 `main` 缺测部分榜单或满足初步评估准入条件（`core_source_count >= 2` 或单高信号核心源 `{artificial_analysis, livebench, opencompass, epoch_ai}`，且 `score_se <= 6.5`）的 `is_preliminary = true` 模型：
+     $$
+     \hat{S}_m(W) = \max\!\Big(0,\; C_m(W)\cdot \bar{S}_m^{\text{obs}}(W) + (1 - C_m(W))\cdot \theta_m^{\text{EB}}\Big)
+     $$
+   - 对未达初步评估条件的单弱源/单噪声源模型，继续沿用保守双向二次 $P_{35}$ 收缩，杜绝单榜刷分。
+3. **校准不确定度 `±SE`（Formula F2，覆盖率 89%–91% 实证 90%-CI）**：
+   令 $d_b = w_b \cdot (1 - c_{m,b}) \cdot \sigma_b$（桶残差标准差 $\sigma_b$ 与缺失桶相关性 $r = 0.40$）：
+   $$
+   \text{SE}_m(W) = \sqrt{(1 - C_m)^2 \cdot \text{SE}_{\theta,m}^2 + (1 - r)\sum_b d_b^2 + r\left(\sum_b d_b\right)^2}
+   $$
+4. **同检查点多档思考增量锚定（`sibling_anchor`）**：
+   对与 `main` 主变体 $p$ 共享 `checkpoint_id` 的显式思考档位变体 $v$（`low` / `medium` / `high` / `xhigh` / `non-thinking` / `max`），在重叠观测源上计算精度加权分差 $\Delta_{v \leftarrow p}$ 与基础不确定度 $\text{se\_base}$：
+   $$
+   \hat{S}_v(W) = \max\!\big(0,\; \hat{S}_p(W) + \Delta_{v \leftarrow p}\big), \qquad \text{SE}_v(W) = (1 - C_v(W)) \cdot \text{se\_base}_v
+   $$
+   在默认视图中不占主榜名次（`is_preliminary = true`），当用户开启 `includePreliminary` 或 `includeSiblingEfforts` 时动态参与排名与帕累托前沿计算，将同家族多档倒挂率从 `24.1%` 压降至 `1.1%` 且前端拖动 5 桶滑块时零漂移联动更新。
 
 ---
 
@@ -625,3 +654,5 @@ export function recomputeAll(
 | T10 | 性价比效用与帕累托 | 验证 $\$1/80$ 分、$\$10/90$ 分、$\$0.1/70$ 分三者 `U_m == 80.0`；验证 `price = 0` 不抛 `NaN` 且默认不压空商业 API 帕累托曲线 |
 | T11 | **前后端零漂移金丝雀测试** | 用 Node/Vitest 直接读取 Python 刚生成的 `data/latest.json`，调用 `recomputeAll(models, default_weights, scoring)`，断言全量模型 `max(|ts - py|) < 0.01`（CI 目标告警线 `0.005`）、`tier`/`rank`/`is_pareto` **100% 一致** |
 | T12 | 体积与 JSON 严格性门禁 | `latest.json` 无 `NaN`/`Infinity`、通过 `rankings.d.ts` 结构校验、UTF-8 未压缩字节 `< 300_000`（`> 250_000` Warning） |
+| T13 | 每任务实测成本与单调 Kish | `task_cost` 帕累托区分单位价与吐字成本；增加高相关 `optional` 指标不压低组总权 |
+| T14 | v3 经验贝叶斯早评与多档锚定 | 验证 `B4 Clean Blend EB`、Formula F2 `±SE`、高信号单源初步评估、噪声单源防刷榜、`sibling_anchor` 单调性及自定义单桶滑块零漂移联动 |

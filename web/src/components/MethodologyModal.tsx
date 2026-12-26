@@ -116,56 +116,77 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({
             </div>
           </section>
 
-          {/* Section 2: Shared-Cohort Equated 40/85 Dual Anchors */}
+          {/* Section 2: LMArena Style Control & Shared-Cohort 40/85 Dual Anchors */}
           <section>
             <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50 mb-2">
-              2. 共测队列线性等值 · 40 / 85 冻结双锚点（消除前沿池与全量池尺度偏差）
+              2. LMArena Style Control 去风格偏置 · 共测队列 40 / 85 冻结双锚点
             </h3>
-            <p className="text-xs text-zinc-600 dark:text-zinc-400">
-              传统动态 Min-Max 归一化会因模型上下架引发历史分数漂移；而不同基准的参评队列深浅不一（例如 ARC-AGI、Terminal-Bench 仅含前沿模型，LMArena / ECI 覆盖数百个历史模型），直接按各自百分位定标会产生严重的跨基准尺度偏差。PrismRank v2 先基于共同参评模型队列（Shared-Cohort）执行线性等值校准，再为每项指标冻结{" "}
-              <span className="font-mono text-zinc-900 dark:text-zinc-100">anchor_40</span> 与{" "}
-              <span className="font-mono text-zinc-900 dark:text-zinc-100">anchor_85</span> 双锚点，使 21 项基准对齐至同一能力标尺；突破新高的旗舰模型可自然超出 85 分乃至 100 分，缺失指标绝不以 0 分填补，而是严格进入覆盖率计算。
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 space-y-1.5">
+              <span className="block">
+                <strong className="text-zinc-900 dark:text-zinc-100">LMArena Style Control（v3 升级）：</strong>
+                原始盲测 Elo 存在显著的回复长度与排版格式偏置（精炼模型常被低估 25–55 Elo）。PrismRank v3 将 LMArena 全部 4 条文本盲测赛道（综合 / 编程 / 数学 / 中文）切换至官方{" "}
+                <span className="font-mono text-zinc-900 dark:text-zinc-100">text_style_control</span>{" "}
+                去风格控制评分，与所有客观基准的相关性全面提升（24/24 项零回退）。
+              </span>
+              <span className="block">
+                <strong className="text-zinc-900 dark:text-zinc-100">共测队列等值双锚点：</strong>
+                基于共同参评队列（Shared-Cohort）执行线性等值校准后，为每项原子指标冻结{" "}
+                <span className="font-mono text-zinc-900 dark:text-zinc-100">anchor_40</span> 与{" "}
+                <span className="font-mono text-zinc-900 dark:text-zinc-100">anchor_85</span> 双锚点，使 21 项基准对齐至同一能力标尺；突破新高的旗舰可自然超出 85 分乃至 100 分，缺失指标绝不补 0。
+              </span>
             </p>
           </section>
 
-          {/* Section 3: Smooth Quadratic Conservative P35 Shrinkage */}
+          {/* Section 3: B4 Clean Blend Empirical Bayes Early-Scoring & Calibrated ±SE */}
           <section>
             <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50 mb-2">
-              3. 平滑二次保守 P35 收缩（高覆盖免误伤 · 缺测严防套利）
+              3. Empirical Bayes 早期估分（B4 Clean Blend）、±SE 不确定度与初步评估准入
             </h3>
             <div className="p-3 rounded-md bg-zinc-50 dark:bg-[#18181B] border border-zinc-200 dark:border-zinc-800 font-mono text-xs text-zinc-800 dark:text-zinc-200 space-y-1">
-              {scoring.shrinkage_curve === "quadratic" ? (
-                <div>
-                  α = clip((1 − C)² / (C + {scoring.shrinkage_denom_bias ?? 0.15}),{" "}
-                  {scoring.alpha_min}, {scoring.alpha_max})
-                </div>
-              ) : (
-                <div>
-                  α = clip(1 − C, {scoring.alpha_min}, {scoring.alpha_max})
-                </div>
-              )}
               <div>
-                μ₀ = min(P{Math.round(scoring.prior_quantile * 100)}_main, obs_weighted_mean)
+                composite_score (主榜 / 初步评估) = C · obs_weighted_mean + (1 − C) · θ_EB
               </div>
               <div>
-                composite_score = (1 − α) · obs_weighted_mean + α · μ₀
+                SE (Formula F2) = √[(1 − C)² · SE(θ_EB)² + (1 − r) Σ(w_b(1−c_b)σ_b)² + r (Σ w_b(1−c_b)σ_b)²]
+              </div>
+              <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                EB 先验 μ₀={scoring.eb_prior?.mu0 ?? 69.0}, τ²={scoring.eb_prior?.tau2 ?? 165.0}, 桶间相关 r={scoring.bucket_corr_r ?? 0.4} · 低覆盖归档模型保留双侧保守 P{Math.round(scoring.prior_quantile * 100)} 防刷榜收缩
               </div>
             </div>
             <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">
-              相比固定底薪式线性罚分，PrismRank v2 采用平滑二次收缩曲线：当覆盖率 <span className="font-mono">C → 100%</span> 时收缩系数{" "}
-              <span className="font-mono">α → 0</span>，完整参评的旗舰不再被平白扣分；而对仅覆盖少数基准的偏科/新发模型，<span className="font-mono">α</span> 随缺测率平方陡增，并将其向当前主榜第 35 百分位（默认{" "}
-              <span className="font-mono">{scoring.default_prior_p35.toFixed(2)}</span>）保守下拉。由于{" "}
-              <span className="font-mono">μ₀ = min(P35, obs_mean)</span>，低分模型绝不会因缺测而“沾光”拉高。主榜准入门槛为加权覆盖率{" "}
-              <span className="font-mono">≥ {Math.round(scoring.main_min_coverage * 100)}%</span> 且覆盖至少{" "}
-              <span className="font-mono">{scoring.main_min_buckets}</span> 个激活能力桶（聚焦 1–2 桶时自动放宽至全部激活桶）；预览区门槛为{" "}
-              <span className="font-mono">≥ {Math.round(scoring.preview_min_coverage * 100)}%</span>。
+              针对新发前沿模型刚上线时部分基准尚未测齐的痛点，PrismRank v3 对主榜（加权覆盖率{" "}
+              <span className="font-mono">≥ {Math.round(scoring.main_min_coverage * 100)}%</span> 且覆盖{" "}
+              <span className="font-mono">≥ {scoring.main_min_buckets}</span> 桶）与合格新发模型采用{" "}
+              <strong className="text-zinc-900 dark:text-zinc-100">B4 Clean Blend 经验贝叶斯融合</strong>：根据各数据源历史预测方差（
+              <span className="font-mono">1/σ²_s</span>）拟合潜变量能力后验 <span className="font-mono">θ_EB</span> 补齐未测桶，不再把缺测 1–2 个基准的顶级模型错误拉向 P35 低分，同时以{" "}
+              <span className="font-mono">±SE</span> 透明标示统计不确定度（全量实测模型 <span className="font-mono">±0.0</span>）。满足{" "}
+              <span className="font-mono">≥ {scoring.preliminary?.min_core_sources ?? 2}</span> 个核心源或单高信噪源（AA / LiveBench / OpenCompass / Epoch）且{" "}
+              <span className="font-mono">SE ≤ {scoring.preliminary?.max_score_se ?? 6.5}</span> 的新发模型自动获得{" "}
+              <strong className="text-amber-600 dark:text-amber-400">「初步」</strong> 徽章，支持在主榜与帕累托图一键开关展示；低覆盖归档模型则继续施加保守 P35 收缩以严防偏科套利。
             </p>
           </section>
 
-          {/* Section 4: Per-Task Real Cost, Verbosity & Value Utility / Pareto */}
+          {/* Section 4: Within-Checkpoint Sibling-Anchored Multi-Effort */}
           <section>
             <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50 mb-2">
-              4. 跨基准每任务实测成本、输出 Token 精炼度与帕累托前沿
+              4. 同族多档思考锚定估分（Sibling-Anchored Multi-Effort）
+            </h3>
+            <div className="p-3 rounded-md bg-zinc-50 dark:bg-[#18181B] border border-zinc-200 dark:border-zinc-800 font-mono text-xs text-zinc-800 dark:text-zinc-200 space-y-1">
+              <div>
+                S_sib(v) = max(0, S_live(parent) + Δ_(v←p)) &nbsp;·&nbsp; SE_sib(v) = (1 − C_v) · se_base
+              </div>
+            </div>
+            <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">
+              同一旗舰检查点（<span className="font-mono">checkpoint_id</span>）的{" "}
+              <span className="font-mono">Low / Medium / High / xHigh</span> 思考档位常只测了 AA 或 ARC 等少量基准，直接单独估分易出现跨档倒挂。PrismRank v3 以同检查点主榜父档位（通常为{" "}
+              <span className="font-mono">Max</span>）为锚，按共测源逆方差加权计算档位相对落差 <span className="font-mono">Δ</span>，既消除档位倒挂并保持拖动 5 桶滑块时的零漂移实时联动，又能在帕累托前沿直观揭示「降一档思考省 60–85% 实测费用、能力仅小降」的高性价比甜点。
+            </p>
+          </section>
+
+          {/* Section 5: Per-Task Real Cost, Verbosity & Value Utility / Pareto */}
+          <section>
+            <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50 mb-2">
+              5. 跨基准每任务实测成本、输出 Token 精炼度与帕累托前沿
             </h3>
             <div className="p-3 rounded-md bg-zinc-50 dark:bg-[#18181B] border border-zinc-200 dark:border-zinc-800 font-mono text-xs text-zinc-800 dark:text-zinc-200 space-y-1">
               <div>
