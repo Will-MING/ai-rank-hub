@@ -11305,14 +11305,6 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "claude-sonnet-5-6",
-    "eval_variant_id": "claude-sonnet-5-6::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "design_arena",
     "raw": "gpt-6-astra",
     "eval_variant_id": "gpt-6-astra::default",
     "tier": "tier1_rule",
@@ -11323,6 +11315,14 @@
     "source_id": "design_arena",
     "raw": "claude-opus-5-5",
     "eval_variant_id": "claude-opus-5-5::default",
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
+  },
+  {
+    "source_id": "design_arena",
+    "raw": "claude-sonnet-5-6",
+    "eval_variant_id": "claude-sonnet-5-6::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -11497,16 +11497,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "claude-sonnet-5",
-    "eval_variant_id": "claude-sonnet-5::default",
+    "raw": "inkling-2-mini",
+    "eval_variant_id": "inkling-2-mini::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "inkling-2-mini",
-    "eval_variant_id": "inkling-2-mini::default",
+    "raw": "claude-sonnet-5",
+    "eval_variant_id": "claude-sonnet-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -11617,16 +11617,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "qwen4-35b-a3b",
-    "eval_variant_id": "qwen4-35b-a3b::default",
+    "raw": "gpt-5.6-luna",
+    "eval_variant_id": "gpt-5-6-luna::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "gpt-5.6-luna",
-    "eval_variant_id": "gpt-5-6-luna::default",
+    "raw": "qwen4-35b-a3b",
+    "eval_variant_id": "qwen4-35b-a3b::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -18265,14 +18265,6 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "claude-sonnet-5-6",
-    "eval_variant_id": "claude-sonnet-5-6::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "design_arena",
     "raw": "gpt-6-astra",
     "eval_variant_id": "gpt-6-astra::default",
     "tier": "tier1_rule",
@@ -18283,6 +18275,14 @@
     "source_id": "design_arena",
     "raw": "claude-opus-5-5",
     "eval_variant_id": "claude-opus-5-5::default",
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
+  },
+  {
+    "source_id": "design_arena",
+    "raw": "claude-sonnet-5-6",
+    "eval_variant_id": "claude-sonnet-5-6::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -18457,16 +18457,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "claude-sonnet-5",
-    "eval_variant_id": "claude-sonnet-5::default",
+    "raw": "inkling-2-mini",
+    "eval_variant_id": "inkling-2-mini::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "inkling-2-mini",
-    "eval_variant_id": "inkling-2-mini::default",
+    "raw": "claude-sonnet-5",
+    "eval_variant_id": "claude-sonnet-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -18577,16 +18577,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "qwen4-35b-a3b",
-    "eval_variant_id": "qwen4-35b-a3b::default",
+    "raw": "gpt-5.6-luna",
+    "eval_variant_id": "gpt-5-6-luna::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "gpt-5.6-luna",
-    "eval_variant_id": "gpt-5-6-luna::default",
+    "raw": "qwen4-35b-a3b",
+    "eval_variant_id": "qwen4-35b-a3b::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
