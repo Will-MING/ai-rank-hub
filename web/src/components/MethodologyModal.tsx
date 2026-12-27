@@ -164,6 +164,10 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({
               <span className="font-mono">SE ≤ {scoring.preliminary?.max_score_se ?? 6.5}</span> 的新发模型自动获得{" "}
               <strong className="text-amber-600 dark:text-amber-400">「初步」</strong> 徽章，支持在主榜与帕累托图一键开关展示；低覆盖归档模型则继续施加保守 P35 收缩以严防偏科套利。
             </p>
+            <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">
+              <strong className="text-zinc-900 dark:text-zinc-100">动态数据源筛选与「纯客观模式」：</strong>
+              默认启用全部 8 个评测源；你也可以在控制台临时排除任意数据源（或一键开启「纯客观模式」屏蔽 LMArena 与 DesignArena 主观盲测）。浏览器会直接基于已落盘的原子缩放分与桶内相关系数，在前端同构重算 5 桶得分（剩余核心权重自动重归一化）、<span className="font-mono">θ_EB</span>、同族锚定与帕累托前沿，确保被排除源零残留且支持 URL（<span className="font-mono">?hide_src=</span>）分享复现。
+            </p>
           </section>
 
           {/* Section 4: Within-Checkpoint Sibling-Anchored Multi-Effort */}

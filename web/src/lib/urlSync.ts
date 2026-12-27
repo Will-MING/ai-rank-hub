@@ -6,9 +6,11 @@ import type {
   PresetId,
   ScoringConfig,
   SortDirection,
+  SourceId,
   WeightPreset,
   WeightVector,
 } from "../types/rankings";
+import { normalizeDisabledSources } from "./scoring";
 
 export type MainTab = "leaderboard" | "pareto" | "compare" | "history";
 
@@ -24,6 +26,7 @@ export function isAscendingDefaultSort(key: DynamicSortKey): boolean {
 export interface AppRecipeState {
   presetId: PresetId | "custom";
   rawWeights: WeightVector; // integer sliders 0..100
+  disabledSources: SourceId[];
   costMode: CostMode;
   tab: MainTab;
   tierTab: AdmissionTier;
@@ -161,11 +164,22 @@ export function parseUrlState(
       ).slice(0, 4)
     : [];
 
+  const hideSrcRaw = params.get("hide_src");
+  const disabledSources: SourceId[] = hideSrcRaw
+    ? normalizeDisabledSources(
+        hideSrcRaw
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean) as SourceId[]
+      )
+    : [];
+
   const detailId = params.get("detail") || null;
 
   return {
     presetId,
     rawWeights,
+    disabledSources,
     costMode,
     tab,
     tierTab,
@@ -201,6 +215,9 @@ export function buildUrlSearch(
   const weightsDifferFromDefault = order.some((b) => state.rawWeights[b] !== defaultSliders[b]);
   if (state.presetId === "custom" || weightsDifferFromDefault) {
     params.set("w", order.map((b) => Math.round(state.rawWeights[b] ?? 0)).join(","));
+  }
+  if (state.disabledSources.length > 0) {
+    params.set("hide_src", state.disabledSources.join(","));
   }
 
   if (state.costMode === "unit_price") params.set("cm", "unit");

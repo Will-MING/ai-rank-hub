@@ -61,6 +61,16 @@ DEFAULT_PRELIMINARY_CFG: dict[str, Any] = {
     ],
     "max_score_se": 6.5,
 }
+CORE_BENCHMARK_SOURCE_IDS: tuple[str, ...] = (
+    "artificial_analysis",
+    "livebench",
+    "terminal_bench",
+    "epoch_ai",
+    "arc_prize",
+    "opencompass",
+    "lmarena",
+)
+BENCHMARK_SOURCE_IDS: tuple[str, ...] = CORE_BENCHMARK_SOURCE_IDS + ("design_arena",)
 
 
 def clip(x: float, lo: float, hi: float) -> float:
@@ -906,6 +916,261 @@ def _family_priority_rank(tier: str, is_preliminary: bool, estimation_method: st
     return 0
 
 
+def _build_rho_map_from_scoring(scoring_cfg: dict[str, Any]) -> dict[tuple[str, str], float]:
+    """Expand compact within_bucket_rho ('metricA|metricB' -> rho) into symmetric pair map."""
+    raw_rho = scoring_cfg.get("within_bucket_rho") or {}
+    rho_map: dict[tuple[str, str], float] = {}
+    for pair_key, val in raw_rho.items():
+        if not isinstance(pair_key, str) or "|" not in pair_key or not is_finite_number(val):
+            continue
+        a, b = pair_key.split("|", 1)
+        fval = float(val)
+        rho_map[(a, b)] = fval
+        rho_map[(b, a)] = fval
+    return rho_map
+
+
+def normalize_disabled_sources(
+    disabled_sources: set[str] | list[str] | tuple[str, ...] | None,
+    metrics_cfg: dict[str, dict[str, Any]] | None = None,
+) -> set[str]:
+    """Normalize disabled benchmark source IDs and guarantee at least one core source remains active."""
+    if not disabled_sources:
+        return set()
+    allowed = set(BENCHMARK_SOURCE_IDS)
+    if metrics_cfg:
+        allowed |= {str(mcfg.get("source_id", "")) for mcfg in metrics_cfg.values() if mcfg.get("source_id")}
+    cleaned = {str(s) for s in disabled_sources if str(s) in allowed}
+    if not cleaned:
+        return set()
+    if metrics_cfg:
+        core_sources = {
+            str(mcfg.get("source_id", ""))
+            for mcfg in metrics_cfg.values()
+            if bool(mcfg.get("counts_toward_coverage", mcfg.get("role") == "core"))
+            and mcfg.get("source_id")
+        }
+    else:
+        core_sources = set(CORE_BENCHMARK_SOURCE_IDS)
+    if core_sources and core_sources.issubset(cleaned):
+        # Guardrail: never allow disabling every core benchmark source
+        return set()
+    return cleaned
+
+
+def _reaggregate_model_from_scaled_metrics(
+    model: dict[str, Any],
+    active_metrics_cfg: dict[str, dict[str, Any]],
+    rho_map: dict[tuple[str, str], float],
+    *,
+    bucket_order: tuple[str, ...] = BUCKET_ORDER,
+    corr_lambda: float = 1.0,
+) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+    """Re-run Stage 4 bucket aggregation directly from stored model['metrics'][mid]['scaled']."""
+    model_metrics = model.get("metrics") or {}
+    buckets_out: dict[str, dict[str, Any]] = {}
+    metrics_out: dict[str, dict[str, Any]] = {}
+    for mid, obs in model_metrics.items():
+        obs_copy = dict(obs)
+        obs_copy["w"] = 0.0
+        metrics_out[mid] = obs_copy
+
+    by_bucket: dict[str, list[str]] = {b: [] for b in bucket_order}
+    for mid, mcfg in active_metrics_cfg.items():
+        b = str(mcfg["bucket_id"])
+        if b in by_bucket:
+            by_bucket[b].append(mid)
+
+    for b in bucket_order:
+        observed = [
+            mid
+            for mid in by_bucket[b]
+            if mid in model_metrics and is_finite_number(model_metrics[mid].get("scaled"))
+        ]
+        if not observed:
+            buckets_out[b] = {"score": None, "coverage": 0.0, "n": 0}
+            continue
+
+        core_cov = sum(
+            float(active_metrics_cfg[mid]["base_weight"])
+            for mid in observed
+            if bool(
+                active_metrics_cfg[mid].get(
+                    "counts_toward_coverage", active_metrics_cfg[mid].get("role") == "core"
+                )
+            )
+        )
+        core_cov = clip(core_cov, 0.0, 1.0)
+
+        raw_weights: dict[str, float] = {}
+        groups: dict[str, str] = {}
+        group_caps: dict[str, float] = {}
+        by_group: dict[str, list[str]] = {}
+        for mid in observed:
+            g = str(active_metrics_cfg[mid]["correlation_group"])
+            groups[mid] = g
+            group_caps[g] = max(group_caps.get(g, 0.0), float(active_metrics_cfg[mid]["group_cap"]))
+            by_group.setdefault(g, []).append(mid)
+
+        optional_only_groups: set[str] = set()
+        for g, gmids in by_group.items():
+            if all(
+                not bool(
+                    active_metrics_cfg[m].get(
+                        "counts_toward_coverage", active_metrics_cfg[m].get("role") == "core"
+                    )
+                )
+                for m in gmids
+            ):
+                optional_only_groups.add(g)
+            us = {m: max(0.0, float(active_metrics_cfg[m]["base_weight"])) for m in gmids}
+            u_sum = sum(us.values())
+            if len(gmids) == 1 or u_sum <= 0.0:
+                for m in gmids:
+                    raw_weights[m] = us[m]
+                continue
+            u_max = max(us.values())
+            pair_num = 0.0
+            pair_den = 0.0
+            for i in range(len(gmids)):
+                for j in range(i + 1, len(gmids)):
+                    m1, m2 = gmids[i], gmids[j]
+                    w_pair = us[m1] * us[m2]
+                    if w_pair <= 0.0:
+                        continue
+                    rho_pos = max(0.0, float(rho_map.get((m1, m2), 0.0)))
+                    pair_num += rho_pos * w_pair
+                    pair_den += w_pair
+            rho_bar = (pair_num / pair_den) if pair_den > 0.0 else 0.0
+            denom = 1.0 + max(0.0, corr_lambda - 1.0) * rho_bar
+            discount = ((1.0 - rho_bar) / denom) if denom > 0.0 else 0.0
+            if corr_lambda < 1.0:
+                discount = 1.0 - corr_lambda * rho_bar
+            g_eff = u_max + clip(discount, 0.0, 1.0) * (u_sum - u_max)
+            for m in gmids:
+                raw_weights[m] = g_eff * (us[m] / u_sum)
+
+        final_w = apply_group_caps(
+            raw_weights,
+            groups,
+            group_caps,
+            optional_only_groups=optional_only_groups,
+        )
+        if not final_w:
+            buckets_out[b] = {"score": None, "coverage": 0.0, "n": 0}
+            continue
+
+        bucket_score = sum(final_w[mid] * float(model_metrics[mid]["scaled"]) for mid in observed)
+        buckets_out[b] = {
+            "score": round(bucket_score, 3),
+            "coverage": round(core_cov, 4),
+            "n": len(observed),
+        }
+        for mid in observed:
+            metrics_out[mid]["w"] = round(final_w[mid], 4)
+
+    return buckets_out, metrics_out
+
+
+def apply_source_filter(
+    models: list[dict[str, Any]],
+    disabled_sources: set[str] | list[str] | tuple[str, ...] | None,
+    metrics_cfg: dict[str, dict[str, Any]],
+    scoring_cfg: dict[str, Any],
+) -> tuple[list[dict[str, Any]], dict[str, bool], dict[str, Any], set[str]]:
+    """Project models onto enabled benchmark sources (isomorphic with TS applySourceFilter).
+
+    Recomputes Stage 4 bucket scores/weights (with within-bucket core-weight renormalization),
+    Stage 4.5 EB posterior stats (eb_theta / eb_se_theta / preliminary_eligible), and
+    within-checkpoint sibling anchors using ONLY enabled sources so disabled sources leave
+    zero ghost residual.
+    """
+    bucket_order = tuple(scoring_cfg["bucket_order"])
+    disabled_set = normalize_disabled_sources(disabled_sources, metrics_cfg)
+    if not disabled_set:
+        return (
+            models,
+            {b: True for b in bucket_order},
+            scoring_cfg,
+            set(),
+        )
+
+    core_sum_by_bucket: dict[str, float] = {b: 0.0 for b in bucket_order}
+    for mid, mcfg in metrics_cfg.items():
+        sid = str(mcfg.get("source_id", ""))
+        if sid in disabled_set:
+            continue
+        if bool(mcfg.get("counts_toward_coverage", mcfg.get("role") == "core")):
+            b = str(mcfg["bucket_id"])
+            if b in core_sum_by_bucket:
+                core_sum_by_bucket[b] += max(0.0, float(mcfg.get("base_weight", 0.0)))
+
+    active_bucket_mask: dict[str, bool] = {
+        b: core_sum_by_bucket[b] > EPS for b in bucket_order
+    }
+
+    active_metrics_cfg: dict[str, dict[str, Any]] = {}
+    for mid, mcfg in metrics_cfg.items():
+        sid = str(mcfg.get("source_id", ""))
+        if sid in disabled_set:
+            continue
+        mc = dict(mcfg)
+        b = str(mc["bucket_id"])
+        is_core = bool(mc.get("counts_toward_coverage", mc.get("role") == "core"))
+        if is_core and core_sum_by_bucket.get(b, 0.0) > EPS:
+            mc["base_weight"] = float(mc["base_weight"]) / core_sum_by_bucket[b]
+        active_metrics_cfg[mid] = mc
+
+    # Adjust effective default_weights by zeroing buckets with no enabled core metrics
+    eff_scoring_cfg = copy.deepcopy(scoring_cfg)
+    raw_def = {
+        b: (float(scoring_cfg["default_weights"][b]) if active_bucket_mask[b] else 0.0)
+        for b in bucket_order
+    }
+    def_sum = sum(raw_def.values())
+    if def_sum > EPS:
+        eff_scoring_cfg["default_weights"] = {b: raw_def[b] / def_sum for b in bucket_order}
+
+    rho_map = _build_rho_map_from_scoring(scoring_cfg)
+    corr_lambda = float(scoring_cfg.get("corr_lambda", 1.0))
+
+    projected: list[dict[str, Any]] = []
+    for m in models:
+        m_copy = dict(m)
+        m_copy.pop("sibling_anchor", None)
+        buckets_new, metrics_new = _reaggregate_model_from_scaled_metrics(
+            m,
+            active_metrics_cfg,
+            rho_map,
+            bucket_order=bucket_order,
+            corr_lambda=corr_lambda,
+        )
+        m_copy["buckets"] = buckets_new
+        m_copy["metrics"] = metrics_new
+        projected.append(m_copy)
+
+    # Recompute EB stats strictly on enabled sources
+    compute_eb_stats(projected, active_metrics_cfg, eff_scoring_cfg)
+
+    # First pass (without sibling anchors) to determine active Main cohort for sibling anchoring
+    first_pass = recompute_all(
+        projected,
+        eff_scoring_cfg["default_weights"],
+        eff_scoring_cfg,
+        include_preliminary=False,
+        include_sibling_efforts=False,
+    )
+    main_ids = {eid for eid, r in first_pass.items() if r["tier"] == "main"}
+    for m_copy in projected:
+        r = first_pass[m_copy["eval_variant_id"]]
+        m_copy["coverage"] = r["coverage"]
+        m_copy["obs_weighted_mean"] = r["obs_weighted_mean"]
+
+    # Recompute within-checkpoint sibling anchors strictly on enabled shared sources
+    compute_sibling_anchors(projected, main_ids, active_metrics_cfg, eff_scoring_cfg)
+    return projected, active_bucket_mask, eff_scoring_cfg, disabled_set
+
+
 def recompute_all(
     models: list[dict[str, Any]],
     raw_weights: dict[str, float],
@@ -914,8 +1179,20 @@ def recompute_all(
     cost_mode: str | None = None,
     include_preliminary: bool = False,
     include_sibling_efforts: bool = False,
+    disabled_sources: set[str] | list[str] | tuple[str, ...] | None = None,
+    metrics_cfg: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, dict[str, Any]]:
     """Exact Python mirror of v3 TypeScript recomputeAll() (B4 Clean Blend EB + Sibling Anchor + +/-SE)."""
+    if disabled_sources:
+        if not metrics_cfg:
+            raise ValueError("metrics_cfg is required when disabled_sources is non-empty")
+        models, active_bucket_mask, cfg, _ = apply_source_filter(
+            models, disabled_sources, metrics_cfg, cfg
+        )
+        raw_weights = {
+            b: (float(raw_weights.get(b, 0.0)) if active_bucket_mask.get(b, True) else 0.0)
+            for b in cfg["bucket_order"]
+        }
     bucket_order: list[str] = list(cfg["bucket_order"])
     W = normalize_weights(raw_weights, cfg)
     active_buckets = [b for b in bucket_order if W[b] > EPS]
@@ -1719,6 +1996,11 @@ def score_dataset(
 
     # Stage 4: Correlation audit + per-model bucket aggregation
     rho_map, corr_audit = compute_bucket_correlations(scaled_by_metric, metrics_cfg)
+    scoring_cfg["within_bucket_rho"] = {
+        f"{a}|{b}": round(float(val), 4)
+        for (a, b), val in sorted(rho_map.items())
+        if a < b and float(val) > 0.0
+    }
     models_list: list[dict[str, Any]] = []
     for eval_id in sorted(model_records.keys()):
         base = copy.deepcopy(model_records[eval_id])

@@ -324,6 +324,11 @@ $$
    \hat{S}_v(W) = \max\!\big(0,\; \hat{S}_p(W) + \Delta_{v \leftarrow p}\big), \qquad \text{SE}_v(W) = (1 - C_v(W)) \cdot \text{se\_base}_v
    $$
    在默认视图中不占主榜名次（`is_preliminary = true`），当用户开启 `includePreliminary` 或 `includeSiblingEfforts` 时动态参与排名与帕累托前沿计算，将同家族多档倒挂率从 `24.1%` 压降至 `1.1%` 且前端拖动 5 桶滑块时零漂移联动更新。
+5. **交互式数据源删减同构重算（`apply_source_filter` / `applySourceFilter`）**：
+   默认保留全部 8 个评测源（快速路径零改动）。当用户在前端排除任意数据源（如屏蔽 `lmarena` 或一键切至「纯客观基准」排除 `lmarena` + `design_arena`）时，前后端同构函数基于已落盘的原子缩放分 `metrics[mid].scaled`、`catalog.metrics` 与 `scoring.within_bucket_rho` 执行全链路重算：
+   - 过滤被排除源的全部指标，在每个桶内按剩余启用核心指标权重重归一化覆盖率分母（若某桶无启用核心指标则有效权重自动置 0），重跑单调 Kish 折扣与 `group_cap` 水漫归一化；
+   - 仅使用剩余启用源重算 `eb_theta` / `eb_se_theta` / `preliminary_eligible` 与同检查点 `sibling_anchor`，彻底杜绝被排除源的幽灵残留；
+   - 安全护栏：至少保留 1 个核心评测源，禁止将全部核心源清空。
 
 ---
 
@@ -656,3 +661,4 @@ export function recomputeAll(
 | T12 | 体积与 JSON 严格性门禁 | `latest.json` 无 `NaN`/`Infinity`、通过 `rankings.d.ts` 结构校验、UTF-8 未压缩字节 `< 300_000`（`> 250_000` Warning） |
 | T13 | 每任务实测成本与单调 Kish | `task_cost` 帕累托区分单位价与吐字成本；增加高相关 `optional` 指标不压低组总权 |
 | T14 | v3 经验贝叶斯早评与多档锚定 | 验证 `B4 Clean Blend EB`、Formula F2 `±SE`、高信号单源初步评估、噪声单源防刷榜、`sibling_anchor` 单调性及自定义单桶滑块零漂移联动 |
+| T15 | 交互式数据源删减零漂移与防残留 | 验证删源模式（禁用 `lmarena` / 纯客观模式）下 Python 与前端 JS 零漂移 `< 0.01`、`tier`/`rank`/`is_pareto` 一致、被禁用源零幽灵残留及全核心源清空护栏 |

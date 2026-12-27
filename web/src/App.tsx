@@ -8,9 +8,15 @@ import type {
   DynamicSortKey,
   LatestRankingsPayload,
   ModelEntry,
+  SourceId,
   WeightPreset,
 } from "./types/rankings";
-import { recomputeAll } from "./lib/scoring";
+import {
+  applySourceFilter,
+  maskWeightsByActiveBuckets,
+  normalizeDisabledSources,
+  recomputeAll,
+} from "./lib/scoring";
 import { FALLBACK_PAYLOAD } from "./data/fallbackData";
 import {
   buildUrlSearch,
@@ -185,7 +191,7 @@ export default function App() {
     }
   }, [payload.archive_available]);
 
-  // Trigger archive load when entering Library tab or searching archived models
+  // Trigger archive load only when entering Library tab or searching archived models
   useEffect(() => {
     if (recipe.tierTab === "library" || recipe.searchQuery.trim().length >= 2) {
       ensureArchiveLoaded();
@@ -215,24 +221,54 @@ export default function App() {
     return merged;
   }, [payload.models, archiveModels]);
 
-  // Single isomorphic scoring engine driving ALL views (<1ms)
+  // Dynamic benchmark-source projection (O(1) pass-through when all sources enabled)
+  const sourceFiltered = useMemo(
+    () =>
+      applySourceFilter(
+        allModels,
+        recipe.disabledSources,
+        payload.catalog.metrics,
+        payload.scoring
+      ),
+    [allModels, recipe.disabledSources, payload.catalog.metrics, payload.scoring]
+  );
+
+  const effectiveModels = sourceFiltered.models;
+  const effectiveScoring = sourceFiltered.effectiveScoring;
+  const effectiveRawWeights = useMemo(
+    () =>
+      maskWeightsByActiveBuckets(
+        recipe.rawWeights,
+        sourceFiltered.activeBucketMask,
+        payload.scoring.bucket_order
+      ),
+    [recipe.rawWeights, sourceFiltered.activeBucketMask, payload.scoring.bucket_order]
+  );
+
+  // Single isomorphic scoring engine driving ALL views (<2ms)
   const recomputedMap = useMemo(
     () =>
-      recomputeAll(allModels, recipe.rawWeights, payload.scoring, recipe.costMode, {
-        includePreliminary: recipe.includePreliminary,
-        includeSiblingEfforts: recipe.includeSiblingEfforts,
-      }),
+      recomputeAll(
+        effectiveModels,
+        effectiveRawWeights,
+        effectiveScoring,
+        recipe.costMode,
+        {
+          includePreliminary: recipe.includePreliminary,
+          includeSiblingEfforts: recipe.includeSiblingEfforts,
+        }
+      ),
     [
-      allModels,
-      recipe.rawWeights,
-      payload.scoring,
+      effectiveModels,
+      effectiveRawWeights,
+      effectiveScoring,
       recipe.costMode,
       recipe.includePreliminary,
       recipe.includeSiblingEfforts,
     ]
   );
 
-  // Baseline default weights recomputation to compute preview-shifted count
+  // Baseline default weights + full sources recomputation to compute tier-shifted count
   const defaultRecomputedMap = useMemo(
     () =>
       recomputeAll(
@@ -365,6 +401,50 @@ export default function App() {
     [payload.presets, payload.scoring.bucket_order]
   );
 
+  const handleToggleSource = useCallback(
+    (sourceId: SourceId) => {
+      const exists = recipe.disabledSources.includes(sourceId);
+      if (exists) {
+        setRecipe((prev) => ({
+          ...prev,
+          disabledSources: prev.disabledSources.filter((s) => s !== sourceId),
+        }));
+        return;
+      }
+      const candidate = [...recipe.disabledSources, sourceId];
+      const normalized = normalizeDisabledSources(candidate, payload.catalog.metrics);
+      if (normalized.length === 0) {
+        showToast("至少需要保留 1 个核心评测数据源");
+        return;
+      }
+      setRecipe((prev) => ({
+        ...prev,
+        disabledSources: normalizeDisabledSources(
+          [...prev.disabledSources, sourceId],
+          payload.catalog.metrics
+        ),
+      }));
+    },
+    [recipe.disabledSources, payload.catalog.metrics, showToast]
+  );
+
+  const handleSetDisabledSources = useCallback(
+    (next: SourceId[]) => {
+      const normalized = normalizeDisabledSources(next, payload.catalog.metrics);
+      setRecipe((prev) => ({
+        ...prev,
+        disabledSources: normalized,
+      }));
+    },
+    [payload.catalog.metrics]
+  );
+
+  const handleResetSources = useCallback(() => {
+    setRecipe((prev) =>
+      prev.disabledSources.length === 0 ? prev : { ...prev, disabledSources: [] }
+    );
+  }, []);
+
   const handleResetWeights = useCallback(() => {
     const defaultSliders = weightsToSliderValues(
       payload.scoring.default_weights,
@@ -374,6 +454,7 @@ export default function App() {
       ...prev,
       presetId: "balanced",
       rawWeights: defaultSliders,
+      disabledSources: [],
       sortKey: "composite_score",
       sortDir: "desc",
     }));
@@ -433,13 +514,13 @@ export default function App() {
     }));
   }, []);
 
-  // Detail Drawer resolved model + same-family siblings
+  // Detail Drawer resolved model + same-family siblings (uses source-filtered projections)
   const detailModel = useMemo(
     () =>
       recipe.detailId
-        ? allModels.find((m) => m.eval_variant_id === recipe.detailId) ?? null
+        ? effectiveModels.find((m) => m.eval_variant_id === recipe.detailId) ?? null
         : null,
-    [allModels, recipe.detailId]
+    [effectiveModels, recipe.detailId]
   );
 
   const detailResult = detailModel
@@ -455,7 +536,7 @@ export default function App() {
       if (r.estimation_method === "sibling_anchor") return 2;
       return r.tier === "preview" ? 1 : 0;
     };
-    return allModels
+    return effectiveModels
       .filter((m) => m.family_id === detailModel.family_id)
       .sort((a, b) => {
         const ra = recomputedMap.get(a.eval_variant_id);
@@ -465,7 +546,7 @@ export default function App() {
         if (tb !== ta) return tb - ta;
         return (rb?.composite_score ?? -Infinity) - (ra?.composite_score ?? -Infinity);
       });
-  }, [allModels, detailModel, recomputedMap]);
+  }, [effectiveModels, detailModel, recomputedMap]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAFAFA] text-[#09090B] dark:bg-[#09090B] dark:text-[#FAFAFA] pb-20 sm:pb-12">
@@ -510,17 +591,25 @@ export default function App() {
         onOpenModal={() => setHealthModalOpen(true)}
       />
 
-      {/* Collapsible Weight Console (visible across Leaderboard / Pareto / Compare) */}
+      {/* Collapsible Weight & Source Console (visible across Leaderboard / Pareto / Compare) */}
       {recipe.tab !== "history" && (
         <WeightConsole
           presets={payload.presets}
           buckets={payload.catalog.buckets}
           scoring={payload.scoring}
+          sources={payload.sources}
+          catalogMetrics={payload.catalog.metrics}
           activePresetId={recipe.presetId}
           rawWeights={recipe.rawWeights}
+          effectiveRawWeights={effectiveRawWeights}
+          disabledSources={sourceFiltered.disabledSources}
+          activeBucketMask={sourceFiltered.activeBucketMask}
           shiftedCount={shiftedCount}
           onSelectPreset={handleSelectPreset}
           onSliderChange={handleSliderChange}
+          onToggleSource={handleToggleSource}
+          onSetDisabledSources={handleSetDisabledSources}
+          onResetSources={handleResetSources}
           onResetWeights={handleResetWeights}
         />
       )}
@@ -529,9 +618,9 @@ export default function App() {
       <main className="flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-5 py-4">
         {recipe.tab === "leaderboard" && (
           <LeaderboardView
-            models={allModels}
+            models={effectiveModels}
             recomputedMap={recomputedMap}
-            scoring={payload.scoring}
+            scoring={effectiveScoring}
             buckets={payload.catalog.buckets}
             costMode={recipe.costMode}
             onCostModeChange={handleCostModeChange}
@@ -619,10 +708,10 @@ export default function App() {
             }
           >
             <ParetoView
-              models={allModels}
+              models={effectiveModels}
               recomputedMap={recomputedMap}
-              rawWeights={recipe.rawWeights}
-              scoring={payload.scoring}
+              rawWeights={effectiveRawWeights}
+              scoring={effectiveScoring}
               costMode={recipe.costMode}
               onCostModeChange={handleCostModeChange}
               includePreliminary={recipe.includePreliminary}
@@ -645,11 +734,12 @@ export default function App() {
             }
           >
             <CompareView
-              allModels={allModels}
+              allModels={effectiveModels}
               compareIds={recipe.compareIds}
               recomputedMap={recomputedMap}
               catalog={payload.catalog}
-              scoring={payload.scoring}
+              scoring={effectiveScoring}
+              disabledSources={sourceFiltered.disabledSources}
               costMode={recipe.costMode}
               onCostModeChange={handleCostModeChange}
               theme={theme}
@@ -698,7 +788,7 @@ export default function App() {
       {recipe.tab !== "compare" && (
         <CompareFloatingBar
           compareIds={recipe.compareIds}
-          models={allModels}
+          models={effectiveModels}
           onRemove={handleRemoveCompare}
           onClear={() => setRecipe((prev) => ({ ...prev, compareIds: [] }))}
           onEnterCompare={() => setRecipe((prev) => ({ ...prev, tab: "compare" }))}
@@ -713,7 +803,8 @@ export default function App() {
         recomputedMap={recomputedMap}
         catalog={payload.catalog}
         sources={payload.sources}
-        scoring={payload.scoring}
+        scoring={effectiveScoring}
+        disabledSources={sourceFiltered.disabledSources}
         costMode={recipe.costMode}
         onCostModeChange={handleCostModeChange}
         isCompared={detailModel ? recipe.compareIds.includes(detailModel.eval_variant_id) : false}

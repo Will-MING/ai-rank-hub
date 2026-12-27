@@ -199,6 +199,8 @@ export interface ScoringConfig {
   bucket_covered_min: number;
   /** Within-bucket correlation redundancy discount coefficient (default: 1.0). */
   corr_lambda: number;
+  /** Compact positive within-bucket same-group Spearman correlations ("metricA|metricB" -> rho) for client-side source ablation. */
+  within_bucket_rho?: Record<string, number>;
   /** Empirical Bayes global prior for v3 Clean Blend EB estimation. */
   eb_prior?: EbPriorConfig;
   /** Frozen source-level prediction error variances sigma_s^2 for precision-weighted EB. */
@@ -622,6 +624,15 @@ export interface RecomputeOptions {
   includePreliminary?: boolean;
   /** Include Sibling-Anchored multi-effort variants in dynamic ranks & Pareto. */
   includeSiblingEfforts?: boolean;
+  // Note: for dynamic source ablation, project models first via applySourceFilter() before calling recomputeAll().
+}
+
+export interface SourceFilterResult {
+  models: ModelEntry[];
+  activeBucketMask: Record<BucketId, boolean>;
+  effectiveScoring: ScoringConfig;
+  disabledSources: SourceId[];
+  isFiltered: boolean;
 }
 
 export interface RecomputedModelResult {

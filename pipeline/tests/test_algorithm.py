@@ -29,9 +29,12 @@ from pipeline.common import (
 from pipeline.models import ModelMetaRecord, RawObservation, SourceFetchResult
 from pipeline.resolver import EntityResolver
 from pipeline.scoring import (
+    CORE_BENCHMARK_SOURCE_IDS,
     aggregate_model_buckets,
     apply_group_caps,
+    apply_source_filter,
     build_scoring_config_dict,
+    normalize_disabled_sources,
     percentile_type7,
     recompute_all,
     scale_dual_anchor,
@@ -1215,4 +1218,268 @@ def test_t14_v3_eb_blend_preliminary_and_sibling_anchors(configs):
     assert res_code["flagship-v3::high"]["composite_score"] == pytest.approx(
         86.0 + sib_high["sibling_anchor"]["delta"], abs=1e-6
     )
+
+
+# ============================================================================
+# T15: Dynamic benchmark-source ablation zero-drift, zero ghost residual & guardrails
+# ============================================================================
+
+def test_t15_source_ablation_zero_ghost_and_py_vs_ts_zero_drift(configs):
+    import copy
+    import shutil
+
+    sources_cfg, _, anchors_cfg = configs
+    latest_path = Path(__file__).resolve().parents[2] / "data" / "latest.json"
+    ts_scoring_path = Path(__file__).resolve().parents[2] / "web" / "src" / "lib" / "scoring.ts"
+    assert latest_path.exists(), "data/latest.json must exist for T15"
+    payload = load_json(latest_path)
+    models = payload["models"]
+    catalog_metrics = payload["catalog"]["metrics"]
+    scoring_cfg = payload["scoring"]
+
+    # 1. within_bucket_rho persisted for client-side Stage 4 recomputation
+    assert isinstance(scoring_cfg.get("within_bucket_rho"), dict)
+    assert len(scoring_cfg["within_bucket_rho"]) >= 4
+
+    # 2. Fast-path no-op when disabled_sources is empty
+    proj_noop, mask_noop, cfg_noop, dis_noop = apply_source_filter(
+        models, [], catalog_metrics, scoring_cfg
+    )
+    assert proj_noop is models
+    assert all(mask_noop.values())
+    assert cfg_noop is scoring_cfg
+    assert dis_noop == set()
+
+    # 3. Guardrail: cannot disable all core benchmark sources; missing metrics_cfg raises ValueError
+    assert normalize_disabled_sources(list(CORE_BENCHMARK_SOURCE_IDS), catalog_metrics) == set()
+    proj_guard, mask_guard, _, dis_guard = apply_source_filter(
+        models, list(CORE_BENCHMARK_SOURCE_IDS), catalog_metrics, scoring_cfg
+    )
+    assert proj_guard is models
+    assert all(mask_guard.values())
+    assert dis_guard == set()
+    with pytest.raises(ValueError, match="metrics_cfg"):
+        recompute_all(models, scoring_cfg["default_weights"], scoring_cfg, disabled_sources={"lmarena"})
+
+    # 4. Zero ghost residual test: corrupting ALL lmarena metrics by +40 pts must have EXACTLY 0.0 effect when lmarena is disabled!
+    corrupted = copy.deepcopy(models)
+    for m in corrupted:
+        for mid, obs in (m.get("metrics") or {}).items():
+            if catalog_metrics.get(mid, {}).get("source_id") == "lmarena":
+                obs["scaled"] = round(float(obs["scaled"]) + 40.0, 2)
+        # Also corrupt precomputed eb_theta / buckets / sibling_anchor to prove full recomputation!
+        m["eb_theta"] = 12.345
+        m["eb_se_theta"] = 9.999
+        m["buckets"]["human_pref"]["score"] = 1.0
+
+    r_clean = recompute_all(
+        models,
+        scoring_cfg["default_weights"],
+        scoring_cfg,
+        include_preliminary=True,
+        include_sibling_efforts=True,
+        disabled_sources={"lmarena"},
+        metrics_cfg=catalog_metrics,
+    )
+    r_corrupt = recompute_all(
+        corrupted,
+        scoring_cfg["default_weights"],
+        scoring_cfg,
+        include_preliminary=True,
+        include_sibling_efforts=True,
+        disabled_sources={"lmarena"},
+        metrics_cfg=catalog_metrics,
+    )
+    for eid in r_clean:
+        sc1, sc2 = r_clean[eid]["composite_score"], r_corrupt[eid]["composite_score"]
+        assert (sc1 is None) == (sc2 is None)
+        if sc1 is not None:
+            assert abs(sc1 - sc2) == pytest.approx(0.0, abs=1e-12)
+        assert r_clean[eid]["tier"] == r_corrupt[eid]["tier"]
+        assert r_clean[eid]["rank"] == r_corrupt[eid]["rank"]
+        assert r_clean[eid]["estimation_method"] == r_corrupt[eid]["estimation_method"]
+
+    # 5. Empty-bucket auto-masking: disabling artificial_analysis + epoch_ai empties composite_scale cleanly
+    _, mask_empty, eff_cfg_empty, _ = apply_source_filter(
+        models, {"artificial_analysis", "epoch_ai"}, catalog_metrics, scoring_cfg
+    )
+    assert mask_empty["composite_scale"] is False
+    assert eff_cfg_empty["default_weights"]["composite_scale"] == pytest.approx(0.0)
+    assert sum(eff_cfg_empty["default_weights"].values()) == pytest.approx(1.0, abs=1e-9)
+
+    # 6. Exact Python vs REAL TypeScript (web/src/lib/scoring.ts) zero-drift canary across 4 ablation scenarios
+    #    (including full latest.json + archive.json merged corpus of ~1,000 models)!
+    node_bin = shutil.which("node")
+    if node_bin is None or not ts_scoring_path.exists():
+        pytest.skip("node binary or web/src/lib/scoring.ts unavailable")
+
+    ver_proc = subprocess.run([node_bin, "-v"], capture_output=True, text=True, encoding="utf-8", check=True)
+    ver_str = ver_proc.stdout.strip().lstrip("v")
+    ver_parts = tuple(int(p) for p in ver_str.split(".")[:2])
+    if ver_parts < (22, 6):
+        pytest.skip(f"Node {ver_str} does not support native TypeScript type-stripping (need >= 22.6)")
+    extra_node_flags = ["--experimental-strip-types"] if ver_parts < (22, 18) else []
+
+    archive_path = Path(__file__).resolve().parents[2] / "data" / "archive.json"
+    merged_models = list(models)
+    if archive_path.exists():
+        arch_payload = load_json(archive_path)
+        seen_ids = {m["eval_variant_id"] for m in merged_models}
+        for am in arch_payload.get("models") or []:
+            if am["eval_variant_id"] not in seen_ids:
+                seen_ids.add(am["eval_variant_id"])
+                merged_models.append(am)
+
+    test_cases = [
+        (
+            "drop_lmarena_full_pool",
+            models,
+            False,
+            ["lmarena"],
+            scoring_cfg["default_weights"],
+            True,
+            True,
+        ),
+        (
+            "objective_only_custom_weights",
+            models,
+            False,
+            ["lmarena", "design_arena"],
+            {"human_pref": 0.05, "reasoning_math": 0.35, "coding_agent": 0.35, "chinese": 0.10, "composite_scale": 0.15},
+            True,
+            False,
+        ),
+        (
+            "empty_composite_bucket",
+            models,
+            False,
+            ["artificial_analysis", "epoch_ai"],
+            scoring_cfg["default_weights"],
+            False,
+            False,
+        ),
+        (
+            "drop_lmarena_merged_archive",
+            merged_models,
+            True,
+            ["lmarena", "design_arena"],
+            scoring_cfg["default_weights"],
+            True,
+            True,
+        ),
+    ]
+
+    node_script = """
+import fs from 'node:fs';
+const mod = await import(process.argv[1]);
+const payload = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+const spec = JSON.parse(process.argv[3]);
+let inputModels = payload.models;
+if (spec.includeArchive && spec.archivePath && fs.existsSync(spec.archivePath)) {
+  const arch = JSON.parse(fs.readFileSync(spec.archivePath, 'utf8'));
+  const seen = new Set(inputModels.map((m) => m.eval_variant_id));
+  inputModels = [...inputModels];
+  for (const am of (arch.models || [])) {
+    if (!seen.has(am.eval_variant_id)) {
+      seen.add(am.eval_variant_id);
+      inputModels.push(am);
+    }
+  }
+}
+const filtered = mod.applySourceFilter(
+  inputModels,
+  spec.disabledSources,
+  payload.catalog.metrics,
+  payload.scoring
+);
+const maskedW = mod.maskWeightsByActiveBuckets(
+  spec.weights,
+  filtered.activeBucketMask,
+  payload.scoring.bucket_order
+);
+const resMap = mod.recomputeAll(
+  filtered.models,
+  maskedW,
+  filtered.effectiveScoring,
+  payload.scoring.value_utility.default_cost_mode,
+  {
+    includePreliminary: spec.includePreliminary,
+    includeSiblingEfforts: spec.includeSiblingEfforts,
+  }
+);
+const out = {};
+for (const [eid, r] of resMap.entries()) {
+  out[eid] = {
+    tier: r.tier,
+    rank: r.rank,
+    composite_score: r.composite_score,
+    obs_weighted_mean: r.obs_weighted_mean,
+    coverage: r.coverage,
+    score_se: r.score_se,
+    estimation_method: r.estimation_method,
+    is_preliminary: Boolean(r.is_preliminary),
+    is_pareto: Boolean(r.is_pareto),
+  };
+}
+console.log(JSON.stringify(out));
+"""
+
+    for label, py_models, inc_archive, disabled_list, weights, inc_prelim, inc_sib in test_cases:
+        py_res = recompute_all(
+            py_models,
+            weights,
+            scoring_cfg,
+            include_preliminary=inc_prelim,
+            include_sibling_efforts=inc_sib,
+            disabled_sources=disabled_list,
+            metrics_cfg=catalog_metrics,
+        )
+        spec_json = json.dumps(
+            {
+                "includeArchive": inc_archive,
+                "archivePath": str(archive_path.resolve()) if archive_path.exists() else None,
+                "disabledSources": disabled_list,
+                "weights": weights,
+                "includePreliminary": inc_prelim,
+                "includeSiblingEfforts": inc_sib,
+            }
+        )
+        proc = subprocess.run(
+            [
+                node_bin,
+                *extra_node_flags,
+                "--input-type=module",
+                "-e",
+                node_script,
+                ts_scoring_path.resolve().as_uri(),
+                str(latest_path.resolve()),
+                spec_json,
+            ],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
+        )
+        ts_res = json.loads(proc.stdout.strip())
+        assert set(ts_res.keys()) == set(py_res.keys()), f"{label}: key mismatch"
+
+        max_score_diff = 0.0
+        max_se_diff = 0.0
+        for eid, pr in py_res.items():
+            tr = ts_res[eid]
+            assert tr["tier"] == pr["tier"], f"{label} {eid}: tier {tr['tier']} != {pr['tier']}"
+            assert tr["rank"] == pr["rank"], f"{label} {eid}: rank {tr['rank']} != {pr['rank']}"
+            assert tr["is_pareto"] == pr["is_pareto"], f"{label} {eid}: pareto mismatch"
+            assert tr["estimation_method"] == pr["estimation_method"], f"{label} {eid}: method mismatch"
+            assert tr["is_preliminary"] == pr["is_preliminary"], f"{label} {eid}: prelim mismatch"
+            if pr["composite_score"] is None:
+                assert tr["composite_score"] is None
+            else:
+                max_score_diff = max(max_score_diff, abs(float(tr["composite_score"]) - float(pr["composite_score"])))
+            if pr["score_se"] is not None and tr["score_se"] is not None:
+                max_se_diff = max(max_se_diff, abs(float(tr["score_se"]) - float(pr["score_se"])))
+
+        assert max_score_diff < 0.002, f"{label}: max_score_diff={max_score_diff}"
+        assert max_se_diff < 0.002, f"{label}: max_se_diff={max_se_diff}"
+
 

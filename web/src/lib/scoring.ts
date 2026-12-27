@@ -1,18 +1,62 @@
 import type {
   AdmissionTier,
   BucketId,
+  BucketScore,
   CostMode,
   EstimationMethod,
+  MetricId,
+  MetricMeta,
+  MetricObservation,
   ModelEntry,
   RecomputedBucketContribution,
   RecomputedModelResult,
   RecomputeOptions,
   ScoringConfig,
+  SourceFilterResult,
+  SourceId,
   ValueUtilityConfig,
   WeightVector,
 } from "../types/rankings";
 
 const EPS = 1e-9;
+
+export const CORE_BENCHMARK_SOURCE_IDS: readonly SourceId[] = [
+  "artificial_analysis",
+  "livebench",
+  "terminal_bench",
+  "epoch_ai",
+  "arc_prize",
+  "opencompass",
+  "lmarena",
+];
+
+export const BENCHMARK_SOURCE_IDS: readonly SourceId[] = [
+  ...CORE_BENCHMARK_SOURCE_IDS,
+  "design_arena",
+];
+
+export const SUBJECTIVE_BENCHMARK_SOURCE_IDS: readonly SourceId[] = [
+  "lmarena",
+  "design_arena",
+];
+
+const DEFAULT_EB_PRIOR = { mu0: 69.0, tau2: 165.0 };
+const DEFAULT_SOURCE_SIGMA2: Record<string, number> = {
+  artificial_analysis: 15.0,
+  livebench: 20.0,
+  opencompass: 26.0,
+  epoch_ai: 40.0,
+  terminal_bench: 44.0,
+  arc_prize: 62.0,
+  lmarena: 65.0,
+  design_arena: 150.0,
+};
+const DEFAULT_HIGH_SIGNAL_SINGLE_SOURCES: readonly SourceId[] = [
+  "artificial_analysis",
+  "livebench",
+  "opencompass",
+  "epoch_ai",
+];
 
 const DEFAULT_BUCKET_SIGMA: Record<BucketId, number> = {
   human_pref: 7.0,
@@ -23,6 +67,11 @@ const DEFAULT_BUCKET_SIGMA: Record<BucketId, number> = {
 };
 const DEFAULT_BUCKET_CORR_R = 0.4;
 const DEFAULT_MAX_PRELIM_SE = 6.5;
+
+function roundDec(x: number, digits: number): number {
+  const f = 10 ** digits;
+  return Math.round(x * f) / f;
+}
 
 function clip(x: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, x));
@@ -158,6 +207,585 @@ function familyPriorityRank(
   if (tier === "preview") return 2;
   if (estimationMethod === "sibling_anchor") return 1;
   return 0;
+}
+
+export function normalizeDisabledSources(
+  disabledSources: readonly SourceId[] | undefined | null,
+  catalogMetrics?: Partial<Record<MetricId, MetricMeta>>
+): SourceId[] {
+  if (!disabledSources || disabledSources.length === 0) return [];
+  const allowed = new Set<string>(BENCHMARK_SOURCE_IDS);
+  const coreSources = new Set<string>();
+  if (catalogMetrics) {
+    for (const meta of Object.values(catalogMetrics)) {
+      if (!meta) continue;
+      allowed.add(meta.source_id);
+      if (meta.counts_toward_coverage ?? meta.role === "core") {
+        coreSources.add(meta.source_id);
+      }
+    }
+  } else {
+    for (const sid of CORE_BENCHMARK_SOURCE_IDS) coreSources.add(sid);
+  }
+  const cleaned = Array.from(
+    new Set(disabledSources.filter((s) => allowed.has(s)))
+  ).sort() as SourceId[];
+  if (cleaned.length === 0) return [];
+  const cleanedSet = new Set<string>(cleaned);
+  let allCoreDisabled = coreSources.size > 0;
+  for (const cs of coreSources) {
+    if (!cleanedSet.has(cs)) {
+      allCoreDisabled = false;
+      break;
+    }
+  }
+  // Guardrail: never allow disabling every core benchmark source
+  if (allCoreDisabled) return [];
+  return cleaned;
+}
+
+export function maskWeightsByActiveBuckets(
+  rawWeights: WeightVector,
+  activeBucketMask: Record<BucketId, boolean>,
+  bucketOrder: readonly BucketId[]
+): WeightVector {
+  const out = {} as WeightVector;
+  for (const b of bucketOrder) {
+    out[b] = activeBucketMask[b] === false ? 0 : Math.max(0, rawWeights[b] ?? 0);
+  }
+  return out;
+}
+
+function buildRhoMapFromScoring(cfg: ScoringConfig): Map<string, number> {
+  const map = new Map<string, number>();
+  const raw = cfg.within_bucket_rho;
+  if (!raw) return map;
+  for (const [pairKey, val] of Object.entries(raw)) {
+    if (!pairKey.includes("|") || !isFiniteNum(val)) continue;
+    const [a, b] = pairKey.split("|", 2);
+    map.set(`${a}|${b}`, val);
+    map.set(`${b}|${a}`, val);
+  }
+  return map;
+}
+
+function applyGroupCaps(
+  rawWeights: Record<string, number>,
+  groups: Record<string, string>,
+  groupCaps: Record<string, number>,
+  optionalOnlyGroups: Set<string>
+): Record<string, number> {
+  const mids = Object.keys(rawWeights);
+  if (mids.length === 0) return {};
+
+  const gTotals: Record<string, number> = {};
+  for (const mid of mids) {
+    const g = groups[mid];
+    gTotals[g] = (gTotals[g] ?? 0) + Math.max(0, rawWeights[mid]);
+  }
+  const activeGroups = Object.keys(gTotals);
+  const totalRaw = activeGroups.reduce((acc, g) => acc + gTotals[g], 0);
+  if (totalRaw <= 0) return {};
+
+  const optGroups = activeGroups.filter((g) => optionalOnlyGroups.has(g)).sort();
+  const coreGroups = activeGroups.filter((g) => !optionalOnlyGroups.has(g));
+  const capSum = activeGroups.reduce((acc, g) => acc + groupCaps[g], 0);
+
+  if (capSum <= 1.0 + 1e-12) {
+    if (optGroups.length > 0 && coreGroups.length > 0) {
+      const finalGroupW: Record<string, number> = {};
+      let optMass = 0;
+      for (const g of optGroups) {
+        const share = Math.min(gTotals[g] / totalRaw, groupCaps[g]);
+        finalGroupW[g] = share;
+        optMass += share;
+      }
+      const coreRawSum = coreGroups.reduce((acc, g) => acc + gTotals[g], 0);
+      const rem = Math.max(0, 1.0 - optMass);
+      for (const g of coreGroups) {
+        finalGroupW[g] = coreRawSum > 0 ? rem * (gTotals[g] / coreRawSum) : 0;
+      }
+      const outOpt: Record<string, number> = {};
+      for (const mid of mids) {
+        const g = groups[mid];
+        outOpt[mid] = gTotals[g] > 0 ? finalGroupW[g] * (Math.max(0, rawWeights[mid]) / gTotals[g]) : 0;
+      }
+      return outOpt;
+    }
+    const outDirect: Record<string, number> = {};
+    for (const mid of mids) {
+      outDirect[mid] = Math.max(0, rawWeights[mid]) / totalRaw;
+    }
+    return outDirect;
+  }
+
+  const locked: Record<string, number> = {};
+  const free = new Set<string>(activeGroups);
+  let finalGroupW: Record<string, number> = {};
+
+  while (free.size > 0) {
+    const lockedMass = Object.values(locked).reduce((acc, v) => acc + v, 0);
+    const remainingMass = 1.0 - lockedMass;
+    let freeRawSum = 0;
+    for (const g of free) freeRawSum += gTotals[g];
+    if (freeRawSum <= 0) break;
+
+    const newlyLocked: string[] = [];
+    for (const g of Array.from(free).sort()) {
+      const share = remainingMass * (gTotals[g] / freeRawSum);
+      if (share > groupCaps[g] + 1e-12) {
+        newlyLocked.push(g);
+      }
+    }
+    if (newlyLocked.length === 0) {
+      finalGroupW = { ...locked };
+      for (const g of free) {
+        finalGroupW[g] = remainingMass * (gTotals[g] / freeRawSum);
+      }
+      break;
+    }
+    for (const g of newlyLocked) {
+      locked[g] = groupCaps[g];
+      free.delete(g);
+    }
+    if (free.size === 0) {
+      finalGroupW = { ...locked };
+    }
+  }
+
+  const out: Record<string, number> = {};
+  for (const mid of mids) {
+    const g = groups[mid];
+    out[mid] = gTotals[g] > 0 ? (finalGroupW[g] ?? 0) * (Math.max(0, rawWeights[mid]) / gTotals[g]) : 0;
+  }
+  return out;
+}
+
+interface ActiveMetricSpec {
+  id: MetricId;
+  bucket_id: BucketId;
+  source_id: SourceId;
+  counts_toward_coverage: boolean;
+  base_weight: number;
+  correlation_group: string;
+  group_cap: number;
+}
+
+function reaggregateModelFromScaledMetrics(
+  model: ModelEntry,
+  activeMetrics: Map<MetricId, ActiveMetricSpec>,
+  rhoMap: Map<string, number>,
+  bucketOrder: readonly BucketId[],
+  corrLambda: number
+): { buckets: Record<BucketId, BucketScore>; metrics: Partial<Record<MetricId, MetricObservation>> } {
+  const modelMetrics = model.metrics ?? {};
+  const bucketsOut = {} as Record<BucketId, BucketScore>;
+  const metricsOut: Partial<Record<MetricId, MetricObservation>> = {};
+  for (const [mid, obs] of Object.entries(modelMetrics) as [MetricId, MetricObservation | undefined][]) {
+    if (!obs) continue;
+    metricsOut[mid] = { ...obs, w: 0 };
+  }
+
+  const byBucket = new Map<BucketId, MetricId[]>();
+  for (const b of bucketOrder) byBucket.set(b, []);
+  for (const spec of activeMetrics.values()) {
+    const arr = byBucket.get(spec.bucket_id);
+    if (arr) arr.push(spec.id);
+  }
+
+  for (const b of bucketOrder) {
+    const bucketMids = byBucket.get(b) ?? [];
+    const observed = bucketMids.filter((mid) => {
+      const obs = modelMetrics[mid];
+      return obs !== undefined && isFiniteNum(obs.scaled);
+    });
+    if (observed.length === 0) {
+      bucketsOut[b] = { score: null, coverage: 0, n: 0 };
+      continue;
+    }
+
+    let coreCov = 0;
+    for (const mid of observed) {
+      const spec = activeMetrics.get(mid)!;
+      if (spec.counts_toward_coverage) coreCov += spec.base_weight;
+    }
+    coreCov = clip(coreCov, 0, 1);
+
+    const rawWeights: Record<string, number> = {};
+    const groups: Record<string, string> = {};
+    const groupCaps: Record<string, number> = {};
+    const byGroup = new Map<string, MetricId[]>();
+
+    for (const mid of observed) {
+      const spec = activeMetrics.get(mid)!;
+      const g = spec.correlation_group;
+      groups[mid] = g;
+      groupCaps[g] = Math.max(groupCaps[g] ?? 0, spec.group_cap);
+      const list = byGroup.get(g);
+      if (list) list.push(mid);
+      else byGroup.set(g, [mid]);
+    }
+
+    const optionalOnlyGroups = new Set<string>();
+    for (const [g, gmids] of byGroup.entries()) {
+      if (gmids.every((mid) => !activeMetrics.get(mid)!.counts_toward_coverage)) {
+        optionalOnlyGroups.add(g);
+      }
+      const us: Record<string, number> = {};
+      let uSum = 0;
+      let uMax = 0;
+      for (const mid of gmids) {
+        const u = Math.max(0, activeMetrics.get(mid)!.base_weight);
+        us[mid] = u;
+        uSum += u;
+        if (u > uMax) uMax = u;
+      }
+      if (gmids.length === 1 || uSum <= 0) {
+        for (const mid of gmids) rawWeights[mid] = us[mid];
+        continue;
+      }
+      let pairNum = 0;
+      let pairDen = 0;
+      for (let i = 0; i < gmids.length; i++) {
+        for (let j = i + 1; j < gmids.length; j++) {
+          const m1 = gmids[i];
+          const m2 = gmids[j];
+          const wPair = us[m1] * us[m2];
+          if (wPair <= 0) continue;
+          const rhoPos = Math.max(0, rhoMap.get(`${m1}|${m2}`) ?? 0);
+          pairNum += rhoPos * wPair;
+          pairDen += wPair;
+        }
+      }
+      const rhoBar = pairDen > 0 ? pairNum / pairDen : 0;
+      const denom = 1.0 + Math.max(0, corrLambda - 1.0) * rhoBar;
+      let discount = denom > 0 ? (1.0 - rhoBar) / denom : 0;
+      if (corrLambda < 1.0) {
+        discount = 1.0 - corrLambda * rhoBar;
+      }
+      const gEff = uMax + clip(discount, 0, 1) * (uSum - uMax);
+      for (const mid of gmids) {
+        rawWeights[mid] = gEff * (us[mid] / uSum);
+      }
+    }
+
+    const finalW = applyGroupCaps(rawWeights, groups, groupCaps, optionalOnlyGroups);
+    if (Object.keys(finalW).length === 0) {
+      bucketsOut[b] = { score: null, coverage: 0, n: 0 };
+      continue;
+    }
+
+    let bucketScore = 0;
+    for (const mid of observed) {
+      bucketScore += (finalW[mid] ?? 0) * modelMetrics[mid]!.scaled;
+      if (metricsOut[mid]) {
+        metricsOut[mid]!.w = roundDec(finalW[mid] ?? 0, 4);
+      }
+    }
+    bucketsOut[b] = {
+      score: roundDec(bucketScore, 3),
+      coverage: roundDec(coreCov, 4),
+      n: observed.length,
+    };
+  }
+
+  return { buckets: bucketsOut, metrics: metricsOut };
+}
+
+function computeEbStatsForModels(
+  models: ModelEntry[],
+  activeMetrics: Map<MetricId, ActiveMetricSpec>,
+  scoringCfg: ScoringConfig
+): void {
+  const wDef = normalizeWeights(scoringCfg.default_weights, scoringCfg);
+  const mu0 = scoringCfg.eb_prior?.mu0 ?? DEFAULT_EB_PRIOR.mu0;
+  const tau2 = Math.max(1.0, scoringCfg.eb_prior?.tau2 ?? DEFAULT_EB_PRIOR.tau2);
+  const srcSigma2: Record<string, number> = {
+    ...DEFAULT_SOURCE_SIGMA2,
+    ...(scoringCfg.source_sigma2 ?? {}),
+  };
+  const minCoreSources = scoringCfg.preliminary?.min_core_sources ?? 2;
+  const highSignal = new Set<string>(
+    scoringCfg.preliminary?.high_signal_single_sources ?? DEFAULT_HIGH_SIGNAL_SINGLE_SOURCES
+  );
+
+  for (const m of models) {
+    const metrics = m.metrics ?? {};
+    const bySrcCore = new Map<string, Array<[number, number]>>();
+    const bySrcAll = new Map<string, number[]>();
+
+    for (const [mid, obs] of Object.entries(metrics) as [MetricId, MetricObservation | undefined][]) {
+      const spec = activeMetrics.get(mid);
+      if (!spec || !obs || !isFiniteNum(obs.scaled)) continue;
+      const sid = spec.source_id;
+      const allArr = bySrcAll.get(sid);
+      if (allArr) allArr.push(obs.scaled);
+      else bySrcAll.set(sid, [obs.scaled]);
+
+      if (spec.counts_toward_coverage) {
+        const wM = (wDef[spec.bucket_id] ?? 0) * spec.base_weight;
+        const coreArr = bySrcCore.get(sid);
+        const pair: [number, number] = [Math.max(1e-6, wM), obs.scaled];
+        if (coreArr) coreArr.push(pair);
+        else bySrcCore.set(sid, [pair]);
+      }
+    }
+
+    const coreSourceCount = bySrcCore.size;
+    let hasHighSignalSingle = false;
+    if (coreSourceCount === 1) {
+      for (const sid of bySrcCore.keys()) {
+        if (highSignal.has(sid)) hasHighSignalSingle = true;
+      }
+    }
+    m.core_source_count = coreSourceCount;
+    m.preliminary_eligible = coreSourceCount >= minCoreSources || hasHighSignalSingle;
+
+    if (bySrcAll.size === 0) {
+      m.eb_theta = null;
+      m.eb_se_theta = null;
+      continue;
+    }
+
+    const precPrior = 1.0 / tau2;
+    let num = mu0 * precPrior;
+    let den = precPrior;
+
+    for (const sid of Array.from(bySrcAll.keys()).sort()) {
+      let yS: number;
+      const corePairs = bySrcCore.get(sid);
+      if (corePairs && corePairs.length > 0) {
+        const wTot = corePairs.reduce((acc, [w]) => acc + w, 0);
+        yS = corePairs.reduce((acc, [w, v]) => acc + w * v, 0) / wTot;
+      } else {
+        const allVals = bySrcAll.get(sid)!;
+        yS = allVals.reduce((acc, v) => acc + v, 0) / allVals.length;
+      }
+      const varS = Math.max(4.0, srcSigma2[sid] ?? 64.0);
+      num += yS / varS;
+      den += 1.0 / varS;
+    }
+
+    m.eb_theta = roundDec(num / den, 3);
+    m.eb_se_theta = roundDec(Math.sqrt(1.0 / den), 3);
+  }
+}
+
+function computeSiblingAnchorsForModels(
+  models: ModelEntry[],
+  mainIds: Set<string>,
+  activeMetrics: Map<MetricId, ActiveMetricSpec>,
+  scoringCfg: ScoringConfig
+): void {
+  const srcSigma2: Record<string, number> = {
+    ...DEFAULT_SOURCE_SIGMA2,
+    ...(scoringCfg.source_sigma2 ?? {}),
+  };
+
+  const mainByCp = new Map<string, ModelEntry>();
+  for (const m of models) {
+    if (!mainIds.has(m.eval_variant_id)) continue;
+    const cp = m.checkpoint_id;
+    const prev = mainByCp.get(cp);
+    if (!prev) {
+      mainByCp.set(cp, m);
+      continue;
+    }
+    const curCov = m.coverage ?? 0;
+    const prevCov = prev.coverage ?? 0;
+    const curObs = m.obs_weighted_mean ?? -1;
+    const prevObs = prev.obs_weighted_mean ?? -1;
+    const better =
+      curCov > prevCov ||
+      (curCov === prevCov &&
+        (curObs > prevObs ||
+          (curObs === prevObs && m.eval_variant_id > prev.eval_variant_id)));
+    if (better) mainByCp.set(cp, m);
+  }
+
+  for (const m of models) {
+    delete m.sibling_anchor;
+    if (mainIds.has(m.eval_variant_id)) continue;
+    if (m.effort === "default") continue;
+    if ((m.core_source_count ?? 0) < 1) continue;
+    const parent = mainByCp.get(m.checkpoint_id);
+    if (!parent) continue;
+
+    const mMetrics = m.metrics ?? {};
+    const pMetrics = parent.metrics ?? {};
+    const shared = (Object.keys(mMetrics) as MetricId[])
+      .filter((mid) => pMetrics[mid] !== undefined)
+      .sort();
+    if (shared.length === 0) continue;
+
+    const bySrcDiffs = new Map<string, number[]>();
+    for (const mid of shared) {
+      const spec = activeMetrics.get(mid);
+      if (!spec) continue;
+      const sV = mMetrics[mid]?.scaled;
+      const sP = pMetrics[mid]?.scaled;
+      if (isFiniteNum(sV) && isFiniteNum(sP)) {
+        const list = bySrcDiffs.get(spec.source_id);
+        if (list) list.push(sV - sP);
+        else bySrcDiffs.set(spec.source_id, [sV - sP]);
+      }
+    }
+    if (bySrcDiffs.size === 0) continue;
+
+    let dNum = 0;
+    let dDen = 0;
+    for (const sid of Array.from(bySrcDiffs.keys()).sort()) {
+      const diffs = bySrcDiffs.get(sid)!;
+      const varS = Math.max(4.0, srcSigma2[sid] ?? 49.0);
+      const wS = 1.0 / varS;
+      const meanDiff = diffs.reduce((acc, v) => acc + v, 0) / diffs.length;
+      dNum += wS * meanDiff;
+      dDen += wS;
+    }
+    if (dDen <= EPS) continue;
+
+    const delta = dNum / dDen;
+    const seBase = Math.sqrt(0.5 / dDen + 2.5 * 2.5);
+    m.sibling_anchor = {
+      parent_id: parent.eval_variant_id,
+      delta: roundDec(delta, 3),
+      se_base: roundDec(seBase, 3),
+      n_sources: bySrcDiffs.size,
+    };
+  }
+}
+
+/**
+ * Project models onto the currently enabled benchmark sources (100% isomorphic with
+ * Python pipeline/scoring.py apply_source_filter).
+ *
+ * When disabledSources is empty, returns the original models reference with O(1) cost.
+ */
+export function applySourceFilter(
+  models: ModelEntry[],
+  disabledSources: readonly SourceId[] | undefined | null,
+  catalogMetrics: Partial<Record<MetricId, MetricMeta>>,
+  scoring: ScoringConfig
+): SourceFilterResult {
+  const bucketOrder = scoring.bucket_order;
+  const cleanedDisabled = normalizeDisabledSources(disabledSources, catalogMetrics);
+  const fullMask = {} as Record<BucketId, boolean>;
+  for (const b of bucketOrder) fullMask[b] = true;
+
+  if (cleanedDisabled.length === 0) {
+    return {
+      models,
+      activeBucketMask: fullMask,
+      effectiveScoring: scoring,
+      disabledSources: [],
+      isFiltered: false,
+    };
+  }
+
+  const disabledSet = new Set<string>(cleanedDisabled);
+  const coreSumByBucket = {} as Record<BucketId, number>;
+  for (const b of bucketOrder) coreSumByBucket[b] = 0;
+
+  for (const meta of Object.values(catalogMetrics)) {
+    if (!meta || disabledSet.has(meta.source_id)) continue;
+    if (meta.counts_toward_coverage ?? meta.role === "core") {
+      coreSumByBucket[meta.bucket_id] =
+        (coreSumByBucket[meta.bucket_id] ?? 0) + Math.max(0, meta.base_weight);
+    }
+  }
+
+  const activeBucketMask = {} as Record<BucketId, boolean>;
+  for (const b of bucketOrder) {
+    activeBucketMask[b] = (coreSumByBucket[b] ?? 0) > EPS;
+  }
+
+  const activeMetrics = new Map<MetricId, ActiveMetricSpec>();
+  for (const meta of Object.values(catalogMetrics)) {
+    if (!meta || disabledSet.has(meta.source_id)) continue;
+    const isCore = meta.counts_toward_coverage ?? meta.role === "core";
+    const coreSum = coreSumByBucket[meta.bucket_id] ?? 0;
+    const effBaseWeight = isCore && coreSum > EPS ? meta.base_weight / coreSum : meta.base_weight;
+    activeMetrics.set(meta.id, {
+      id: meta.id,
+      bucket_id: meta.bucket_id,
+      source_id: meta.source_id,
+      counts_toward_coverage: isCore,
+      base_weight: effBaseWeight,
+      correlation_group: meta.correlation_group,
+      group_cap: meta.group_cap,
+    });
+  }
+
+  // Zero out buckets that have no enabled core metrics in effective default weights
+  const rawDef = {} as WeightVector;
+  let defSum = 0;
+  for (const b of bucketOrder) {
+    const w = activeBucketMask[b] ? scoring.default_weights[b] : 0;
+    rawDef[b] = w;
+    defSum += w;
+  }
+  const effDefaultWeights = {} as WeightVector;
+  for (const b of bucketOrder) {
+    effDefaultWeights[b] = defSum > EPS ? rawDef[b] / defSum : scoring.default_weights[b];
+  }
+  const effectiveScoring: ScoringConfig = {
+    ...scoring,
+    default_weights: effDefaultWeights,
+  };
+
+  const rhoMap = buildRhoMapFromScoring(scoring);
+  const corrLambda = scoring.corr_lambda ?? 1.0;
+
+  const projected: ModelEntry[] = models.map((m) => {
+    const { buckets, metrics } = reaggregateModelFromScaledMetrics(
+      m,
+      activeMetrics,
+      rhoMap,
+      bucketOrder,
+      corrLambda
+    );
+    const copy: ModelEntry = {
+      ...m,
+      buckets,
+      metrics,
+    };
+    delete copy.sibling_anchor;
+    return copy;
+  });
+
+  // Recompute EB stats strictly on enabled sources
+  computeEbStatsForModels(projected, activeMetrics, effectiveScoring);
+
+  // First pass without sibling anchors to determine active Main cohort for sibling anchoring
+  const firstPass = recomputeAll(
+    projected,
+    effectiveScoring.default_weights,
+    effectiveScoring,
+    undefined,
+    { includePreliminary: false, includeSiblingEfforts: false }
+  );
+  const mainIds = new Set<string>();
+  for (const [eid, r] of firstPass.entries()) {
+    if (r.tier === "main") mainIds.add(eid);
+  }
+  for (const mCopy of projected) {
+    const r = firstPass.get(mCopy.eval_variant_id);
+    if (r) {
+      mCopy.coverage = r.coverage;
+      mCopy.obs_weighted_mean = r.obs_weighted_mean;
+    }
+  }
+
+  // Recompute within-checkpoint sibling anchors strictly on enabled shared sources
+  computeSiblingAnchorsForModels(projected, mainIds, activeMetrics, effectiveScoring);
+
+  return {
+    models: projected,
+    activeBucketMask,
+    effectiveScoring,
+    disabledSources: cleanedDisabled,
+    isFiltered: true,
+  };
 }
 
 export function recomputeAll(

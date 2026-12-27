@@ -75,6 +75,7 @@ export interface ScoringConfig {
   main_min_buckets: number;
   bucket_covered_min: number;
   corr_lambda: number;
+  within_bucket_rho?: Record<string, number>;
   eb_prior?: EbPriorConfig;
   source_sigma2?: Partial<Record<SourceId, number>>;
   bucket_sigma?: Partial<Record<BucketId, number>>;
@@ -356,6 +357,13 @@ export interface RecomputedBucketContribution {
 export interface RecomputeOptions {
   includePreliminary?: boolean;
   includeSiblingEfforts?: boolean;
+}
+export interface SourceFilterResult {
+  models: ModelEntry[];
+  activeBucketMask: Record<BucketId, boolean>;
+  effectiveScoring: ScoringConfig;
+  disabledSources: SourceId[];
+  isFiltered: boolean;
 }
 export interface RecomputedModelResult {
   eval_variant_id: string;

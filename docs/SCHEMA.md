@@ -137,6 +137,7 @@ ai-rank-hub/
 | `main_min_buckets` | `number` | `3` | 主榜要求的最少已覆盖核心桶数（活跃桶数 < 3 时取 `min(3, active_buckets)`） |
 | `bucket_covered_min` | `number` | `0.20` | 判定某桶为“已覆盖”所需的桶内最小 `coverage` |
 | `corr_lambda` | `number` | `1.0` | 桶内相关性软折扣系数 |
+| `within_bucket_rho` | `Record<string, number>` | `{"a\|b": 0.91, ...}` | 桶内同组正向 Spearman 秩相关系数（用于前端数据源删减零漂移重算 Stage 4） |
 | `eb_prior` | `EbPriorConfig` | `{ mu0: 69.0, tau2: 165.0 }` | v3 经验贝叶斯全局先验 |
 | `source_sigma2` | `Partial<Record<SourceId, number>>` | 冻结源误差方差表 | v3 源精度加权 EB 方差 $\sigma_s^2$ |
 | `bucket_sigma` | `Partial<Record<BucketId, number>>` | `{7.0, 5.5, 5.5, 6.5, 5.5}` | v3 Formula F2 缺失桶残差标准差 $\sigma_b$ |

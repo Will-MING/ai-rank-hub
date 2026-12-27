@@ -16,6 +16,7 @@ import type {
   ModelEntry,
   RecomputedModelResult,
   ScoringConfig,
+  SourceId,
 } from "../types/rankings";
 import {
   BUCKET_SHORT_LABELS,
@@ -41,6 +42,7 @@ interface CompareViewProps {
   recomputedMap: Map<string, RecomputedModelResult>;
   catalog: CatalogMeta;
   scoring: ScoringConfig;
+  disabledSources?: SourceId[];
   costMode: CostMode;
   onCostModeChange: (mode: CostMode) => void;
   theme: "dark" | "light";
@@ -58,6 +60,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
   recomputedMap,
   catalog,
   scoring,
+  disabledSources = [],
   costMode,
   onCostModeChange,
   theme,
@@ -696,24 +699,36 @@ export const CompareView: React.FC<CompareViewProps> = ({
                           </td>
                         </tr>
                         {nonEmptyMetrics.map((mMeta) => {
+                          const isSourceDisabled = disabledSources.includes(mMeta.source_id);
                           let bestIdx: number | null = null;
                           let bestScaled = -Infinity;
-                          selectedItems.forEach(({ model }, idx) => {
-                            const obs = model.metrics[mMeta.id];
-                            if (obs && obs.scaled > bestScaled) {
-                              bestScaled = obs.scaled;
-                              bestIdx = idx;
-                            }
-                          });
+                          if (!isSourceDisabled) {
+                            selectedItems.forEach(({ model }, idx) => {
+                              const obs = model.metrics[mMeta.id];
+                              if (obs && obs.scaled > bestScaled) {
+                                bestScaled = obs.scaled;
+                                bestIdx = idx;
+                              }
+                            });
+                          }
 
                           return (
                             <tr
                               key={mMeta.id}
-                              className="border-b border-zinc-200/60 dark:border-zinc-800/60"
+                              className={`border-b border-zinc-200/60 dark:border-zinc-800/60 ${
+                                isSourceDisabled ? "opacity-50 bg-amber-500/4 dark:bg-amber-500/5" : ""
+                              }`}
                             >
                               <td className="px-3.5 py-2">
-                                <div className="font-medium text-zinc-800 dark:text-zinc-200">
-                                  {mMeta.label_zh}
+                                <div className="flex items-center gap-1.5 font-medium text-zinc-800 dark:text-zinc-200">
+                                  <span className={isSourceDisabled ? "line-through" : ""}>
+                                    {mMeta.label_zh}
+                                  </span>
+                                  {isSourceDisabled && (
+                                    <span className="text-[10px] px-1 py-0.2 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-medium">
+                                      已排除
+                                    </span>
+                                  )}
                                 </div>
                                 <div className="text-[10px] text-zinc-400 dark:text-zinc-500">
                                   {mMeta.label_en}
@@ -721,7 +736,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
                               </td>
                               {selectedItems.map(({ model }, idx) => {
                                 const obs = model.metrics[mMeta.id];
-                                const isBest = obs && bestIdx === idx;
+                                const isBest = !isSourceDisabled && obs && bestIdx === idx;
                                 return (
                                   <td
                                     key={model.eval_variant_id}
@@ -735,7 +750,9 @@ export const CompareView: React.FC<CompareViewProps> = ({
                                   >
                                     {obs ? (
                                       <>
-                                        <span>{obs.scaled.toFixed(1)}</span>
+                                        <span className={isSourceDisabled ? "line-through" : ""}>
+                                          {obs.scaled.toFixed(1)}
+                                        </span>
                                         <span className="ml-1.5 text-[10px] text-zinc-400 dark:text-zinc-500 font-normal">
                                           ({formatMetricRaw(obs.raw, mMeta.unit)})
                                         </span>
