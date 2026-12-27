@@ -7514,7 +7514,7 @@
   {
     "source_id": "epoch_ai",
     "raw": "Grok 4.20",
-    "eval_variant_id": "grok-4-20::default",
+    "eval_variant_id": "grok-4-20@2026-03-09::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -7691,14 +7691,6 @@
     "source_id": "epoch_ai",
     "raw": "GPT-5 mini",
     "eval_variant_id": "gpt-5-mini::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "epoch_ai",
-    "raw": "Kimi K2 Thinking",
-    "eval_variant_id": "kimi-k2::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -9250,7 +9242,7 @@
   {
     "source_id": "arc_prize",
     "raw": "Grok 4.20 (Reasoning)",
-    "eval_variant_id": "grok-4-20::high",
+    "eval_variant_id": "grok-4-20@2026-03-09::high",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -11305,16 +11297,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "claude-sonnet-5-6",
-    "eval_variant_id": "claude-sonnet-5-6::default",
+    "raw": "gpt-6-astra-max",
+    "eval_variant_id": "gpt-6-astra::max",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "gpt-6-astra-max",
-    "eval_variant_id": "gpt-6-astra::max",
+    "raw": "claude-sonnet-5-6",
+    "eval_variant_id": "claude-sonnet-5-6::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -11505,16 +11497,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "inkling-2-mini",
-    "eval_variant_id": "inkling-2-mini::default",
+    "raw": "claude-sonnet-5",
+    "eval_variant_id": "claude-sonnet-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "claude-sonnet-5",
-    "eval_variant_id": "claude-sonnet-5::default",
+    "raw": "inkling-2-mini",
+    "eval_variant_id": "inkling-2-mini::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -11625,16 +11617,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "gpt-5.6-luna",
-    "eval_variant_id": "gpt-5-6-luna::default",
+    "raw": "qwen4-35b-a3b",
+    "eval_variant_id": "qwen4-35b-a3b::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "qwen4-35b-a3b",
-    "eval_variant_id": "qwen4-35b-a3b::default",
+    "raw": "gpt-5.6-luna",
+    "eval_variant_id": "gpt-5-6-luna::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -11689,16 +11681,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "gemini-3.1-pro-preview",
-    "eval_variant_id": "gemini-3-1-pro-preview::default",
+    "raw": "hy4-flash",
+    "eval_variant_id": "hy4-flash::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "hy4-flash",
-    "eval_variant_id": "hy4-flash::default",
+    "raw": "gemini-3.1-pro-preview",
+    "eval_variant_id": "gemini-3-1-pro-preview::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -12083,9 +12075,9 @@
     "source_id": "design_arena",
     "raw": "grok-4-1-fast-reasoning",
     "eval_variant_id": "grok-4-1-fast-reasoning::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
@@ -14065,14 +14057,6 @@
   },
   {
     "source_id": "artificial_analysis",
-    "raw": "Sarvam 105B (High)",
-    "eval_variant_id": "sarvam-sarvam-105b::high",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "artificial_analysis",
     "raw": "Claude Sonnet 5.6 (Xhigh, Default Fallback)",
     "eval_variant_id": "claude-sonnet-5-6::xhigh",
     "tier": "tier1_rule",
@@ -15338,7 +15322,7 @@
   {
     "source_id": "epoch_ai",
     "raw": "Grok 4.20",
-    "eval_variant_id": "grok-4-20::default",
+    "eval_variant_id": "grok-4-20@2026-03-09::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -15515,14 +15499,6 @@
     "source_id": "epoch_ai",
     "raw": "GPT-5 mini",
     "eval_variant_id": "gpt-5-mini::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "epoch_ai",
-    "raw": "Kimi K2 Thinking",
-    "eval_variant_id": "kimi-k2::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -16298,7 +16274,7 @@
   {
     "source_id": "arc_prize",
     "raw": "Grok 4.20 (Reasoning)",
-    "eval_variant_id": "grok-4-20::high",
+    "eval_variant_id": "grok-4-20@2026-03-09::high",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -18281,16 +18257,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "claude-sonnet-5-6",
-    "eval_variant_id": "claude-sonnet-5-6::default",
+    "raw": "gpt-6-astra-max",
+    "eval_variant_id": "gpt-6-astra::max",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "gpt-6-astra-max",
-    "eval_variant_id": "gpt-6-astra::max",
+    "raw": "claude-sonnet-5-6",
+    "eval_variant_id": "claude-sonnet-5-6::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -18481,16 +18457,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "inkling-2-mini",
-    "eval_variant_id": "inkling-2-mini::default",
+    "raw": "claude-sonnet-5",
+    "eval_variant_id": "claude-sonnet-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "claude-sonnet-5",
-    "eval_variant_id": "claude-sonnet-5::default",
+    "raw": "inkling-2-mini",
+    "eval_variant_id": "inkling-2-mini::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -18601,16 +18577,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "gpt-5.6-luna",
-    "eval_variant_id": "gpt-5-6-luna::default",
+    "raw": "qwen4-35b-a3b",
+    "eval_variant_id": "qwen4-35b-a3b::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "qwen4-35b-a3b",
-    "eval_variant_id": "qwen4-35b-a3b::default",
+    "raw": "gpt-5.6-luna",
+    "eval_variant_id": "gpt-5-6-luna::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -18665,16 +18641,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "gemini-3.1-pro-preview",
-    "eval_variant_id": "gemini-3-1-pro-preview::default",
+    "raw": "hy4-flash",
+    "eval_variant_id": "hy4-flash::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "hy4-flash",
-    "eval_variant_id": "hy4-flash::default",
+    "raw": "gemini-3.1-pro-preview",
+    "eval_variant_id": "gemini-3-1-pro-preview::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -19059,9 +19035,9 @@
     "source_id": "design_arena",
     "raw": "grok-4-1-fast-reasoning",
     "eval_variant_id": "grok-4-1-fast-reasoning::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
@@ -19353,16 +19329,16 @@
   },
   {
     "source_id": "models_dev",
-    "raw": "zhipuai/glm-5.4",
-    "eval_variant_id": "glm-5-4::default",
+    "raw": "deepseek/deepseek-v4-flash",
+    "eval_variant_id": "deepseek-v4-1-flash@2026-12-14::default",
     "tier": "source_override",
     "confidence": 1.0,
     "review_required": false
   },
   {
     "source_id": "models_dev",
-    "raw": "deepseek/deepseek-v4-flash",
-    "eval_variant_id": "deepseek-v4-1-flash@2026-12-14::default",
+    "raw": "zhipuai/glm-5.4",
+    "eval_variant_id": "glm-5-4::default",
     "tier": "source_override",
     "confidence": 1.0,
     "review_required": false
