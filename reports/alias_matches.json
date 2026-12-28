@@ -627,9 +627,9 @@
     "source_id": "lmarena",
     "raw": "DeepSeek-V3.2-Exp (Thinking)",
     "eval_variant_id": "deepseek-v3-2-exp::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -667,9 +667,9 @@
     "source_id": "lmarena",
     "raw": "DeepSeek-V3.2-Exp",
     "eval_variant_id": "deepseek-v3-2-exp::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -1843,9 +1843,9 @@
     "source_id": "lmarena",
     "raw": "DeepSeek-V3.2-Exp (Thinking)",
     "eval_variant_id": "deepseek-v3-2-exp::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -1883,9 +1883,9 @@
     "source_id": "lmarena",
     "raw": "DeepSeek-V3.2-Exp",
     "eval_variant_id": "deepseek-v3-2-exp::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -3131,9 +3131,9 @@
     "source_id": "lmarena",
     "raw": "DeepSeek-V3.2-Exp (Thinking)",
     "eval_variant_id": "deepseek-v3-2-exp::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -3211,9 +3211,9 @@
     "source_id": "lmarena",
     "raw": "DeepSeek-V3.2-Exp",
     "eval_variant_id": "deepseek-v3-2-exp::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -4283,17 +4283,17 @@
     "source_id": "lmarena",
     "raw": "DeepSeek-V3.2-Exp",
     "eval_variant_id": "deepseek-v3-2-exp::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
     "raw": "DeepSeek-V3.2-Exp (Thinking)",
     "eval_variant_id": "deepseek-v3-2-exp::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -5539,9 +5539,9 @@
     "source_id": "lmarena",
     "raw": "DeepSeek-V3.2-Exp",
     "eval_variant_id": "deepseek-v3-2-exp::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -7739,9 +7739,9 @@
     "source_id": "epoch_ai",
     "raw": "DeepSeek-V3.2-Exp",
     "eval_variant_id": "deepseek-v3-2-exp::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "epoch_ai",
@@ -11329,8 +11329,8 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "claude-sonnet-5-6",
-    "eval_variant_id": "claude-sonnet-5-6::default",
+    "raw": "claude-opus-5-6-max",
+    "eval_variant_id": "claude-opus-5-6::max",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -11353,6 +11353,14 @@
   },
   {
     "source_id": "design_arena",
+    "raw": "claude-sonnet-5-6",
+    "eval_variant_id": "claude-sonnet-5-6::default",
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
+  },
+  {
+    "source_id": "design_arena",
     "raw": "gpt-5.6-sol-xhigh",
     "eval_variant_id": "gpt-5-6-sol::xhigh",
     "tier": "tier1_rule",
@@ -11369,18 +11377,18 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "deepseek-v4-1-flash-1214",
-    "eval_variant_id": "deepseek-v4-1-flash@2026-12-14::default",
-    "tier": "source_override",
-    "confidence": 1.0,
-    "review_required": false
-  },
-  {
-    "source_id": "design_arena",
     "raw": "gpt-6.1-sol",
     "eval_variant_id": "gpt-6-1-sol::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
+    "review_required": false
+  },
+  {
+    "source_id": "design_arena",
+    "raw": "deepseek-v4-1-flash-1214",
+    "eval_variant_id": "deepseek-v4-1-flash@2026-12-14::default",
+    "tier": "source_override",
+    "confidence": 1.0,
     "review_required": false
   },
   {
@@ -11393,16 +11401,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "claude-fable-5-1",
-    "eval_variant_id": "claude-fable-5-1::default",
+    "raw": "muse-spark-open",
+    "eval_variant_id": "muse-spark-open::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "muse-spark-open",
-    "eval_variant_id": "muse-spark-open::default",
+    "raw": "claude-fable-5-1",
+    "eval_variant_id": "claude-fable-5-1::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -11441,16 +11449,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "gemini-3.8-flash",
-    "eval_variant_id": "gemini-3-8-flash::default",
+    "raw": "gpt-6-sol",
+    "eval_variant_id": "gpt-6-sol::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "gpt-6-sol",
-    "eval_variant_id": "gpt-6-sol::default",
+    "raw": "gemini-3.8-flash",
+    "eval_variant_id": "gemini-3-8-flash::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -11649,16 +11657,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "glm-5",
-    "eval_variant_id": "glm-5::default",
+    "raw": "kimi-k2.5",
+    "eval_variant_id": "kimi-k2-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "kimi-k2.5",
-    "eval_variant_id": "kimi-k2-5::default",
+    "raw": "glm-5",
+    "eval_variant_id": "glm-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -11705,16 +11713,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "glm-5v-turbo",
-    "eval_variant_id": "glm-5v-turbo::default",
+    "raw": "grok-4-20-beta-reasoning",
+    "eval_variant_id": "grok-4-20-reasoning-beta::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "grok-4-20-beta-reasoning",
-    "eval_variant_id": "grok-4-20-reasoning-beta::default",
+    "raw": "glm-5v-turbo",
+    "eval_variant_id": "glm-5v-turbo::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -12083,9 +12091,9 @@
     "source_id": "design_arena",
     "raw": "grok-4-1-fast-reasoning",
     "eval_variant_id": "grok-4-1-fast-reasoning::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
+    "tier": "tier2_fuzzy",
+    "confidence": 1.0,
+    "review_required": true
   },
   {
     "source_id": "design_arena",
@@ -13035,9 +13043,9 @@
     "source_id": "lmarena",
     "raw": "DeepSeek-V3.2-Exp (Thinking)",
     "eval_variant_id": "deepseek-v3-2-exp::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -13075,9 +13083,9 @@
     "source_id": "lmarena",
     "raw": "DeepSeek-V3.2-Exp",
     "eval_variant_id": "deepseek-v3-2-exp::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -14059,14 +14067,6 @@
     "source_id": "artificial_analysis",
     "raw": "Ling-3.0-flash-VL",
     "eval_variant_id": "inclusionai-ling-3-0-flash-vl::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "artificial_analysis",
-    "raw": "Sarvam 105B (High)",
-    "eval_variant_id": "sarvam-sarvam-105b::high",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -15563,9 +15563,9 @@
     "source_id": "epoch_ai",
     "raw": "DeepSeek-V3.2-Exp",
     "eval_variant_id": "deepseek-v3-2-exp::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "epoch_ai",
@@ -18305,8 +18305,8 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "claude-sonnet-5-6",
-    "eval_variant_id": "claude-sonnet-5-6::default",
+    "raw": "claude-opus-5-6-max",
+    "eval_variant_id": "claude-opus-5-6::max",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -18329,6 +18329,14 @@
   },
   {
     "source_id": "design_arena",
+    "raw": "claude-sonnet-5-6",
+    "eval_variant_id": "claude-sonnet-5-6::default",
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
+  },
+  {
+    "source_id": "design_arena",
     "raw": "gpt-5.6-sol-xhigh",
     "eval_variant_id": "gpt-5-6-sol::xhigh",
     "tier": "tier1_rule",
@@ -18345,18 +18353,18 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "deepseek-v4-1-flash-1214",
-    "eval_variant_id": "deepseek-v4-1-flash@2026-12-14::default",
-    "tier": "source_override",
-    "confidence": 1.0,
-    "review_required": false
-  },
-  {
-    "source_id": "design_arena",
     "raw": "gpt-6.1-sol",
     "eval_variant_id": "gpt-6-1-sol::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
+    "review_required": false
+  },
+  {
+    "source_id": "design_arena",
+    "raw": "deepseek-v4-1-flash-1214",
+    "eval_variant_id": "deepseek-v4-1-flash@2026-12-14::default",
+    "tier": "source_override",
+    "confidence": 1.0,
     "review_required": false
   },
   {
@@ -18369,16 +18377,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "claude-fable-5-1",
-    "eval_variant_id": "claude-fable-5-1::default",
+    "raw": "muse-spark-open",
+    "eval_variant_id": "muse-spark-open::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "muse-spark-open",
-    "eval_variant_id": "muse-spark-open::default",
+    "raw": "claude-fable-5-1",
+    "eval_variant_id": "claude-fable-5-1::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -18417,16 +18425,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "gemini-3.8-flash",
-    "eval_variant_id": "gemini-3-8-flash::default",
+    "raw": "gpt-6-sol",
+    "eval_variant_id": "gpt-6-sol::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "gpt-6-sol",
-    "eval_variant_id": "gpt-6-sol::default",
+    "raw": "gemini-3.8-flash",
+    "eval_variant_id": "gemini-3-8-flash::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -18625,16 +18633,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "glm-5",
-    "eval_variant_id": "glm-5::default",
+    "raw": "kimi-k2.5",
+    "eval_variant_id": "kimi-k2-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "kimi-k2.5",
-    "eval_variant_id": "kimi-k2-5::default",
+    "raw": "glm-5",
+    "eval_variant_id": "glm-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -18681,16 +18689,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "glm-5v-turbo",
-    "eval_variant_id": "glm-5v-turbo::default",
+    "raw": "grok-4-20-beta-reasoning",
+    "eval_variant_id": "grok-4-20-reasoning-beta::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "grok-4-20-beta-reasoning",
-    "eval_variant_id": "grok-4-20-reasoning-beta::default",
+    "raw": "glm-5v-turbo",
+    "eval_variant_id": "glm-5v-turbo::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -19059,9 +19067,9 @@
     "source_id": "design_arena",
     "raw": "grok-4-1-fast-reasoning",
     "eval_variant_id": "grok-4-1-fast-reasoning::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
+    "tier": "tier2_fuzzy",
+    "confidence": 1.0,
+    "review_required": true
   },
   {
     "source_id": "design_arena",
@@ -19329,14 +19337,6 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "claude-opus-5-6-max",
-    "eval_variant_id": "claude-opus-5-6::max",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "design_arena",
     "raw": "arrow-2-telos",
     "eval_variant_id": "quiverai-arrow-2-telos::default",
     "tier": "tier1_rule",
@@ -19361,16 +19361,16 @@
   },
   {
     "source_id": "models_dev",
-    "raw": "minimax/MiniMax-M4",
-    "eval_variant_id": "minimax-m4::default",
+    "raw": "deepseek/deepseek-v4-flash",
+    "eval_variant_id": "deepseek-v4-1-flash@2026-12-14::default",
     "tier": "source_override",
     "confidence": 1.0,
     "review_required": false
   },
   {
     "source_id": "models_dev",
-    "raw": "deepseek/deepseek-v4-flash",
-    "eval_variant_id": "deepseek-v4-1-flash@2026-12-14::default",
+    "raw": "minimax/MiniMax-M4",
+    "eval_variant_id": "minimax-m4::default",
     "tier": "source_override",
     "confidence": 1.0,
     "review_required": false
