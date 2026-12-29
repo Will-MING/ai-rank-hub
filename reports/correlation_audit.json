@@ -36,9 +36,9 @@
       "correlation_group": "composite_idx",
       "metric_a": "aa_intelligence_index",
       "metric_b": "epoch_eci",
-      "n_common": 27,
-      "spearman_rho": 0.9481,
-      "applied_rho": 0.9481,
+      "n_common": 29,
+      "spearman_rho": 0.9399,
+      "applied_rho": 0.9399,
       "low_sample_fallback": false
     },
     {
@@ -46,9 +46,9 @@
       "correlation_group": "arena_web",
       "metric_a": "design_arena_elo",
       "metric_b": "lmarena_webdev",
-      "n_common": 84,
-      "spearman_rho": 0.881,
-      "applied_rho": 0.881,
+      "n_common": 85,
+      "spearman_rho": 0.8785,
+      "applied_rho": 0.8785,
       "low_sample_fallback": false
     },
     {
@@ -62,6 +62,6 @@
       "low_sample_fallback": false
     }
   ],
-  "generated_at": "2026-12-29T13:06:06Z",
+  "generated_at": "2026-12-29T22:25:48Z",
   "warnings": []
 }

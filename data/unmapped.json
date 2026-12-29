@@ -292,7 +292,7 @@
     "normalized_slug": "kimi-k2-thinking-turbo",
     "assigned_eval_variant_id": "kimi-k2-thinking-turbo::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "klingai-kling-v2-5-turbo-i2v",
+    "top_candidate": "klingai-kling-v2-5-turbo-t2v",
     "similarity": 0.3356
   },
   {
@@ -6187,19 +6187,6 @@
   },
   {
     "source_id": "epoch_ai",
-    "raw_model_name": "Gemini 2.5 Flash (Sep 2025)",
-    "count": 2,
-    "metrics": [
-      "epoch_eci"
-    ],
-    "normalized_slug": "gemini-2-5-flash-sep-2025",
-    "assigned_eval_variant_id": "gemini-2-5-flash-sep-2025::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "gemini-2-5-flash",
-    "similarity": 0.7143
-  },
-  {
-    "source_id": "epoch_ai",
     "raw_model_name": "Gemini 2.5 Flash-Lite (Jun 2025)",
     "count": 2,
     "metrics": [
@@ -7318,6 +7305,19 @@
   },
   {
     "source_id": "epoch_ai",
+    "raw_model_name": "Qwen 3.6 Plus",
+    "count": 2,
+    "metrics": [
+      "epoch_eci"
+    ],
+    "normalized_slug": "qwen-3-6-plus",
+    "assigned_eval_variant_id": "qwen-3-6-plus::default",
+    "reason": "unmatched_new_model",
+    "top_candidate": null,
+    "similarity": null
+  },
+  {
+    "source_id": "epoch_ai",
     "raw_model_name": "Qwen 3.8 27B",
     "count": 2,
     "metrics": [
@@ -7989,7 +7989,7 @@
     "normalized_slug": "laguna-m-1",
     "assigned_eval_variant_id": "laguna-m-1::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "nova-micro",
+    "top_candidate": "runwayml-runway",
     "similarity": 0.2
   },
   {
@@ -8257,7 +8257,7 @@
     "normalized_slug": "celeris-1",
     "assigned_eval_variant_id": "celeris-1::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "arlen-1",
+    "top_candidate": "particle-particle-1",
     "similarity": 0.4167
   },
   {
