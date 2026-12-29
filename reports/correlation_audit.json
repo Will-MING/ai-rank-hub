@@ -37,8 +37,8 @@
       "metric_a": "aa_intelligence_index",
       "metric_b": "epoch_eci",
       "n_common": 27,
-      "spearman_rho": 0.9486,
-      "applied_rho": 0.9486,
+      "spearman_rho": 0.9481,
+      "applied_rho": 0.9481,
       "low_sample_fallback": false
     },
     {
@@ -47,8 +47,8 @@
       "metric_a": "design_arena_elo",
       "metric_b": "lmarena_webdev",
       "n_common": 83,
-      "spearman_rho": 0.8808,
-      "applied_rho": 0.8808,
+      "spearman_rho": 0.8822,
+      "applied_rho": 0.8822,
       "low_sample_fallback": false
     },
     {
@@ -62,6 +62,6 @@
       "low_sample_fallback": false
     }
   ],
-  "generated_at": "2026-12-28T13:42:54Z",
+  "generated_at": "2026-12-29T00:48:28Z",
   "warnings": []
 }

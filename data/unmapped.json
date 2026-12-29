@@ -292,7 +292,7 @@
     "normalized_slug": "kimi-k2-thinking-turbo",
     "assigned_eval_variant_id": "kimi-k2-thinking-turbo::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "klingai-kling-v2-5-turbo-i2v",
+    "top_candidate": "klingai-kling-v2-5-turbo-t2v",
     "similarity": 0.3356
   },
   {
@@ -6408,19 +6408,6 @@
   },
   {
     "source_id": "epoch_ai",
-    "raw_model_name": "GPT-3.5 Turbo (Jan 2024)",
-    "count": 2,
-    "metrics": [
-      "epoch_eci"
-    ],
-    "normalized_slug": "gpt-3-5-turbo-jan-2024",
-    "assigned_eval_variant_id": "gpt-3-5-turbo-jan-2024::default",
-    "reason": "unmatched_new_model",
-    "top_candidate": "gpt-3-5-turbo",
-    "similarity": 0.6944
-  },
-  {
-    "source_id": "epoch_ai",
     "raw_model_name": "GPT-3.5 Turbo (Jun 2023)",
     "count": 2,
     "metrics": [
@@ -6691,6 +6678,19 @@
     "reason": "unmatched_new_model",
     "top_candidate": "kimi-k2-5",
     "similarity": 0.5462
+  },
+  {
+    "source_id": "epoch_ai",
+    "raw_model_name": "Kimi K2 Thinking",
+    "count": 2,
+    "metrics": [
+      "epoch_eci"
+    ],
+    "normalized_slug": "kimi-k2-thinking",
+    "assigned_eval_variant_id": "kimi-k2-thinking::default",
+    "reason": "unmatched_new_model",
+    "top_candidate": "kimi-k2",
+    "similarity": 0.6377
   },
   {
     "source_id": "epoch_ai",
@@ -9942,17 +9942,6 @@
     "reason": "unmatched_new_model",
     "top_candidate": "inclusionai-ling-flash-2-0",
     "similarity": 0.575
-  },
-  {
-    "source_id": "artificial_analysis",
-    "raw_model_name": "Sarvam 105B (High)",
-    "count": 1,
-    "metrics": [],
-    "normalized_slug": "sarvam-105b",
-    "assigned_eval_variant_id": "sarvam-105b::high",
-    "reason": "tier2_candidate_below_auto_threshold",
-    "top_candidate": "sarvam-sarvam-105b",
-    "similarity": 0.8793
   },
   {
     "source_id": "artificial_analysis",
