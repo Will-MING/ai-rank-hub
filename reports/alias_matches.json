@@ -827,9 +827,9 @@
     "source_id": "lmarena",
     "raw": "Qwen3-VL-235B-A22B-Thinking",
     "eval_variant_id": "qwen3-vl-235b-a22b::high",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
+    "tier": "tier2_fuzzy",
+    "confidence": 1.0,
+    "review_required": true
   },
   {
     "source_id": "lmarena",
@@ -2019,9 +2019,9 @@
     "source_id": "lmarena",
     "raw": "Qwen3-VL-235B-A22B-Thinking",
     "eval_variant_id": "qwen3-vl-235b-a22b::high",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
+    "tier": "tier2_fuzzy",
+    "confidence": 1.0,
+    "review_required": true
   },
   {
     "source_id": "lmarena",
@@ -3315,9 +3315,9 @@
     "source_id": "lmarena",
     "raw": "Qwen3-VL-235B-A22B-Thinking",
     "eval_variant_id": "qwen3-vl-235b-a22b::high",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
+    "tier": "tier2_fuzzy",
+    "confidence": 1.0,
+    "review_required": true
   },
   {
     "source_id": "lmarena",
@@ -4539,9 +4539,9 @@
     "source_id": "lmarena",
     "raw": "Qwen3-VL-235B-A22B-Thinking",
     "eval_variant_id": "qwen3-vl-235b-a22b::high",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
+    "tier": "tier2_fuzzy",
+    "confidence": 1.0,
+    "review_required": true
   },
   {
     "source_id": "lmarena",
@@ -5065,16 +5065,16 @@
   },
   {
     "source_id": "lmarena",
-    "raw": "Muse Glimmer 1.5 (xhigh)",
-    "eval_variant_id": "muse-glimmer-1-5::xhigh",
+    "raw": "Gemini 3.7 Flash (High)",
+    "eval_variant_id": "gemini-3-7-flash::high",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "lmarena",
-    "raw": "Gemini 3.7 Flash (High)",
-    "eval_variant_id": "gemini-3-7-flash::high",
+    "raw": "Muse Glimmer 1.5 (xhigh)",
+    "eval_variant_id": "muse-glimmer-1-5::xhigh",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -5113,16 +5113,16 @@
   },
   {
     "source_id": "lmarena",
-    "raw": "GPT-6 Luna (Max)",
-    "eval_variant_id": "gpt-6-luna::max",
+    "raw": "Muse Ember 1.0 (Max)",
+    "eval_variant_id": "muse-ember-1-0::max",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "lmarena",
-    "raw": "Muse Ember 1.0 (Max)",
-    "eval_variant_id": "muse-ember-1-0::max",
+    "raw": "GPT-6 Luna (Max)",
+    "eval_variant_id": "gpt-6-luna::max",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -5145,16 +5145,16 @@
   },
   {
     "source_id": "lmarena",
-    "raw": "Claude Opus 4.8 (High)",
-    "eval_variant_id": "claude-opus-4-8::high",
+    "raw": "Claude Opus 4.7",
+    "eval_variant_id": "claude-opus-4-7::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "lmarena",
-    "raw": "Claude Opus 4.7",
-    "eval_variant_id": "claude-opus-4-7::default",
+    "raw": "Claude Opus 4.8 (High)",
+    "eval_variant_id": "claude-opus-4-8::high",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -5401,19 +5401,19 @@
   },
   {
     "source_id": "lmarena",
-    "raw": "GPT-5.4",
-    "eval_variant_id": "gpt-5-4::default",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "lmarena",
     "raw": "MiniMax-M2.7",
     "eval_variant_id": "minimax-m2-7::default",
     "tier": "tier2_fuzzy",
     "confidence": 1.0,
     "review_required": true
+  },
+  {
+    "source_id": "lmarena",
+    "raw": "GPT-5.4",
+    "eval_variant_id": "gpt-5-4::default",
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -6649,6 +6649,54 @@
   },
   {
     "source_id": "livebench",
+    "raw": "kimi-k3.2-flash",
+    "eval_variant_id": "kimi-k3-2-flash::default",
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
+  },
+  {
+    "source_id": "livebench",
+    "raw": "kimi-k3.2-flash",
+    "eval_variant_id": "kimi-k3-2-flash::default",
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
+  },
+  {
+    "source_id": "livebench",
+    "raw": "kimi-k3.2-flash",
+    "eval_variant_id": "kimi-k3-2-flash::default",
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
+  },
+  {
+    "source_id": "livebench",
+    "raw": "kimi-k3.2-flash",
+    "eval_variant_id": "kimi-k3-2-flash::default",
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
+  },
+  {
+    "source_id": "livebench",
+    "raw": "kimi-k3.2-flash",
+    "eval_variant_id": "kimi-k3-2-flash::default",
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
+  },
+  {
+    "source_id": "livebench",
+    "raw": "kimi-k3.2-flash",
+    "eval_variant_id": "kimi-k3-2-flash::default",
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
+  },
+  {
+    "source_id": "livebench",
     "raw": "minimax-m3.1-flash",
     "eval_variant_id": "minimax-m3-1-flash::default",
     "tier": "tier1_rule",
@@ -7602,7 +7650,7 @@
   {
     "source_id": "epoch_ai",
     "raw": "Grok 4.20",
-    "eval_variant_id": "grok-4-20::default",
+    "eval_variant_id": "grok-4-20@2026-03-09::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -9330,7 +9378,7 @@
   {
     "source_id": "arc_prize",
     "raw": "Grok 4.20 (Reasoning)",
-    "eval_variant_id": "grok-4-20::high",
+    "eval_variant_id": "grok-4-20@2026-03-09::high",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -11433,14 +11481,6 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "claude-opus-5-6-max",
-    "eval_variant_id": "claude-opus-5-6::max",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "design_arena",
     "raw": "gpt-5.6-sol-xhigh",
     "eval_variant_id": "gpt-5-6-sol::xhigh",
     "tier": "tier1_rule",
@@ -11449,8 +11489,8 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "muse-glimmer-1.5",
-    "eval_variant_id": "muse-glimmer-1-5::default",
+    "raw": "claude-opus-5-6-max",
+    "eval_variant_id": "claude-opus-5-6::max",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -11461,6 +11501,14 @@
     "eval_variant_id": "deepseek-v4-1-flash@2026-12-14::default",
     "tier": "source_override",
     "confidence": 1.0,
+    "review_required": false
+  },
+  {
+    "source_id": "design_arena",
+    "raw": "muse-glimmer-1.5",
+    "eval_variant_id": "muse-glimmer-1-5::default",
+    "tier": "tier1_rule",
+    "confidence": 0.92,
     "review_required": false
   },
   {
@@ -11625,16 +11673,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "mimo-v2.5-pro",
-    "eval_variant_id": "mimo-v2-5-pro::default",
+    "raw": "kimi-k2.6",
+    "eval_variant_id": "kimi-k2-6::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "kimi-k2.6",
-    "eval_variant_id": "kimi-k2-6::default",
+    "raw": "mimo-v2.5-pro",
+    "eval_variant_id": "mimo-v2-5-pro::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -11673,16 +11721,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "kimi-k2.7-code",
-    "eval_variant_id": "kimi-k2-7-code::default",
+    "raw": "claude-haiku-5-5",
+    "eval_variant_id": "claude-haiku-5-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "claude-haiku-5-5",
-    "eval_variant_id": "claude-haiku-5-5::default",
+    "raw": "kimi-k2.7-code",
+    "eval_variant_id": "kimi-k2-7-code::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -11713,16 +11761,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "qwen4-35b-a3b",
-    "eval_variant_id": "qwen4-35b-a3b::default",
+    "raw": "gpt-5.6-luna",
+    "eval_variant_id": "gpt-5-6-luna::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "gpt-5.6-luna",
-    "eval_variant_id": "gpt-5-6-luna::default",
+    "raw": "qwen4-35b-a3b",
+    "eval_variant_id": "qwen4-35b-a3b::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -11737,16 +11785,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "kimi-k2.5",
-    "eval_variant_id": "kimi-k2-5::default",
+    "raw": "glm-5",
+    "eval_variant_id": "glm-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "glm-5",
-    "eval_variant_id": "glm-5::default",
+    "raw": "kimi-k2.5",
+    "eval_variant_id": "kimi-k2-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -11793,16 +11841,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "grok-4-20-beta-reasoning",
-    "eval_variant_id": "grok-4-20-reasoning-beta::default",
+    "raw": "glm-5v-turbo",
+    "eval_variant_id": "glm-5v-turbo::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "glm-5v-turbo",
-    "eval_variant_id": "glm-5v-turbo::default",
+    "raw": "grok-4-20-beta-reasoning",
+    "eval_variant_id": "grok-4-20-reasoning-beta::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -12241,16 +12289,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "qwen3-235b-a22b-instruct-2507",
-    "eval_variant_id": "qwen3-235b-a22b-instruct-2507::default",
+    "raw": "grok-3",
+    "eval_variant_id": "grok-3::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "grok-3",
-    "eval_variant_id": "grok-3::default",
+    "raw": "qwen3-235b-a22b-instruct-2507",
+    "eval_variant_id": "qwen3-235b-a22b-instruct-2507::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -12345,16 +12393,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "gpt-4.1-nano",
-    "eval_variant_id": "gpt-4-1-nano::default",
+    "raw": "gpt-oss-120b",
+    "eval_variant_id": "gpt-oss-120b::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "gpt-oss-120b",
-    "eval_variant_id": "gpt-oss-120b::default",
+    "raw": "gpt-4.1-nano",
+    "eval_variant_id": "gpt-4-1-nano::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -13323,9 +13371,9 @@
     "source_id": "lmarena",
     "raw": "Qwen3-VL-235B-A22B-Thinking",
     "eval_variant_id": "qwen3-vl-235b-a22b::high",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
+    "tier": "tier2_fuzzy",
+    "confidence": 1.0,
+    "review_required": true
   },
   {
     "source_id": "lmarena",
@@ -14177,6 +14225,14 @@
   },
   {
     "source_id": "artificial_analysis",
+    "raw": "Sarvam 105B (High)",
+    "eval_variant_id": "sarvam-sarvam-105b::high",
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
+  },
+  {
+    "source_id": "artificial_analysis",
     "raw": "Claude Sonnet 5.6 (Xhigh, Default Fallback)",
     "eval_variant_id": "claude-sonnet-5-6::xhigh",
     "tier": "tier1_rule",
@@ -14707,6 +14763,14 @@
     "source_id": "livebench",
     "raw": "inkling-2-small",
     "eval_variant_id": "inkling-2-small::default",
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
+  },
+  {
+    "source_id": "livebench",
+    "raw": "kimi-k3.2-flash",
+    "eval_variant_id": "kimi-k3-2-flash::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -15466,7 +15530,7 @@
   {
     "source_id": "epoch_ai",
     "raw": "Grok 4.20",
-    "eval_variant_id": "grok-4-20::default",
+    "eval_variant_id": "grok-4-20@2026-03-09::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -16418,7 +16482,7 @@
   {
     "source_id": "arc_prize",
     "raw": "Grok 4.20 (Reasoning)",
-    "eval_variant_id": "grok-4-20::high",
+    "eval_variant_id": "grok-4-20@2026-03-09::high",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -18449,14 +18513,6 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "claude-opus-5-6-max",
-    "eval_variant_id": "claude-opus-5-6::max",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
-  },
-  {
-    "source_id": "design_arena",
     "raw": "gpt-5.6-sol-xhigh",
     "eval_variant_id": "gpt-5-6-sol::xhigh",
     "tier": "tier1_rule",
@@ -18465,8 +18521,8 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "muse-glimmer-1.5",
-    "eval_variant_id": "muse-glimmer-1-5::default",
+    "raw": "claude-opus-5-6-max",
+    "eval_variant_id": "claude-opus-5-6::max",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -18477,6 +18533,14 @@
     "eval_variant_id": "deepseek-v4-1-flash@2026-12-14::default",
     "tier": "source_override",
     "confidence": 1.0,
+    "review_required": false
+  },
+  {
+    "source_id": "design_arena",
+    "raw": "muse-glimmer-1.5",
+    "eval_variant_id": "muse-glimmer-1-5::default",
+    "tier": "tier1_rule",
+    "confidence": 0.92,
     "review_required": false
   },
   {
@@ -18641,16 +18705,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "mimo-v2.5-pro",
-    "eval_variant_id": "mimo-v2-5-pro::default",
+    "raw": "kimi-k2.6",
+    "eval_variant_id": "kimi-k2-6::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "kimi-k2.6",
-    "eval_variant_id": "kimi-k2-6::default",
+    "raw": "mimo-v2.5-pro",
+    "eval_variant_id": "mimo-v2-5-pro::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -18689,16 +18753,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "kimi-k2.7-code",
-    "eval_variant_id": "kimi-k2-7-code::default",
+    "raw": "claude-haiku-5-5",
+    "eval_variant_id": "claude-haiku-5-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "claude-haiku-5-5",
-    "eval_variant_id": "claude-haiku-5-5::default",
+    "raw": "kimi-k2.7-code",
+    "eval_variant_id": "kimi-k2-7-code::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -18729,16 +18793,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "qwen4-35b-a3b",
-    "eval_variant_id": "qwen4-35b-a3b::default",
+    "raw": "gpt-5.6-luna",
+    "eval_variant_id": "gpt-5-6-luna::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "gpt-5.6-luna",
-    "eval_variant_id": "gpt-5-6-luna::default",
+    "raw": "qwen4-35b-a3b",
+    "eval_variant_id": "qwen4-35b-a3b::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -18753,16 +18817,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "kimi-k2.5",
-    "eval_variant_id": "kimi-k2-5::default",
+    "raw": "glm-5",
+    "eval_variant_id": "glm-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "glm-5",
-    "eval_variant_id": "glm-5::default",
+    "raw": "kimi-k2.5",
+    "eval_variant_id": "kimi-k2-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -18809,16 +18873,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "grok-4-20-beta-reasoning",
-    "eval_variant_id": "grok-4-20-reasoning-beta::default",
+    "raw": "glm-5v-turbo",
+    "eval_variant_id": "glm-5v-turbo::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "glm-5v-turbo",
-    "eval_variant_id": "glm-5v-turbo::default",
+    "raw": "grok-4-20-beta-reasoning",
+    "eval_variant_id": "grok-4-20-reasoning-beta::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -19257,16 +19321,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "qwen3-235b-a22b-instruct-2507",
-    "eval_variant_id": "qwen3-235b-a22b-instruct-2507::default",
+    "raw": "grok-3",
+    "eval_variant_id": "grok-3::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "grok-3",
-    "eval_variant_id": "grok-3::default",
+    "raw": "qwen3-235b-a22b-instruct-2507",
+    "eval_variant_id": "qwen3-235b-a22b-instruct-2507::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -19361,16 +19425,16 @@
   },
   {
     "source_id": "design_arena",
-    "raw": "gpt-4.1-nano",
-    "eval_variant_id": "gpt-4-1-nano::default",
+    "raw": "gpt-oss-120b",
+    "eval_variant_id": "gpt-oss-120b::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
   },
   {
     "source_id": "design_arena",
-    "raw": "gpt-oss-120b",
-    "eval_variant_id": "gpt-oss-120b::default",
+    "raw": "gpt-4.1-nano",
+    "eval_variant_id": "gpt-4-1-nano::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -19481,6 +19545,14 @@
   },
   {
     "source_id": "models_dev",
+    "raw": "minimax/MiniMax-M4",
+    "eval_variant_id": "minimax-m4::default",
+    "tier": "source_override",
+    "confidence": 1.0,
+    "review_required": false
+  },
+  {
+    "source_id": "models_dev",
     "raw": "zhipuai/glm-5.4",
     "eval_variant_id": "glm-5-4::default",
     "tier": "source_override",
@@ -19491,14 +19563,6 @@
     "source_id": "models_dev",
     "raw": "deepseek/deepseek-v4-flash",
     "eval_variant_id": "deepseek-v4-1-flash@2026-12-14::default",
-    "tier": "source_override",
-    "confidence": 1.0,
-    "review_required": false
-  },
-  {
-    "source_id": "models_dev",
-    "raw": "minimax/MiniMax-M4",
-    "eval_variant_id": "minimax-m4::default",
     "tier": "source_override",
     "confidence": 1.0,
     "review_required": false
