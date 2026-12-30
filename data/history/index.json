@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-12-30T12:18:31Z",
+  "updated_at": "2026-12-30T22:28:37Z",
   "snapshots": [
     {
       "date": "2026-12-25",
@@ -48,7 +48,7 @@
       "scoring_version": "2026-Q4-v3",
       "anchors_version": "2026-12-v3",
       "main_count": 37,
-      "model_count": 1015
+      "model_count": 1016
     }
   ]
 }

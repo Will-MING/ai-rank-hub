@@ -292,7 +292,7 @@
     "normalized_slug": "kimi-k2-thinking-turbo",
     "assigned_eval_variant_id": "kimi-k2-thinking-turbo::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "klingai-kling-v2-5-turbo-t2v",
+    "top_candidate": "klingai-kling-v2-5-turbo-i2v",
     "similarity": 0.3356
   },
   {
@@ -1120,8 +1120,8 @@
     "normalized_slug": "gemini-1-5-flash-001",
     "assigned_eval_variant_id": "gemini-1-5-flash-001::default",
     "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
+    "top_candidate": "paperinstruments-ultramarine-1-5-flash",
+    "similarity": 0.4516
   },
   {
     "source_id": "lmarena",
@@ -1136,8 +1136,8 @@
     "normalized_slug": "gemini-1-5-flash-002",
     "assigned_eval_variant_id": "gemini-1-5-flash-002::default",
     "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
+    "top_candidate": "paperinstruments-ultramarine-1-5-flash",
+    "similarity": 0.4516
   },
   {
     "source_id": "lmarena",
@@ -5081,6 +5081,19 @@
     "similarity": 0.6795
   },
   {
+    "source_id": "artificial_analysis",
+    "raw_model_name": "Xing4.1-flash",
+    "count": 2,
+    "metrics": [
+      "aa_intelligence_index"
+    ],
+    "normalized_slug": "xing4-1-flash",
+    "assigned_eval_variant_id": "xing4-1-flash::default",
+    "reason": "unmatched_new_model",
+    "top_candidate": "hy4-flash",
+    "similarity": 0.4432
+  },
+  {
     "source_id": "design_arena",
     "raw_model_name": "aescoder-4b",
     "count": 2,
@@ -6065,8 +6078,8 @@
     "normalized_slug": "gemini-1-5-flash-may-2024",
     "assigned_eval_variant_id": "gemini-1-5-flash-may-2024::default",
     "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
+    "top_candidate": "paperinstruments-ultramarine-1-5-flash",
+    "similarity": 0.4062
   },
   {
     "source_id": "epoch_ai",
@@ -6078,8 +6091,8 @@
     "normalized_slug": "gemini-1-5-flash-sep-2024",
     "assigned_eval_variant_id": "gemini-1-5-flash-sep-2024::default",
     "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
+    "top_candidate": "paperinstruments-ultramarine-1-5-flash",
+    "similarity": 0.4062
   },
   {
     "source_id": "epoch_ai",
@@ -7989,7 +8002,7 @@
     "normalized_slug": "laguna-m-1",
     "assigned_eval_variant_id": "laguna-m-1::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "runwayml-runway",
+    "top_candidate": "nova-micro",
     "similarity": 0.2
   },
   {
@@ -8411,7 +8424,7 @@
     "normalized_slug": "g9v3-39a5b",
     "assigned_eval_variant_id": "g9v3-39a5b::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "veo-3",
+    "top_candidate": "veo-3-fast",
     "similarity": 0.2
   },
   {
@@ -9945,6 +9958,17 @@
   },
   {
     "source_id": "artificial_analysis",
+    "raw_model_name": "Sarvam 105B (High)",
+    "count": 1,
+    "metrics": [],
+    "normalized_slug": "sarvam-105b",
+    "assigned_eval_variant_id": "sarvam-105b::high",
+    "reason": "tier2_candidate_below_auto_threshold",
+    "top_candidate": "sarvam-sarvam-105b",
+    "similarity": 0.8793
+  },
+  {
+    "source_id": "artificial_analysis",
     "raw_model_name": "Sarvam 30B (High)",
     "count": 1,
     "metrics": [],
@@ -10146,8 +10170,8 @@
     "normalized_slug": "muse-glimmer-1-5-30b",
     "assigned_eval_variant_id": "muse-glimmer-1-5-30b::xhigh",
     "reason": "unmatched_new_model",
-    "top_candidate": null,
-    "similarity": null
+    "top_candidate": "openuncensored-muse-glimmer-1-5-30b-uncensored",
+    "similarity": 0.6602
   },
   {
     "source_id": "epoch_ai",
