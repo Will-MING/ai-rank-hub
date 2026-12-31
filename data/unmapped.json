@@ -292,7 +292,7 @@
     "normalized_slug": "kimi-k2-thinking-turbo",
     "assigned_eval_variant_id": "kimi-k2-thinking-turbo::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "klingai-kling-v2-5-turbo-t2v",
+    "top_candidate": "klingai-kling-v2-5-turbo-i2v",
     "similarity": 0.3356
   },
   {
@@ -4118,20 +4118,6 @@
   },
   {
     "source_id": "opencompass",
-    "raw_model_name": "Doubao-Seed-2.1-Pro-0915 (high)",
-    "count": 3,
-    "metrics": [
-      "opencompass_cn_overall",
-      "opencompass_cn_reasoning"
-    ],
-    "normalized_slug": "doubao-seed-2-1-pro",
-    "assigned_eval_variant_id": "doubao-seed-2-1-pro@2026-09-15::high",
-    "reason": "unmatched_new_model",
-    "top_candidate": "seed-2-1-pro",
-    "similarity": 0.7871
-  },
-  {
-    "source_id": "opencompass",
     "raw_model_name": "Qwen3.8-Flash (xhigh)",
     "count": 3,
     "metrics": [
@@ -4988,6 +4974,58 @@
     "reason": "unmatched_new_model",
     "top_candidate": null,
     "similarity": null
+  },
+  {
+    "source_id": "artificial_analysis",
+    "raw_model_name": "Grok 5 (High)",
+    "count": 2,
+    "metrics": [
+      "aa_intelligence_index"
+    ],
+    "normalized_slug": "grok-5",
+    "assigned_eval_variant_id": "grok-5::high",
+    "reason": "unmatched_new_model",
+    "top_candidate": "grok-tts",
+    "similarity": 0.5238
+  },
+  {
+    "source_id": "artificial_analysis",
+    "raw_model_name": "Grok 5 (Low)",
+    "count": 2,
+    "metrics": [
+      "aa_intelligence_index"
+    ],
+    "normalized_slug": "grok-5",
+    "assigned_eval_variant_id": "grok-5::low",
+    "reason": "unmatched_new_model",
+    "top_candidate": "grok-tts",
+    "similarity": 0.5238
+  },
+  {
+    "source_id": "artificial_analysis",
+    "raw_model_name": "Grok 5 (Max)",
+    "count": 2,
+    "metrics": [
+      "aa_intelligence_index"
+    ],
+    "normalized_slug": "grok-5",
+    "assigned_eval_variant_id": "grok-5::max",
+    "reason": "unmatched_new_model",
+    "top_candidate": "grok-tts",
+    "similarity": 0.5238
+  },
+  {
+    "source_id": "artificial_analysis",
+    "raw_model_name": "Grok 5 (Medium)",
+    "count": 2,
+    "metrics": [
+      "aa_intelligence_index"
+    ],
+    "normalized_slug": "grok-5",
+    "assigned_eval_variant_id": "grok-5::medium",
+    "reason": "unmatched_new_model",
+    "top_candidate": "grok-tts",
+    "similarity": 0.5238
   },
   {
     "source_id": "artificial_analysis",
@@ -8002,7 +8040,7 @@
     "normalized_slug": "laguna-m-1",
     "assigned_eval_variant_id": "laguna-m-1::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "elorian-glimpse",
+    "top_candidate": "runwayml-runway",
     "similarity": 0.2
   },
   {
@@ -8270,7 +8308,7 @@
     "normalized_slug": "celeris-1",
     "assigned_eval_variant_id": "celeris-1::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "arlen-1",
+    "top_candidate": "particle-particle-1",
     "similarity": 0.4167
   },
   {
@@ -8424,7 +8462,7 @@
     "normalized_slug": "g9v3-39a5b",
     "assigned_eval_variant_id": "g9v3-39a5b::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "veo-3-fast",
+    "top_candidate": "veo-3",
     "similarity": 0.2
   },
   {
