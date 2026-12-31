@@ -292,7 +292,7 @@
     "normalized_slug": "kimi-k2-thinking-turbo",
     "assigned_eval_variant_id": "kimi-k2-thinking-turbo::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "klingai-kling-v2-5-turbo-i2v",
+    "top_candidate": "klingai-kling-v2-5-turbo-t2v",
     "similarity": 0.3356
   },
   {
@@ -1952,7 +1952,7 @@
     "normalized_slug": "hunyuan-turbos",
     "assigned_eval_variant_id": "hunyuan-turbos@2025-02-26::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "hyper-prism",
+    "top_candidate": "lynkr-lynkr-auto",
     "similarity": 0.2
   },
   {
@@ -1968,7 +1968,7 @@
     "normalized_slug": "hunyuan-turbos",
     "assigned_eval_variant_id": "hunyuan-turbos@2025-04-16::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "hyper-prism",
+    "top_candidate": "lynkr-lynkr-auto",
     "similarity": 0.2
   },
   {
@@ -8002,7 +8002,7 @@
     "normalized_slug": "laguna-m-1",
     "assigned_eval_variant_id": "laguna-m-1::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "nova-micro",
+    "top_candidate": "elorian-glimpse",
     "similarity": 0.2
   },
   {
@@ -8325,8 +8325,8 @@
     "normalized_slug": "dfs-flash1",
     "assigned_eval_variant_id": "dfs-flash1::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "fish-audio-s1",
-    "similarity": 0.2609
+    "top_candidate": "grok-code-fast-1",
+    "similarity": 0.2308
   },
   {
     "source_id": "artificial_analysis",
