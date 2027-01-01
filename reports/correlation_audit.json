@@ -47,8 +47,8 @@
       "metric_a": "design_arena_elo",
       "metric_b": "lmarena_webdev",
       "n_common": 86,
-      "spearman_rho": 0.8819,
-      "applied_rho": 0.8819,
+      "spearman_rho": 0.8818,
+      "applied_rho": 0.8818,
       "low_sample_fallback": false
     },
     {
@@ -62,6 +62,6 @@
       "low_sample_fallback": false
     }
   ],
-  "generated_at": "2026-12-31T22:13:07Z",
+  "generated_at": "2027-01-01T13:13:54Z",
   "warnings": []
 }
