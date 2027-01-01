@@ -292,7 +292,7 @@
     "normalized_slug": "kimi-k2-thinking-turbo",
     "assigned_eval_variant_id": "kimi-k2-thinking-turbo::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "klingai-kling-v2-5-turbo-i2v",
+    "top_candidate": "klingai-kling-v2-5-turbo-t2v",
     "similarity": 0.3356
   },
   {
@@ -1056,8 +1056,8 @@
     "normalized_slug": "ernie-5-1",
     "assigned_eval_variant_id": "ernie-5-1::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "azure-cognitive-services-gpt-5-1",
-    "similarity": 0.338
+    "top_candidate": "gpt-5-1",
+    "similarity": 0.5
   },
   {
     "source_id": "lmarena",
@@ -1952,7 +1952,7 @@
     "normalized_slug": "hunyuan-turbos",
     "assigned_eval_variant_id": "hunyuan-turbos@2025-02-26::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "hyper-prism",
+    "top_candidate": "lynkr-lynkr-auto",
     "similarity": 0.2
   },
   {
@@ -1968,7 +1968,7 @@
     "normalized_slug": "hunyuan-turbos",
     "assigned_eval_variant_id": "hunyuan-turbos@2025-04-16::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "hyper-prism",
+    "top_candidate": "lynkr-lynkr-auto",
     "similarity": 0.2
   },
   {
@@ -8040,7 +8040,7 @@
     "normalized_slug": "laguna-m-1",
     "assigned_eval_variant_id": "laguna-m-1::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "runwayml-runway",
+    "top_candidate": "nova-micro",
     "similarity": 0.2
   },
   {
@@ -8308,7 +8308,7 @@
     "normalized_slug": "celeris-1",
     "assigned_eval_variant_id": "celeris-1::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "arlen-1",
+    "top_candidate": "particle-particle-1",
     "similarity": 0.4167
   },
   {
@@ -9993,6 +9993,17 @@
     "reason": "unmatched_new_model",
     "top_candidate": "inclusionai-ling-flash-2-0",
     "similarity": 0.575
+  },
+  {
+    "source_id": "artificial_analysis",
+    "raw_model_name": "Sarvam 105B (High)",
+    "count": 1,
+    "metrics": [],
+    "normalized_slug": "sarvam-105b",
+    "assigned_eval_variant_id": "sarvam-105b::high",
+    "reason": "tier2_candidate_below_auto_threshold",
+    "top_candidate": "sarvam-sarvam-105b",
+    "similarity": 0.8793
   },
   {
     "source_id": "artificial_analysis",
