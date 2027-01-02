@@ -1056,8 +1056,8 @@
     "normalized_slug": "ernie-5-1",
     "assigned_eval_variant_id": "ernie-5-1::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "gpt-5-1",
-    "similarity": 0.5
+    "top_candidate": "azure-cognitive-services-gpt-5-1",
+    "similarity": 0.338
   },
   {
     "source_id": "lmarena",
@@ -1712,8 +1712,8 @@
     "normalized_slug": "granite-4-0-h-small",
     "assigned_eval_variant_id": "granite-4-0-h-small::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "cohere-embed-v-4-0",
-    "similarity": 0.2872
+    "top_candidate": "ibm-granite-granite-4-0-h-micro",
+    "similarity": 0.5857
   },
   {
     "source_id": "lmarena",
@@ -8308,7 +8308,7 @@
     "normalized_slug": "celeris-1",
     "assigned_eval_variant_id": "celeris-1::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "particle-particle-1",
+    "top_candidate": "arlen-1",
     "similarity": 0.4167
   },
   {
@@ -8462,7 +8462,7 @@
     "normalized_slug": "g9v3-39a5b",
     "assigned_eval_variant_id": "g9v3-39a5b::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "veo-3-fast",
+    "top_candidate": "veo-3",
     "similarity": 0.2
   },
   {
@@ -8649,8 +8649,8 @@
     "normalized_slug": "granite-4-0-350m",
     "assigned_eval_variant_id": "granite-4-0-350m::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "cohere-embed-v-4-0",
-    "similarity": 0.3193
+    "top_candidate": "ibm-granite-granite-4-0-h-micro",
+    "similarity": 0.4909
   },
   {
     "source_id": "artificial_analysis",
@@ -8671,8 +8671,8 @@
     "normalized_slug": "granite-4-0-h-350m",
     "assigned_eval_variant_id": "granite-4-0-h-350m::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "cohere-embed-v-4-0",
-    "similarity": 0.3194
+    "top_candidate": "ibm-granite-granite-4-0-h-micro",
+    "similarity": 0.5918
   },
   {
     "source_id": "artificial_analysis",
@@ -8682,8 +8682,8 @@
     "normalized_slug": "granite-4-0-h-small",
     "assigned_eval_variant_id": "granite-4-0-h-small::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "cohere-embed-v-4-0",
-    "similarity": 0.2872
+    "top_candidate": "ibm-granite-granite-4-0-h-micro",
+    "similarity": 0.5857
   },
   {
     "source_id": "artificial_analysis",
@@ -8693,8 +8693,8 @@
     "normalized_slug": "granite-4-0-micro",
     "assigned_eval_variant_id": "granite-4-0-micro::default",
     "reason": "unmatched_new_model",
-    "top_candidate": "cohere-embed-v-4-0",
-    "similarity": 0.3143
+    "top_candidate": "ibm-granite-granite-4-0-h-micro",
+    "similarity": 0.6875
   },
   {
     "source_id": "artificial_analysis",
@@ -9993,17 +9993,6 @@
     "reason": "unmatched_new_model",
     "top_candidate": "inclusionai-ling-flash-2-0",
     "similarity": 0.575
-  },
-  {
-    "source_id": "artificial_analysis",
-    "raw_model_name": "Sarvam 105B (High)",
-    "count": 1,
-    "metrics": [],
-    "normalized_slug": "sarvam-105b",
-    "assigned_eval_variant_id": "sarvam-105b::high",
-    "reason": "tier2_candidate_below_auto_threshold",
-    "top_candidate": "sarvam-sarvam-105b",
-    "similarity": 0.8793
   },
   {
     "source_id": "artificial_analysis",

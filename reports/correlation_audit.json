@@ -46,9 +46,9 @@
       "correlation_group": "arena_web",
       "metric_a": "design_arena_elo",
       "metric_b": "lmarena_webdev",
-      "n_common": 87,
-      "spearman_rho": 0.8847,
-      "applied_rho": 0.8847,
+      "n_common": 86,
+      "spearman_rho": 0.8815,
+      "applied_rho": 0.8815,
       "low_sample_fallback": false
     },
     {
@@ -62,6 +62,6 @@
       "low_sample_fallback": false
     }
   ],
-  "generated_at": "2027-01-01T22:28:02Z",
+  "generated_at": "2027-01-02T11:46:23Z",
   "warnings": []
 }

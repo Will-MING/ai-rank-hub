@@ -11,9 +11,9 @@
     "source_id": "lmarena",
     "raw": "Claude Opus 4.6 (High)",
     "eval_variant_id": "claude-opus-4-6::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -51,9 +51,9 @@
     "source_id": "lmarena",
     "raw": "Claude Opus 4.6",
     "eval_variant_id": "claude-opus-4-6::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -395,9 +395,9 @@
     "source_id": "lmarena",
     "raw": "GPT-5.1 (High)",
     "eval_variant_id": "gpt-5-1::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -531,9 +531,9 @@
     "source_id": "lmarena",
     "raw": "GPT-5.1",
     "eval_variant_id": "gpt-5-1::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -563,9 +563,9 @@
     "source_id": "lmarena",
     "raw": "GPT-5 (High)",
     "eval_variant_id": "gpt-5::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -611,9 +611,9 @@
     "source_id": "lmarena",
     "raw": "Grok 4.1 Fast (Reasoning)",
     "eval_variant_id": "grok-4-1-fast::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -643,9 +643,9 @@
     "source_id": "lmarena",
     "raw": "DeepSeek-V3.2",
     "eval_variant_id": "deepseek-v3-2::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -667,9 +667,9 @@
     "source_id": "lmarena",
     "raw": "DeepSeek-V3.2 (Thinking)",
     "eval_variant_id": "deepseek-v3-2::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -827,9 +827,9 @@
     "source_id": "lmarena",
     "raw": "Qwen3-VL-235B-A22B-Thinking",
     "eval_variant_id": "qwen3-vl-235b-a22b::high",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
+    "tier": "tier2_fuzzy",
+    "confidence": 1.0,
+    "review_required": true
   },
   {
     "source_id": "lmarena",
@@ -867,9 +867,9 @@
     "source_id": "lmarena",
     "raw": "GPT-5 mini (High)",
     "eval_variant_id": "gpt-5-mini::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -1067,9 +1067,9 @@
     "source_id": "lmarena",
     "raw": "GPT-5 nano (High)",
     "eval_variant_id": "gpt-5-nano::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -1123,9 +1123,9 @@
     "source_id": "lmarena",
     "raw": "Llama 3.3 70B Instruct",
     "eval_variant_id": "llama-3-3-70b-instruct::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -1267,9 +1267,9 @@
     "source_id": "lmarena",
     "raw": "Claude Opus 4.6 (High)",
     "eval_variant_id": "claude-opus-4-6::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -1283,9 +1283,9 @@
     "source_id": "lmarena",
     "raw": "Claude Opus 4.6",
     "eval_variant_id": "claude-opus-4-6::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -1739,9 +1739,9 @@
     "source_id": "lmarena",
     "raw": "GPT-5.1 (High)",
     "eval_variant_id": "gpt-5-1::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -1843,17 +1843,17 @@
     "source_id": "lmarena",
     "raw": "DeepSeek-V3.2 (Thinking)",
     "eval_variant_id": "deepseek-v3-2::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
     "raw": "GPT-5.1",
     "eval_variant_id": "gpt-5-1::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -1883,17 +1883,17 @@
     "source_id": "lmarena",
     "raw": "GPT-5 (High)",
     "eval_variant_id": "gpt-5::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
     "raw": "DeepSeek-V3.2",
     "eval_variant_id": "deepseek-v3-2::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -1931,9 +1931,9 @@
     "source_id": "lmarena",
     "raw": "Grok 4.1 Fast (Reasoning)",
     "eval_variant_id": "grok-4-1-fast::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -2019,9 +2019,9 @@
     "source_id": "lmarena",
     "raw": "Qwen3-VL-235B-A22B-Thinking",
     "eval_variant_id": "qwen3-vl-235b-a22b::high",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
+    "tier": "tier2_fuzzy",
+    "confidence": 1.0,
+    "review_required": true
   },
   {
     "source_id": "lmarena",
@@ -2147,9 +2147,9 @@
     "source_id": "lmarena",
     "raw": "GPT-5 mini (High)",
     "eval_variant_id": "gpt-5-mini::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -2299,9 +2299,9 @@
     "source_id": "lmarena",
     "raw": "GPT-5 nano (High)",
     "eval_variant_id": "gpt-5-nano::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -2395,9 +2395,9 @@
     "source_id": "lmarena",
     "raw": "Llama 3.3 70B Instruct",
     "eval_variant_id": "llama-3-3-70b-instruct::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -2515,9 +2515,9 @@
     "source_id": "lmarena",
     "raw": "Claude Opus 4.6 (High)",
     "eval_variant_id": "claude-opus-4-6::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -2547,9 +2547,9 @@
     "source_id": "lmarena",
     "raw": "Claude Opus 4.6",
     "eval_variant_id": "claude-opus-4-6::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -2851,9 +2851,9 @@
     "source_id": "lmarena",
     "raw": "GPT-5.1 (High)",
     "eval_variant_id": "gpt-5-1::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -3019,9 +3019,9 @@
     "source_id": "lmarena",
     "raw": "GPT-5 (High)",
     "eval_variant_id": "gpt-5::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -3051,9 +3051,9 @@
     "source_id": "lmarena",
     "raw": "DeepSeek-V3.2 (Thinking)",
     "eval_variant_id": "deepseek-v3-2::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -3091,9 +3091,9 @@
     "source_id": "lmarena",
     "raw": "DeepSeek-V3.2",
     "eval_variant_id": "deepseek-v3-2::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -3131,9 +3131,9 @@
     "source_id": "lmarena",
     "raw": "GPT-5.1",
     "eval_variant_id": "gpt-5-1::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -3163,9 +3163,9 @@
     "source_id": "lmarena",
     "raw": "Grok 4.1 Fast (Reasoning)",
     "eval_variant_id": "grok-4-1-fast::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -3267,9 +3267,9 @@
     "source_id": "lmarena",
     "raw": "GPT-5 mini (High)",
     "eval_variant_id": "gpt-5-mini::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -3315,9 +3315,9 @@
     "source_id": "lmarena",
     "raw": "Qwen3-VL-235B-A22B-Thinking",
     "eval_variant_id": "qwen3-vl-235b-a22b::high",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
+    "tier": "tier2_fuzzy",
+    "confidence": 1.0,
+    "review_required": true
   },
   {
     "source_id": "lmarena",
@@ -3531,9 +3531,9 @@
     "source_id": "lmarena",
     "raw": "GPT-5 nano (High)",
     "eval_variant_id": "gpt-5-nano::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -3587,9 +3587,9 @@
     "source_id": "lmarena",
     "raw": "Llama 3.3 70B Instruct",
     "eval_variant_id": "llama-3-3-70b-instruct::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -3747,9 +3747,9 @@
     "source_id": "lmarena",
     "raw": "Claude Opus 4.6 (High)",
     "eval_variant_id": "claude-opus-4-6::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -3763,9 +3763,9 @@
     "source_id": "lmarena",
     "raw": "Claude Opus 4.6",
     "eval_variant_id": "claude-opus-4-6::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -4043,9 +4043,9 @@
     "source_id": "lmarena",
     "raw": "GPT-5.1 (High)",
     "eval_variant_id": "gpt-5-1::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -4259,9 +4259,9 @@
     "source_id": "lmarena",
     "raw": "GPT-5.1",
     "eval_variant_id": "gpt-5-1::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -4355,17 +4355,17 @@
     "source_id": "lmarena",
     "raw": "Grok 4.1 Fast (Reasoning)",
     "eval_variant_id": "grok-4-1-fast::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
     "raw": "DeepSeek-V3.2",
     "eval_variant_id": "deepseek-v3-2::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -4387,17 +4387,17 @@
     "source_id": "lmarena",
     "raw": "GPT-5 (High)",
     "eval_variant_id": "gpt-5::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
     "raw": "DeepSeek-V3.2 (Thinking)",
     "eval_variant_id": "deepseek-v3-2::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -4539,9 +4539,9 @@
     "source_id": "lmarena",
     "raw": "Qwen3-VL-235B-A22B-Thinking",
     "eval_variant_id": "qwen3-vl-235b-a22b::high",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
+    "tier": "tier2_fuzzy",
+    "confidence": 1.0,
+    "review_required": true
   },
   {
     "source_id": "lmarena",
@@ -4611,9 +4611,9 @@
     "source_id": "lmarena",
     "raw": "GPT-5 mini (High)",
     "eval_variant_id": "gpt-5-mini::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -4699,9 +4699,9 @@
     "source_id": "lmarena",
     "raw": "GPT-5 nano (High)",
     "eval_variant_id": "gpt-5-nano::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -4859,9 +4859,9 @@
     "source_id": "lmarena",
     "raw": "Llama 3.3 70B Instruct",
     "eval_variant_id": "llama-3-3-70b-instruct::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -5171,9 +5171,9 @@
     "source_id": "lmarena",
     "raw": "Claude Opus 4.6 (High)",
     "eval_variant_id": "claude-opus-4-6::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -5203,9 +5203,9 @@
     "source_id": "lmarena",
     "raw": "Claude Opus 4.6",
     "eval_variant_id": "claude-opus-4-6::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -5379,9 +5379,9 @@
     "source_id": "lmarena",
     "raw": "GPT-5 (Medium)",
     "eval_variant_id": "gpt-5::medium",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -5427,9 +5427,9 @@
     "source_id": "lmarena",
     "raw": "GPT-5.1 (Medium)",
     "eval_variant_id": "gpt-5-1::medium",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -5475,9 +5475,9 @@
     "source_id": "lmarena",
     "raw": "DeepSeek-V3.2 (Thinking)",
     "eval_variant_id": "deepseek-v3-2::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -5499,9 +5499,9 @@
     "source_id": "lmarena",
     "raw": "GPT-5.1",
     "eval_variant_id": "gpt-5-1::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -5515,17 +5515,17 @@
     "source_id": "lmarena",
     "raw": "GPT-5.2-Codex",
     "eval_variant_id": "gpt-5-2-codex::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
     "raw": "GPT-5.1-Codex",
     "eval_variant_id": "gpt-5-1-codex::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -5547,9 +5547,9 @@
     "source_id": "lmarena",
     "raw": "DeepSeek-V3.2",
     "eval_variant_id": "deepseek-v3-2::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -5603,17 +5603,17 @@
     "source_id": "lmarena",
     "raw": "GPT-5.1-Codex-Mini",
     "eval_variant_id": "gpt-5-1-codex-mini::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
     "raw": "Grok 4.1 Fast (Reasoning)",
     "eval_variant_id": "grok-4-1-fast::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -7547,9 +7547,9 @@
     "source_id": "epoch_ai",
     "raw": "Claude Opus 4.6",
     "eval_variant_id": "claude-opus-4-6::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "epoch_ai",
@@ -7634,7 +7634,7 @@
   {
     "source_id": "epoch_ai",
     "raw": "Grok 4.20",
-    "eval_variant_id": "grok-4-20@2026-03-09::default",
+    "eval_variant_id": "grok-4-20::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -7675,9 +7675,9 @@
     "source_id": "epoch_ai",
     "raw": "GPT-5.1",
     "eval_variant_id": "gpt-5-1::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "epoch_ai",
@@ -7707,9 +7707,9 @@
     "source_id": "epoch_ai",
     "raw": "GPT-5",
     "eval_variant_id": "gpt-5::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "epoch_ai",
@@ -7795,17 +7795,17 @@
     "source_id": "epoch_ai",
     "raw": "DeepSeek-V3.2",
     "eval_variant_id": "deepseek-v3-2::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "epoch_ai",
     "raw": "GPT-5 mini",
     "eval_variant_id": "gpt-5-mini::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "epoch_ai",
@@ -7890,7 +7890,7 @@
   {
     "source_id": "epoch_ai",
     "raw": "Claude Haiku 4.5",
-    "eval_variant_id": "claude-haiku-4-5@2025-10-01::default",
+    "eval_variant_id": "claude-haiku-4-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -7955,9 +7955,9 @@
     "source_id": "epoch_ai",
     "raw": "GPT-5 nano",
     "eval_variant_id": "gpt-5-nano::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "epoch_ai",
@@ -8819,9 +8819,9 @@
     "source_id": "epoch_ai",
     "raw": "claude-opus-4-6_max",
     "eval_variant_id": "claude-opus-4-6::max",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "epoch_ai",
@@ -9059,97 +9059,97 @@
     "source_id": "arc_prize",
     "raw": "GPT-5 (High)",
     "eval_variant_id": "gpt-5::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5 (Medium)",
     "eval_variant_id": "gpt-5::medium",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5 (Low)",
     "eval_variant_id": "gpt-5::low",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5 (Minimal)",
     "eval_variant_id": "gpt-5::minimal",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5 Mini (High)",
     "eval_variant_id": "gpt-5-mini::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5 Mini (Medium)",
     "eval_variant_id": "gpt-5-mini::medium",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5 Mini (Low)",
     "eval_variant_id": "gpt-5-mini::low",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5 Mini (Minimal)",
     "eval_variant_id": "gpt-5-mini::minimal",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5 Nano (High)",
     "eval_variant_id": "gpt-5-nano::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5 Nano (Medium)",
     "eval_variant_id": "gpt-5-nano::medium",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5 Nano (Low)",
     "eval_variant_id": "gpt-5-nano::low",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5 Nano (Minimal)",
     "eval_variant_id": "gpt-5-nano::minimal",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
@@ -9202,7 +9202,7 @@
   {
     "source_id": "arc_prize",
     "raw": "Claude Haiku 4.5",
-    "eval_variant_id": "claude-haiku-4-5@2025-10-01::default",
+    "eval_variant_id": "claude-haiku-4-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -9210,7 +9210,7 @@
   {
     "source_id": "arc_prize",
     "raw": "Claude Haiku 4.5 (Thinking 1K)",
-    "eval_variant_id": "claude-haiku-4-5@2025-10-01::high",
+    "eval_variant_id": "claude-haiku-4-5::high",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -9218,7 +9218,7 @@
   {
     "source_id": "arc_prize",
     "raw": "Claude Haiku 4.5 (Thinking 8K)",
-    "eval_variant_id": "claude-haiku-4-5@2025-10-01::high",
+    "eval_variant_id": "claude-haiku-4-5::high",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -9226,7 +9226,7 @@
   {
     "source_id": "arc_prize",
     "raw": "Claude Haiku 4.5 (Thinking 16K)",
-    "eval_variant_id": "claude-haiku-4-5@2025-10-01::high",
+    "eval_variant_id": "claude-haiku-4-5::high",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -9234,7 +9234,7 @@
   {
     "source_id": "arc_prize",
     "raw": "Claude Haiku 4.5 (Thinking 32K)",
-    "eval_variant_id": "claude-haiku-4-5@2025-10-01::high",
+    "eval_variant_id": "claude-haiku-4-5::high",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -9243,33 +9243,33 @@
     "source_id": "arc_prize",
     "raw": "GPT-5.1 (Thinking, None)",
     "eval_variant_id": "gpt-5-1::non-thinking",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5.1 (Thinking, Low)",
     "eval_variant_id": "gpt-5-1::low",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5.1 (Thinking, Medium)",
     "eval_variant_id": "gpt-5-1::medium",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5.1 (Thinking, High)",
     "eval_variant_id": "gpt-5-1::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
@@ -9362,7 +9362,7 @@
   {
     "source_id": "arc_prize",
     "raw": "Grok 4.20 (Reasoning)",
-    "eval_variant_id": "grok-4-20@2026-03-09::high",
+    "eval_variant_id": "grok-4-20::high",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -9371,33 +9371,33 @@
     "source_id": "arc_prize",
     "raw": "Claude Opus 4.6 (120K, Low)",
     "eval_variant_id": "claude-opus-4-6::low",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "Claude Opus 4.6 (120K, Medium)",
     "eval_variant_id": "claude-opus-4-6::medium",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "Claude Opus 4.6 (120K, High)",
     "eval_variant_id": "claude-opus-4-6::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "Claude Opus 4.6 (120K, Max)",
     "eval_variant_id": "claude-opus-4-6::max",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
@@ -9459,9 +9459,9 @@
     "source_id": "arc_prize",
     "raw": "DeepSeek V3.2",
     "eval_variant_id": "deepseek-v3-2::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
@@ -10635,9 +10635,9 @@
     "source_id": "arc_prize",
     "raw": "Claude Opus 4.6 (Max)",
     "eval_variant_id": "claude-opus-4-6::max",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
@@ -11611,17 +11611,17 @@
     "source_id": "design_arena",
     "raw": "claude-opus-4-6",
     "eval_variant_id": "claude-opus-4-6::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
     "raw": "claude-opus-4-6-thinking",
     "eval_variant_id": "claude-opus-4-6::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
@@ -11963,9 +11963,9 @@
     "source_id": "design_arena",
     "raw": "gpt-5.1-high",
     "eval_variant_id": "gpt-5-1::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
@@ -11979,25 +11979,25 @@
     "source_id": "design_arena",
     "raw": "gpt-5",
     "eval_variant_id": "gpt-5::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
     "raw": "gpt-5-high",
     "eval_variant_id": "gpt-5::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
     "raw": "gpt-5.1-medium",
     "eval_variant_id": "gpt-5-1::medium",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
@@ -12027,9 +12027,9 @@
     "source_id": "design_arena",
     "raw": "gpt-5.1-low",
     "eval_variant_id": "gpt-5-1::low",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
@@ -12051,9 +12051,9 @@
     "source_id": "design_arena",
     "raw": "gpt-5.1-codex",
     "eval_variant_id": "gpt-5-1-codex::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
@@ -12083,9 +12083,9 @@
     "source_id": "design_arena",
     "raw": "gpt-5.3-codex",
     "eval_variant_id": "gpt-5-3-codex::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
@@ -12139,14 +12139,14 @@
     "source_id": "design_arena",
     "raw": "gpt-5-mini",
     "eval_variant_id": "gpt-5-mini::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
     "raw": "claude-haiku-4-5",
-    "eval_variant_id": "claude-haiku-4-5@2025-10-01::default",
+    "eval_variant_id": "claude-haiku-4-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -12195,9 +12195,9 @@
     "source_id": "design_arena",
     "raw": "gpt-5.1-codex-mini",
     "eval_variant_id": "gpt-5-1-codex-mini::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
@@ -12211,25 +12211,25 @@
     "source_id": "design_arena",
     "raw": "grok-4-1-fast-non-reasoning",
     "eval_variant_id": "grok-4-1-fast::non-thinking",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
     "raw": "grok-4-1-fast-reasoning",
     "eval_variant_id": "grok-4-1-fast-reasoning::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
     "raw": "gpt-5-nano",
     "eval_variant_id": "gpt-5-nano::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
@@ -12555,9 +12555,9 @@
     "source_id": "lmarena",
     "raw": "Claude Opus 4.6 (High)",
     "eval_variant_id": "claude-opus-4-6::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -12595,9 +12595,9 @@
     "source_id": "lmarena",
     "raw": "Claude Opus 4.6",
     "eval_variant_id": "claude-opus-4-6::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -12939,9 +12939,9 @@
     "source_id": "lmarena",
     "raw": "GPT-5.1 (High)",
     "eval_variant_id": "gpt-5-1::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -13075,9 +13075,9 @@
     "source_id": "lmarena",
     "raw": "GPT-5.1",
     "eval_variant_id": "gpt-5-1::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -13107,9 +13107,9 @@
     "source_id": "lmarena",
     "raw": "GPT-5 (High)",
     "eval_variant_id": "gpt-5::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -13155,9 +13155,9 @@
     "source_id": "lmarena",
     "raw": "Grok 4.1 Fast (Reasoning)",
     "eval_variant_id": "grok-4-1-fast::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -13187,9 +13187,9 @@
     "source_id": "lmarena",
     "raw": "DeepSeek-V3.2",
     "eval_variant_id": "deepseek-v3-2::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -13211,9 +13211,9 @@
     "source_id": "lmarena",
     "raw": "DeepSeek-V3.2 (Thinking)",
     "eval_variant_id": "deepseek-v3-2::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -13371,9 +13371,9 @@
     "source_id": "lmarena",
     "raw": "Qwen3-VL-235B-A22B-Thinking",
     "eval_variant_id": "qwen3-vl-235b-a22b::high",
-    "tier": "tier1_rule",
-    "confidence": 0.92,
-    "review_required": false
+    "tier": "tier2_fuzzy",
+    "confidence": 1.0,
+    "review_required": true
   },
   {
     "source_id": "lmarena",
@@ -13411,9 +13411,9 @@
     "source_id": "lmarena",
     "raw": "GPT-5 mini (High)",
     "eval_variant_id": "gpt-5-mini::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -13611,9 +13611,9 @@
     "source_id": "lmarena",
     "raw": "GPT-5 nano (High)",
     "eval_variant_id": "gpt-5-nano::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -13667,9 +13667,9 @@
     "source_id": "lmarena",
     "raw": "Llama 3.3 70B Instruct",
     "eval_variant_id": "llama-3-3-70b-instruct::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -13875,41 +13875,41 @@
     "source_id": "lmarena",
     "raw": "GPT-5 (Medium)",
     "eval_variant_id": "gpt-5::medium",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
     "raw": "GPT-5.1 (Medium)",
     "eval_variant_id": "gpt-5-1::medium",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
     "raw": "GPT-5.2-Codex",
     "eval_variant_id": "gpt-5-2-codex::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
     "raw": "GPT-5.1-Codex",
     "eval_variant_id": "gpt-5-1-codex::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
     "raw": "GPT-5.1-Codex-Mini",
     "eval_variant_id": "gpt-5-1-codex-mini::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "lmarena",
@@ -14209,6 +14209,14 @@
   },
   {
     "source_id": "artificial_analysis",
+    "raw": "Sarvam 105B (High)",
+    "eval_variant_id": "sarvam-sarvam-105b::high",
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
+  },
+  {
+    "source_id": "artificial_analysis",
     "raw": "Claude Sonnet 5.6 (Xhigh, Default Fallback)",
     "eval_variant_id": "claude-sonnet-5-6::xhigh",
     "tier": "tier1_rule",
@@ -14251,9 +14259,9 @@
     "source_id": "artificial_analysis",
     "raw": "GPT-5.3 Codex (Xhigh)",
     "eval_variant_id": "gpt-5-3-codex::xhigh",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "artificial_analysis",
@@ -15419,9 +15427,9 @@
     "source_id": "epoch_ai",
     "raw": "Claude Opus 4.6",
     "eval_variant_id": "claude-opus-4-6::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "epoch_ai",
@@ -15506,7 +15514,7 @@
   {
     "source_id": "epoch_ai",
     "raw": "Grok 4.20",
-    "eval_variant_id": "grok-4-20@2026-03-09::default",
+    "eval_variant_id": "grok-4-20::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -15547,9 +15555,9 @@
     "source_id": "epoch_ai",
     "raw": "GPT-5.1",
     "eval_variant_id": "gpt-5-1::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "epoch_ai",
@@ -15579,9 +15587,9 @@
     "source_id": "epoch_ai",
     "raw": "GPT-5",
     "eval_variant_id": "gpt-5::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "epoch_ai",
@@ -15667,17 +15675,17 @@
     "source_id": "epoch_ai",
     "raw": "DeepSeek-V3.2",
     "eval_variant_id": "deepseek-v3-2::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "epoch_ai",
     "raw": "GPT-5 mini",
     "eval_variant_id": "gpt-5-mini::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "epoch_ai",
@@ -15762,7 +15770,7 @@
   {
     "source_id": "epoch_ai",
     "raw": "Claude Haiku 4.5",
-    "eval_variant_id": "claude-haiku-4-5@2025-10-01::default",
+    "eval_variant_id": "claude-haiku-4-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -15827,9 +15835,9 @@
     "source_id": "epoch_ai",
     "raw": "GPT-5 nano",
     "eval_variant_id": "gpt-5-nano::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "epoch_ai",
@@ -16155,97 +16163,97 @@
     "source_id": "arc_prize",
     "raw": "GPT-5 (High)",
     "eval_variant_id": "gpt-5::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5 (Medium)",
     "eval_variant_id": "gpt-5::medium",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5 (Low)",
     "eval_variant_id": "gpt-5::low",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5 (Minimal)",
     "eval_variant_id": "gpt-5::minimal",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5 Mini (High)",
     "eval_variant_id": "gpt-5-mini::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5 Mini (Medium)",
     "eval_variant_id": "gpt-5-mini::medium",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5 Mini (Low)",
     "eval_variant_id": "gpt-5-mini::low",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5 Mini (Minimal)",
     "eval_variant_id": "gpt-5-mini::minimal",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5 Nano (High)",
     "eval_variant_id": "gpt-5-nano::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5 Nano (Medium)",
     "eval_variant_id": "gpt-5-nano::medium",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5 Nano (Low)",
     "eval_variant_id": "gpt-5-nano::low",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5 Nano (Minimal)",
     "eval_variant_id": "gpt-5-nano::minimal",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
@@ -16298,7 +16306,7 @@
   {
     "source_id": "arc_prize",
     "raw": "Claude Haiku 4.5",
-    "eval_variant_id": "claude-haiku-4-5@2025-10-01::default",
+    "eval_variant_id": "claude-haiku-4-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -16306,7 +16314,7 @@
   {
     "source_id": "arc_prize",
     "raw": "Claude Haiku 4.5 (Thinking 1K)",
-    "eval_variant_id": "claude-haiku-4-5@2025-10-01::high",
+    "eval_variant_id": "claude-haiku-4-5::high",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -16314,7 +16322,7 @@
   {
     "source_id": "arc_prize",
     "raw": "Claude Haiku 4.5 (Thinking 8K)",
-    "eval_variant_id": "claude-haiku-4-5@2025-10-01::high",
+    "eval_variant_id": "claude-haiku-4-5::high",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -16322,7 +16330,7 @@
   {
     "source_id": "arc_prize",
     "raw": "Claude Haiku 4.5 (Thinking 16K)",
-    "eval_variant_id": "claude-haiku-4-5@2025-10-01::high",
+    "eval_variant_id": "claude-haiku-4-5::high",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -16330,7 +16338,7 @@
   {
     "source_id": "arc_prize",
     "raw": "Claude Haiku 4.5 (Thinking 32K)",
-    "eval_variant_id": "claude-haiku-4-5@2025-10-01::high",
+    "eval_variant_id": "claude-haiku-4-5::high",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -16339,33 +16347,33 @@
     "source_id": "arc_prize",
     "raw": "GPT-5.1 (Thinking, None)",
     "eval_variant_id": "gpt-5-1::non-thinking",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5.1 (Thinking, Low)",
     "eval_variant_id": "gpt-5-1::low",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5.1 (Thinking, Medium)",
     "eval_variant_id": "gpt-5-1::medium",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "GPT-5.1 (Thinking, High)",
     "eval_variant_id": "gpt-5-1::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
@@ -16458,7 +16466,7 @@
   {
     "source_id": "arc_prize",
     "raw": "Grok 4.20 (Reasoning)",
-    "eval_variant_id": "grok-4-20@2026-03-09::high",
+    "eval_variant_id": "grok-4-20::high",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -16467,33 +16475,33 @@
     "source_id": "arc_prize",
     "raw": "Claude Opus 4.6 (120K, Low)",
     "eval_variant_id": "claude-opus-4-6::low",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "Claude Opus 4.6 (120K, Medium)",
     "eval_variant_id": "claude-opus-4-6::medium",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "Claude Opus 4.6 (120K, High)",
     "eval_variant_id": "claude-opus-4-6::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
     "raw": "Claude Opus 4.6 (120K, Max)",
     "eval_variant_id": "claude-opus-4-6::max",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
@@ -16555,9 +16563,9 @@
     "source_id": "arc_prize",
     "raw": "DeepSeek V3.2",
     "eval_variant_id": "deepseek-v3-2::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
@@ -17731,9 +17739,9 @@
     "source_id": "arc_prize",
     "raw": "Claude Opus 4.6 (Max)",
     "eval_variant_id": "claude-opus-4-6::max",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "arc_prize",
@@ -18627,17 +18635,17 @@
     "source_id": "design_arena",
     "raw": "claude-opus-4-6",
     "eval_variant_id": "claude-opus-4-6::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
     "raw": "claude-opus-4-6-thinking",
     "eval_variant_id": "claude-opus-4-6::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
@@ -18979,9 +18987,9 @@
     "source_id": "design_arena",
     "raw": "gpt-5.1-high",
     "eval_variant_id": "gpt-5-1::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
@@ -18995,25 +19003,25 @@
     "source_id": "design_arena",
     "raw": "gpt-5",
     "eval_variant_id": "gpt-5::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
     "raw": "gpt-5-high",
     "eval_variant_id": "gpt-5::high",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
     "raw": "gpt-5.1-medium",
     "eval_variant_id": "gpt-5-1::medium",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
@@ -19043,9 +19051,9 @@
     "source_id": "design_arena",
     "raw": "gpt-5.1-low",
     "eval_variant_id": "gpt-5-1::low",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
@@ -19067,9 +19075,9 @@
     "source_id": "design_arena",
     "raw": "gpt-5.1-codex",
     "eval_variant_id": "gpt-5-1-codex::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
@@ -19099,9 +19107,9 @@
     "source_id": "design_arena",
     "raw": "gpt-5.3-codex",
     "eval_variant_id": "gpt-5-3-codex::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
@@ -19155,14 +19163,14 @@
     "source_id": "design_arena",
     "raw": "gpt-5-mini",
     "eval_variant_id": "gpt-5-mini::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
     "raw": "claude-haiku-4-5",
-    "eval_variant_id": "claude-haiku-4-5@2025-10-01::default",
+    "eval_variant_id": "claude-haiku-4-5::default",
     "tier": "tier1_rule",
     "confidence": 0.92,
     "review_required": false
@@ -19211,9 +19219,9 @@
     "source_id": "design_arena",
     "raw": "gpt-5.1-codex-mini",
     "eval_variant_id": "gpt-5-1-codex-mini::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
@@ -19227,25 +19235,25 @@
     "source_id": "design_arena",
     "raw": "grok-4-1-fast-non-reasoning",
     "eval_variant_id": "grok-4-1-fast::non-thinking",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
     "raw": "grok-4-1-fast-reasoning",
     "eval_variant_id": "grok-4-1-fast-reasoning::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
     "raw": "gpt-5-nano",
     "eval_variant_id": "gpt-5-nano::default",
-    "tier": "tier2_fuzzy",
-    "confidence": 1.0,
-    "review_required": true
+    "tier": "tier1_rule",
+    "confidence": 0.92,
+    "review_required": false
   },
   {
     "source_id": "design_arena",
@@ -19537,16 +19545,16 @@
   },
   {
     "source_id": "models_dev",
-    "raw": "deepseek/deepseek-v4-flash",
-    "eval_variant_id": "deepseek-v4-1-flash@2026-12-14::default",
+    "raw": "minimax/MiniMax-M4",
+    "eval_variant_id": "minimax-m4::default",
     "tier": "source_override",
     "confidence": 1.0,
     "review_required": false
   },
   {
     "source_id": "models_dev",
-    "raw": "minimax/MiniMax-M4",
-    "eval_variant_id": "minimax-m4::default",
+    "raw": "deepseek/deepseek-v4-flash",
+    "eval_variant_id": "deepseek-v4-1-flash@2026-12-14::default",
     "tier": "source_override",
     "confidence": 1.0,
     "review_required": false
